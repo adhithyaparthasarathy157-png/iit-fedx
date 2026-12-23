@@ -1,0 +1,6 @@
+resource,timestamp,name,value,unit,labels
+tracking,2026-05-04T08:00:00,latency,185,ms,"{""region"":""west""}"
+tracking,2026-05-04T08:04:00,latency,920,ms,
+tracking,2026-05-04T08:05:00,error_rate,0,percent,
+reports,2026-05-04T08:01:00,cpu,21,percent,
+transform,2026-05-04T08:06:00,duration,78,s,

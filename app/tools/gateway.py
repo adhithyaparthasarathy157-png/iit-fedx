@@ -13,7 +13,16 @@ from app.evidence.models import EvidenceRecord
 from app.evidence.store import EvidenceRepository
 from app.schemas.enums import ToolExecutionStatus as Status
 from app.tools.records import ToolCallRecord
-from app.tools.registry import OPERATIONS, Registry, ToolRequest, ToolResult, authorize
+from app.tools.registry import (
+    OPERATIONS,
+    ReadContext,
+    Registry,
+    ScopedReader,
+    SourceError,
+    ToolRequest,
+    ToolResult,
+    authorize,
+)
 from app.workflow.state import InvestigationState
 
 _WORKERS = 8
@@ -68,7 +77,7 @@ class Gateway:
         attempted = False
         params = {}
 
-        def finish(status, error=None, records=None, truncated=False):
+        def finish(status, error=None, records=None, truncated=False, invalid=0, next_offset=None):
             duration = max(0, round((self._clock() - tick) * 1000))
             end = start + timedelta(milliseconds=duration)
             call = ToolCallRecord(
@@ -85,6 +94,7 @@ class Gateway:
                 execution_status=status,
                 execution_duration_ms=duration,
                 sanitized_error=error,
+                invalid_records=invalid,
                 budget_consumed=int(attempted),
                 truncated=truncated,
             )
@@ -118,6 +128,8 @@ class Gateway:
                 retrieved_at=end,
                 partial=status == Status.PARTIAL,
                 truncated=truncated,
+                invalid_records=invalid,
+                next_offset=next_offset if status == Status.PARTIAL else None,
                 remaining_calls=remaining,
                 remaining_seconds=self._seconds(),
             )
@@ -137,6 +149,10 @@ class Gateway:
         except ValidationError:
             return finish(Status.DENIED, "invalid_parameters")
         params = {"limit": validated.limit}
+        if isinstance(reader, ScopedReader):
+            # Keep selector values out of the audit trail.
+            params["offset"] = validated.offset
+            validated = validated.model_copy(update={"limit": min(self._limit, validated.limit)})
         if self._state.termination_reason:
             return finish(Status.DENIED, "context_closed")
         with self._lock:
@@ -154,7 +170,13 @@ class Gateway:
         if not _slots.acquire(blocking=False):
             return finish(Status.FAILED, "reader_capacity")
         try:
-            future = _pool.submit(reader, request.resource, validated)
+            if isinstance(reader, ScopedReader):
+                context = ReadContext(
+                    self._resources, lambda: self._clock() >= deadline, self._bytes
+                )
+                future = _pool.submit(reader.read, request.resource, validated, context)
+            else:
+                future = _pool.submit(reader, request.resource, validated)
         except RuntimeError:
             _slots.release()
             return finish(Status.FAILED, "reader_unavailable")
@@ -162,7 +184,17 @@ class Gateway:
         done, _ = wait([future], timeout=max(0, deadline - self._clock()))
         if not done or self._clock() >= deadline:
             return finish(Status.TIMEOUT, "deadline")
-        if future.exception() is not None:
+        failure = future.exception()
+        if isinstance(failure, SourceError) and failure.code in {
+            "source_unavailable",
+            "invalid_dataset",
+            "dataset_too_large",
+            "response_too_large",
+        }:
+            return finish(
+                Status.FAILED, failure.code, truncated=failure.code == "response_too_large"
+            )
+        if failure is not None:
             return finish(Status.FAILED, "reader_failed")
         raw = future.result()
         if not isinstance(raw, bytes):
@@ -193,10 +225,14 @@ class Gateway:
             ]
         except (ValueError, RecursionError, OverflowError):
             return finish(Status.FAILED, "invalid_output")
-        if not self._seconds():
+        if self._clock() >= deadline:
             return finish(Status.TIMEOUT, "deadline")
         return finish(
             Status.PARTIAL if truncated or batch.partial else Status.SUCCESS,
             records=records,
+            invalid=batch.invalid_records,
+            next_offset=validated.offset + len(records)
+            if isinstance(reader, ScopedReader) and truncated
+            else None,
             truncated=truncated,
         )

@@ -120,6 +120,18 @@ class EvidenceRecord(StrictModel):
     ) -> EvidenceRecord:
         """Mint evidence identity in trusted retrieval code after sanitization."""
         sanitized_content = redact_text(raw_content).strip()
+        # Mask values inside structured exports without consuming JSON delimiters.
+        if raw_content.startswith("{") and source_locator.startswith("offline:"):
+            payload = json.loads(raw_content)
+            if not isinstance(payload, dict):
+                raise ValueError("invalid normalized observation")
+            sanitized_content = json.dumps(
+                sanitize_mapping(payload),
+                ensure_ascii=False,
+                sort_keys=True,
+                separators=(",", ":"),
+                allow_nan=False,
+            )
         metadata = sanitize_mapping(provenance_metadata or {})
         locator = redact_text(source_locator)
         resource = redact_text(resource_id) if resource_id else None

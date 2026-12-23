@@ -1,0 +1,32 @@
+[
+  {
+    "resource": "tracking",
+    "version": "cfg1",
+    "timestamp": "2026-05-04T08:00:00Z",
+    "environment": "staging",
+    "settings": {
+      "timeout_ms": 500,
+      "auth": {
+        "password": "sample-mask-me"
+      }
+    },
+    "changes": {
+      "revision": 1
+    }
+  },
+  {
+    "resource": "tracking",
+    "version": "cfg2",
+    "timestamp": "2026-05-04T08:03:00Z",
+    "environment": "staging",
+    "settings": {
+      "timeout_ms": 1000,
+      "auth": {
+        "password": "sample-mask-me"
+      }
+    },
+    "changes": {
+      "revision": 2
+    }
+  }
+]

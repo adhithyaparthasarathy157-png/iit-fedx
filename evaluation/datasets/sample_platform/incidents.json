@@ -1,0 +1,21 @@
+[
+  {
+    "resource": "tracking",
+    "incident": "past-18",
+    "timestamp": "2025-10-01T12:00:00+02:00",
+    "affected": [
+      "tracking"
+    ],
+    "symptoms": "Intermittent timeouts",
+    "diagnosis": "Cache saturation",
+    "resolution": "Capacity adjusted"
+  },
+  {
+    "resource": "reports",
+    "incident": "past-25",
+    "affected": [
+      "reports"
+    ],
+    "symptoms": "Late exports"
+  }
+]

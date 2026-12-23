@@ -45,6 +45,9 @@ class EvidenceSourceType(StrEnum):
     SOURCE_CODE = "source_code"
     CONFIGURATION = "configuration"
     DATABASE = "database"
+    PIPELINE = "pipeline"
+    DEPENDENCY = "dependency"
+    DATA_QUALITY = "data_quality"
     CLOUD_AUDIT = "cloud_audit"
     OTHER = "other"
 

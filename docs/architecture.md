@@ -2,7 +2,7 @@
 
 ## Scope
 
-Tasks 01 and 02 create the foundation for a read-only Level 1 incident investigator.
+Tasks 01 through 04 provide read-only retrieval and deterministic incident assessment.
 It does not construct an autonomous investigation graph yet. The contracts are
 serializable so future LangGraph nodes can exchange validated state without
 passing opaque prompts or mutable, unbounded context.
@@ -11,6 +11,8 @@ passing opaque prompts or mutable, unbounded context.
 
 | Module | Responsibility |
 | --- | --- |
+| `app/adapters` | Trusted source catalog, bounded local loaders, canonical rows and selectors. |
+| `app/assessment` | Verify a collection snapshot, assess symptoms and return a typed decision. |
 | `app/schemas` | Signal intake, enums, timestamp normalization, strict boundary models. |
 | `app/evidence` | Immutable evidence and references, integrity hashes, retrieval-boundary ID minting. |
 | `app/hypotheses` | Competing hypotheses, contrary evidence, ordinal confidence. |
@@ -123,3 +125,26 @@ against the investigation store before relying on them. Revalidate serialized
 state at boundaries because in-place list changes bypass model validation.
 The test-only LangGraph probe explicitly carries lists forward on updates.
 Concurrent graph merges and durable resume remain outside this release.
+
+## Offline sources
+
+Trusted startup loads a [catalog](data-source-adapters.md) and registers one
+read operation per source. A scoped reader receives an authorized alias,
+validated page parameters and a gateway-owned scope, deadline predicate and
+byte limit. It returns the existing Batch wire format. Only the gateway
+creates evidence, records calls and publishes committed references. Local
+readers have no database handle, model access or independent worker pool.
+The same gateway continues to support two-argument in-memory fixture readers.
+
+## Detection boundary
+
+After collection stops, pass the trusted state, repository and application
+policy to [assess](../app/assessment/engine.py). It checks persisted calls
+and origins, reads digest-checked normalized content and returns an Assessment
+without changing state, reservations or storage. Future nodes can merge the
+status and severity update into revalidated state and retain the full result.
+
+The update also includes distinct preliminary FailureDomain values. Keep
+Assessment.domains with its episode-level support, counterevidence and
+uncertainty for planning. Recheck ownership on restoration. Only Gateway
+may retrieve source data. Assessment reads committed facts after collection.

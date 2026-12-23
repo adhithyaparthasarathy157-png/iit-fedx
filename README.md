@@ -4,7 +4,7 @@ Incident Intelligence is a read-only, evidence-driven framework for Level 1 of
 the IITM FedEx SMART Center Hackathon: **observe → detect → investigate →
 diagnose**. It is an advisor, never a remediation operator.
 
-Task 02 adds a local pipeline for retrieving and auditing fixture observations.
+Task 03 adds ten offline dataset adapters to the Task 02 evidence gateway.
 The HTTP service still exposes only liveness and framework documentation.
 
 ## Architecture
@@ -76,9 +76,40 @@ on exit. See [architecture](docs/architecture.md) for limits and trust boundarie
 
 ## Current status and limitations
 
-Only in-memory log, metric and schema readers are available. Detection,
-production connectors, graph orchestration, causal reasoning and live models
+The original in-memory readers and manifest-backed offline readers coexist.
+Task 04 assesses offline observations. Production connectors, graph orchestration,
+causal reasoning and live models
 remain planned. The [combined engineering audit](docs/audits/audit-01.md) covers the 49-test
 offline suite, local checkpoint, and remaining limits. Each invocation consumes
 a new attempt after authorization, even with a repeated request ID.
 See [traceability](docs/requirements-traceability.md).
+
+## Task 03 shipment demonstration
+
+From the repository root after setup, run
+
+```powershell
+uv --cache-dir .uv-cache --offline run --locked python -m app.demo_adapters
+```
+
+The [adapter guide](docs/data-source-adapters.md) describes the trusted
+[sample catalog](evaluation/datasets/sample_platform/manifest.json), query
+filters and storage limits. The demonstration uses a temporary database,
+reads all ten categories and verifies 19 facts across 13 calls. The separate
+Task 02 demo remains available as `python -m app.demo`.
+
+## Task 04 incident assessment
+
+```powershell
+uv --cache-dir .uv-cache --offline run --locked python -m app.demo_assessment
+```
+
+Three isolated investigations demonstrate a pipeline failure, an alert
+countered by recovered measurements and insufficient evidence. Evidence
+UUIDs change on each run. See the [assessment guide](docs/incident-assessment.md).
+Level 1 investigation remains incomplete.
+
+Audit 02 adds provisional failure domains with evidence links. Start with the
+[project plan and requirements register](docs/requirements-traceability.md)
+and [Audit 02 findings](docs/audits/audit-02.md). Organizer scoring,
+severity and category definitions remain unavailable.

@@ -1,0 +1,28 @@
+[
+  {
+    "resource": "warehouse",
+    "service": "BigQuery",
+    "kind": "job",
+    "jobId": "bq-44",
+    "status": "DONE",
+    "timestamp": "2026-05-04T08:03:00Z",
+    "details": {
+      "bytes": 768
+    }
+  },
+  {
+    "resource": "transform",
+    "service": "Managed Airflow",
+    "kind": "execution",
+    "status": "running",
+    "timestamp": "2026-05-04T08:04:00Z"
+  },
+  {
+    "resource": "tracking",
+    "service": "audit",
+    "kind": "access",
+    "status": "PERMISSION_DENIED",
+    "timestamp": "2026-05-04T08:06:00Z",
+    "message": "Viewer request rejected"
+  }
+]

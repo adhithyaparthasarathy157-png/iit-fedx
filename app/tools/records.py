@@ -20,6 +20,7 @@ class ToolCallRecord(StrictModel):
     operation: str = "unknown"
     resource_id: str | None = None
     budget_consumed: int = Field(default=0, ge=0, le=1)
+    invalid_records: NonNegativeInt = 0
     truncated: bool = False
     tool_call_id: UUID = Field(default_factory=uuid4)
     tool_name: str = Field(min_length=1, max_length=128)

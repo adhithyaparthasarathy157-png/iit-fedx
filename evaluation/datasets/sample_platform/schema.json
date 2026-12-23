@@ -1,0 +1,50 @@
+{
+  "snapshots": [
+    {
+      "resource": "raw_shipments",
+      "dataset": "landing",
+      "table": "shipments",
+      "version": "rev1",
+      "contract": "c1",
+      "timestamp": "2026-05-04T08:00:00Z",
+      "columns": [
+        {
+          "name": "shipment_id",
+          "type": "STRING",
+          "nullable": false,
+          "constraints": [
+            "unique"
+          ]
+        },
+        {
+          "name": "zone",
+          "type": "INTEGER",
+          "nullable": true
+        }
+      ]
+    },
+    {
+      "resource": "raw_shipments",
+      "dataset": "landing",
+      "table": "shipments",
+      "version": "rev2",
+      "contract": "c1",
+      "timestamp": "2026-05-04T08:05:00Z",
+      "columns": [
+        {
+          "name": "shipment_id",
+          "type": "STRING",
+          "nullable": false,
+          "constraints": [
+            "unique"
+          ]
+        },
+        {
+          "name": "zone",
+          "type": "STRING",
+          "nullable": true
+        }
+      ]
+    }
+  ]
+}

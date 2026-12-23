@@ -71,3 +71,41 @@ A process-wide slot follows each submitted reader until completion. This
 bounds outstanding work during repeated timeouts. A saturated attempt is
 charged and audited so callers cannot silently retry without a budget cost.
 Request IDs are correlation fields. Each invocation has its own call ID.
+
+## D11 — One retrieval boundary
+
+Use a typed row and query per category with shared parsing, authorization
+and normalization. The existing registry binds operation to capability and
+evidence type. Extend its readers with cooperative deadlines. Keep parser
+diagnostics numeric so malformed data cannot enter audit messages.
+
+## D12 — Small immutable exports
+
+Rescan one bounded export per request. Sort by UTC event time and source
+position before slicing. Offset pages require unchanged exports and filters.
+Native IDs survive reordering. Absent a native key, a file digest and ordinal
+preserve repeated occurrences within one version. Changes to the export can
+therefore produce new facts. No cache or schema migration is required.
+
+## D13 — Explicit detection policy
+
+An application-supplied cutoff makes offline replays reproducible. Explicit
+upper bounds and source allowlists avoid learning thresholds from demo cases.
+Separate observed disruption, potential exposure and ordinal confidence.
+Keep the provider interface available for future reasoning only.
+
+## D14 — Verify content before interpreting it
+
+The existing digest covers sanitized content. Parse that representation
+and compare resource, time, tool and ownership with the audit. Ignore
+unchecked metadata copies. Preserve JSON delimiters on repeated redaction
+of masked assignments. Unsupported normalized content adds a coverage gap.
+A mismatched audit or digest fails closed.
+
+## D15 — Preliminary operational domains
+
+Audit 02 reuses FailureDomain for observed disruption. Keep alternatives
+and counterevidence per episode. A dispute removes that group's impact
+from severity scoring while independent failures remain eligible. The
+organizer rubric is unavailable. Thresholds and metric mappings stay in
+trusted application policy. Diagnosis and planning remain later work.

@@ -1,0 +1,23 @@
+[
+  {
+    "resource": "raw_shipments",
+    "check": "rows",
+    "observed": 401,
+    "timestamp": "2026-05-04T08:04:00Z"
+  },
+  {
+    "resource": "raw_shipments",
+    "check": "null_ratio",
+    "observed": 0.03,
+    "threshold": 0.01,
+    "outcome": "fail",
+    "timestamp": "2026-05-04T08:05:00Z"
+  },
+  {
+    "resource": "raw_shipments",
+    "check": "zone_type",
+    "observed": "STRING",
+    "expected": "INTEGER",
+    "timestamp": "2026-05-04T08:06:00Z"
+  }
+]

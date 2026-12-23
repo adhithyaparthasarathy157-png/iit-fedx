@@ -23,7 +23,7 @@ _HEADER = re.compile(r"(?im)(\bauthorization[ \t]*:[ \t]*)[^\r\n]+")
 _AUTH = re.compile(r"(?i)\b(?:bearer|basic)\s+[^\s,;\"']+")
 _ASSIGN = re.compile(
     rf"""(?i)(?<![\w-])(["']?[\w-]{{0,64}}(?:{_KEYS})[\w-]*["']?\s*[:=]\s*)"""
-    r"""(?:"[^"]*"|'[^']*'|[^\s,;&]+)"""
+    r"""(?:"[^"]*"|'[^']*'|\[REDACTED\](?="[,}])|[^\s,;&]+)"""
 )
 _URI = re.compile(r"(?i)\b[a-z][\w+.-]*://[^\s/]+@[^\s]+")
 _PERSONAL = re.compile(
@@ -36,7 +36,14 @@ def redact_text(value: str) -> str:
     value = _HEADER.sub(lambda m: m[1] + REDACTED, value)
     for pattern in (_PRIVATE, _URI, _AUTH, _PERSONAL):
         value = pattern.sub(REDACTED, value)
-    return _ASSIGN.sub(lambda m: m[1] + REDACTED, value)
+
+    def mask(match):
+        # Preserve the JSON delimiters around an already sanitized field.
+        if match[0] == match[1] + '"' + REDACTED + '"':
+            return match[0]
+        return match[1] + REDACTED
+
+    return _ASSIGN.sub(mask, value)
 
 
 def sanitize_value(item: Any) -> Any:

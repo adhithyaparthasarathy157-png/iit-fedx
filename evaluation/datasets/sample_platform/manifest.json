@@ -1,0 +1,138 @@
+{
+  "sources": [
+    {
+      "source": "parcel_logs",
+      "category": "logs",
+      "version": "v1",
+      "resources": [
+        "tracking",
+        "ingestion",
+        "reports"
+      ],
+      "format": "jsonl",
+      "location": "logs.jsonl"
+    },
+    {
+      "source": "parcel_metrics",
+      "category": "metrics",
+      "version": "v1",
+      "resources": [
+        "tracking",
+        "reports",
+        "transform"
+      ],
+      "format": "csv",
+      "location": "metrics.csv",
+      "mapping": {
+        "metric": "name"
+      },
+      "timezone": "UTC"
+    },
+    {
+      "source": "parcel_schema",
+      "category": "schema",
+      "version": "v1",
+      "resources": [
+        "raw_shipments"
+      ],
+      "format": "json",
+      "location": "schema.json",
+      "records_key": "snapshots"
+    },
+    {
+      "source": "parcel_pipelines",
+      "category": "pipelines",
+      "version": "v1",
+      "resources": [
+        "transform"
+      ],
+      "format": "json",
+      "location": "pipelines.json"
+    },
+    {
+      "source": "parcel_repository",
+      "category": "repository",
+      "version": "v1",
+      "resources": [
+        "tracking",
+        "reports"
+      ],
+      "format": "json",
+      "location": "repository.json"
+    },
+    {
+      "source": "parcel_configuration",
+      "category": "configuration",
+      "version": "v1",
+      "resources": [
+        "tracking"
+      ],
+      "format": "json",
+      "location": "configuration.json"
+    },
+    {
+      "source": "parcel_dependencies",
+      "category": "dependencies",
+      "version": "v1",
+      "resources": [
+        "ingestion",
+        "raw_shipments",
+        "transform",
+        "warehouse",
+        "reports",
+        "tracking"
+      ],
+      "format": "json",
+      "location": "dependencies.json"
+    },
+    {
+      "source": "parcel_cloud",
+      "category": "cloud",
+      "version": "v1",
+      "resources": [
+        "warehouse",
+        "transform",
+        "tracking"
+      ],
+      "format": "json",
+      "location": "cloud.json",
+      "mapping": {
+        "job": "jobId"
+      }
+    },
+    {
+      "source": "parcel_quality",
+      "category": "quality",
+      "version": "v1",
+      "resources": [
+        "raw_shipments"
+      ],
+      "format": "json",
+      "location": "quality.json"
+    },
+    {
+      "source": "parcel_incidents",
+      "category": "incidents",
+      "version": "v1",
+      "resources": [
+        "tracking",
+        "reports"
+      ],
+      "format": "json",
+      "location": "incidents.json"
+    },
+    {
+      "source": "archive",
+      "category": "logs",
+      "version": "v1",
+      "resources": [
+        "tracking",
+        "ingestion",
+        "reports"
+      ],
+      "format": "jsonl",
+      "location": "archive.jsonl",
+      "available": false
+    }
+  ]
+}

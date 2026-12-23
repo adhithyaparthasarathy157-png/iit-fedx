@@ -1,0 +1,47 @@
+[
+  {
+    "resource": "ingestion",
+    "target": "raw_shipments",
+    "timestamp": "2026-05-04T08:00:00Z",
+    "relationship": "data_flow",
+    "metadata": {
+      "origin": "platform-map"
+    }
+  },
+  {
+    "resource": "raw_shipments",
+    "target": "transform",
+    "timestamp": "2026-05-04T08:00:00Z",
+    "relationship": "data_flow",
+    "metadata": {
+      "origin": "platform-map"
+    }
+  },
+  {
+    "resource": "transform",
+    "target": "warehouse",
+    "timestamp": "2026-05-04T08:00:00Z",
+    "relationship": "data_flow",
+    "metadata": {
+      "origin": "platform-map"
+    }
+  },
+  {
+    "resource": "warehouse",
+    "target": "reports",
+    "timestamp": "2026-05-04T08:00:00Z",
+    "relationship": "data_flow",
+    "metadata": {
+      "origin": "platform-map"
+    }
+  },
+  {
+    "resource": "tracking",
+    "target": "ingestion",
+    "timestamp": "2026-05-04T08:00:00Z",
+    "relationship": "api",
+    "metadata": {
+      "origin": "platform-map"
+    }
+  }
+]
