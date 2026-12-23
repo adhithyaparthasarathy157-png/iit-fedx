@@ -94,7 +94,7 @@ and accuracy on unseen incidents remain unverified.
 
 Level 1 priority is evidence-backed detection, investigation and diagnosis.
 The owner supplied this sequence in Audit 02 section 3. Earlier documents
-had no verified numbered future plan. Organizer requirements remain missing.
+had no verified numbered future plan. See the public rules below.
 Follow [architecture](architecture.md) and AGENTS.md. Discover native skills
 at each handoff, inspect only relevant guidance and check global instructions.
 Keep retrieval scoped and read-only. Retain evidence IDs and uncertainty.
@@ -108,10 +108,10 @@ Keep retrieval scoped and read-only. Retain evidence IDs and uncertainty.
 | Task 04 | Detection, false alarms, domains and severity | Partial, provisional policies |
 | Audit 02 | Review 03–04 | [Conditional](audits/audit-02.md), 111 tests |
 | Task 05 | [Competing hypotheses and investigation planning](investigation-planning.md) | Implemented offline |
-| Task 06 | Adaptive autonomous workflow | Pending |
+| Task 06 | [Adaptive autonomous workflow](adaptive-investigation.md) | Implemented offline, Audit 03 pending |
 | Audit 03 | Review 05–06 | Pending |
-| Task 07 | Diagnosis, timeline, dependencies and verification | Pending |
-| Task 08 | Evaluation, security and reliability | Pending |
+| Task 07 | [Diagnosis, timeline, dependencies and verification](diagnosis.md) | Offline, limited mechanisms |
+| Task 08 | [Evaluation](evaluation.md), [security and reliability](security-reliability.md) | Tested offline, independent review pending |
 | Audit 04 | Review 07–08 | Pending |
 | Task 09 | UI and system integration | Pending |
 | Task 10 | Documentation, demonstration and submission | Pending |
@@ -131,18 +131,41 @@ Contract checks verify structure only.
 | R03 Failure domains | assessment/models.py and engine.py | audit02 domains | Partial, validate mappings 08 |
 | R04 Severity | assessment/engine.py | assessment freshness, audit02 outage | Partial, rubric review 08 |
 | R05 Dynamic hypotheses | hypotheses/planner.py | test_planning.py alternatives and conflicts | Implemented offline, evaluate 08 |
-| R06 Autonomous collection | tools/gateway.py and hypotheses/planner.py | planning limits and scope | Partial, execution 06 |
-| R07 Timeline | timeline/models.py | contracts report | Partial, reconstruction 07 |
-| R08 Dependencies | adapters/catalog.py | adapters cycles | Partial, trace 07 |
-| R09 Root cause | workflow/diagnosis.py | contracts verification | Partial, engine 07 |
-| R10 Evidence-backed chains | workflow/diagnosis.py | contracts claim links | Partial, independent verification 07 |
+| R06 Autonomous collection | workflow/controller.py and tools/gateway.py | test_controller.py replanning, bounds and restart | Implemented offline |
+| R07 Timeline | workflow/reconstruction.py | diagnosis clock and revision tests | Offline |
+| R08 Dependencies | workflow/reconstruction.py | diagnosis graph bounds | Offline, observed edges |
+| R09 Root cause | workflow/diagnose.py | diagnosis local mechanism | Partial, scheduler only |
+| R10 Evidence-backed chains | workflow/diagnose.py | replay forgery and association tests | Local link verified offline |
 | R11 Confidence and weak evidence | assessment/engine.py | assessment shared correlation | Partial, validate 08 |
-| R12 Missing evidence | assessment/models.py and hypotheses/plan.py | planning stops | Implemented locally, adaptive follow-up 06 |
-| R13 Audit traces | evidence/store.py | pipeline occurrences | Partial, workflow tracing 06 |
-| R14 Tool and model usage, seed and version | tools/records.py and providers/base.py | pipeline, provider | Partial, enforce model budget and record prompts safely 06 |
-| R15 Unseen incidents and no fixed answers | assessment/engine.py | audit02 transformations | Unverified, benchmark 08 |
+| R12 Missing evidence | assessment/models.py and workflow/controller.py | test_stops and test_collection_outcomes | Offline stops implemented |
+| R13 Audit traces | evidence/store.py and workflow/execution.py | test_rollback_and_recovery_after_gateway | Local call, step and plan links implemented |
+| R14 Tool and model usage, seed and version | tools/records.py and workflow/execution.py | test_bounds and test_hostile_text | Controller uses no model, provider accounting remains partial |
+| R15 Unseen incidents and no fixed answers | evaluation/benchmark.py | test_benchmark.py | Nine held-out synthetic cases, organizer cases unverified |
 | R16 Read-only, no remediation | tools/policy.py | security denials | Implemented locally, human approval deferred beyond Level 1 |
-| R17 No invented facts or unsupported causal claims | evidence/models.py and workflow/diagnosis.py | pipeline and contracts | Partial, causal verification 07 |
-| R18 Untrusted text and masking | security/redaction.py | security and audit02 masking | Partial, live-model defenses 08 |
+| R17 No invented facts or unsupported causal claims | workflow/diagnose.py | replay and masked identifier tests | Verified offline for local scheduler mechanism |
+| R18 Untrusted text and masking | security/redaction.py | test_privacy.py and test_resilience.py | Partial, offline patterns only |
 | A01 Ten authorized sources | adapters/catalog.py | audit02 all categories | Implemented offline, reliability 08 |
-| A02 Official Level 1 and 2, domains, severity, scoring and submission | No organizer source | No official tests | Blocked, obtain before scoring 08 and submission 10 |
+| A02 Organizer scope and deliverables | Public listing below | No official tests | Partial, verify scoring and detailed rubric before Tasks 08 and 10 |
+
+## Public rules verified during Task 06
+
+The [IIT Madras event listing on Unstop](https://api.unstop.com/hackathons/shaastra-fedex-hackathon-2027-iit-madras-1866058)
+was reviewed on 23 December 2026. This updates the historical Audit 02 gap.
+The project roadmap is the owner's sequence. It is separate from organizer stages.
+
+| Organizer expectation | Project evidence and gaps |
+| --- | --- |
+| Level 1 detection, classification, investigation and evidence-backed diagnosis | R01–R12. Offline timeline, bounded dependencies and a local scheduler mechanism implemented. Live-platform intake and broader causal coverage remain incomplete. |
+| Read-only access and human approval | R16. The gateway exposes no change operation. Level 2 recommendations and approval packages are outside scope. |
+| Open-ended failure classes and hidden cases | R15. Domain and metric rules are provisional. Unmapped incidents can stop with insufficient support. No hidden benchmark ran. |
+| Retrieved content is untrusted and sensitive values require masking | R18. Only typed requests can run. Regex masking has limits. |
+| Cite actual observations and disclose uncertainty | R11–R13, R17. Diagnosis and replay preserve citations, alternatives and gaps. |
+| Reproducibility and usage reporting | Controller records tool versions, attempts, plan reasons and usage. No provider, prompt, seed or external service is used by the loop. Final declarations and licence review remain pending. |
+| Submission | Level 1 lists repository and presentation links. Confirm stage-specific design, demonstration and reporting requirements in Task 10. |
+
+The public page lists failure classes without limiting incidents to them.
+It supplies no numeric severity thresholds or hidden scoring benchmark.
+
+The owner deferred independent Audit 03 until after Tasks 07 and 08.
+The tracker preserves the original ten tasks and five audits. The new
+engineering checks do not constitute an independent audit.

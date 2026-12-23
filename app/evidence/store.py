@@ -1,3 +1,4 @@
+import hashlib
 import sqlite3
 from contextlib import closing, contextmanager
 from datetime import datetime
@@ -31,6 +32,12 @@ CREATE TABLE plans(i TEXT REFERENCES investigations,p TEXT,payload TEXT NOT NULL
 CREATE TABLE plan_facts(i TEXT,p TEXT,e TEXT,PRIMARY KEY(i,p,e),
  FOREIGN KEY(i,p) REFERENCES plans(i,p), FOREIGN KEY(i,e) REFERENCES facts(i,e)) STRICT;
 PRAGMA user_version=2;
+"""
+
+_RUNS = """
+CREATE TABLE checkpoints(i TEXT,seq INTEGER,p TEXT,payload TEXT NOT NULL,digest TEXT NOT NULL,
+ PRIMARY KEY(i,seq), FOREIGN KEY(i,p) REFERENCES plans(i,p)) STRICT;
+PRAGMA user_version=3;
 """
 
 
@@ -80,7 +87,7 @@ class SQLiteStore:
         with self._connection() as db:
             db.execute("BEGIN IMMEDIATE")
             version = db.execute("PRAGMA user_version").fetchone()[0]
-            versions = ("", _V1, _V1 + _PLANS)
+            versions = ("", _V1, _V1 + _PLANS, _V1 + _PLANS + _RUNS)
             if version not in range(len(versions)):
                 raise ValueError("unsupported evidence database")
             with closing(sqlite3.connect(":memory:")) as expected:
@@ -88,17 +95,80 @@ class SQLiteStore:
                 expected.executescript(versions[version])
                 if schema(db) != schema(expected):
                     raise ValueError("unsupported evidence database")
-            for migration in (_V1, _PLANS)[version:]:
+            for migration in (_V1, _PLANS, _RUNS)[version:]:
                 for statement in migration.strip().split(";"):
                     if statement.strip():
                         db.execute(statement)
 
     def _record_plan(self, plan):
-        i, p = str(plan.investigation_id), str(plan.plan_id)
         with self._connection() as db:
-            db.execute("INSERT INTO plans VALUES(?,?,?)", (i, p, plan.model_dump_json()))
-            db.executemany(
-                "INSERT INTO plan_facts VALUES(?,?,?)", [(i, p, str(e)) for e in plan.references()]
+            db.execute("BEGIN IMMEDIATE")
+            if self._latest(db, str(plan.investigation_id)):
+                raise ValueError("controller owns investigation")
+            self._insert_plan(db, plan)
+
+    @staticmethod
+    def _insert_plan(db, plan):
+        i, p = str(plan.investigation_id), str(plan.plan_id)
+        db.execute("INSERT INTO plans VALUES(?,?,?)", (i, p, plan.model_dump_json()))
+        db.executemany(
+            "INSERT INTO plan_facts VALUES(?,?,?)", [(i, p, str(e)) for e in plan.references()]
+        )
+
+    @staticmethod
+    def _latest(db, i):
+        return db.execute(
+            "SELECT * FROM checkpoints WHERE i=? ORDER BY seq DESC LIMIT 1", (i,)
+        ).fetchone()
+
+    def checkpoint(self, investigation_id: UUID):
+        from app.workflow.execution import Checkpoint
+
+        with self._connection() as db:
+            row = self._latest(db, str(investigation_id))
+            if not row:
+                return None
+            value = Checkpoint.model_validate_json(row["payload"])
+            if (
+                hashlib.sha256(row["payload"].encode()).hexdigest() != row["digest"]
+                or value.investigation_id != investigation_id
+                or value.sequence != row["seq"]
+                or str(value.plan_id) != row["p"]
+            ):
+                raise ValueError("invalid checkpoint integrity or identity")
+            return value
+
+    def _advance(self, previous, current, new_plan=None):
+        """Compare and append under a writer lock. Never hold the lock across a read."""
+        i = str(current.investigation_id)
+        with self._connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            last = self._latest(db, i)
+            latest_plan = db.execute(
+                "SELECT p FROM plans WHERE i=? ORDER BY rowid DESC LIMIT 1", (i,)
+            ).fetchone()
+            count = db.execute("SELECT count(*) FROM calls WHERE i=?", (i,)).fetchone()[0]
+            if (
+                current.sequence != (last["seq"] + 1 if last else 0)
+                or (last["payload"] if last else None)
+                != (previous.model_dump_json() if previous else None)
+                or not latest_plan
+                or latest_plan[0] != str(previous.plan_id if previous else current.plan_id)
+                or count != current.call_count
+            ):
+                raise ValueError("conflicting investigation snapshot")
+            if new_plan:
+                self._insert_plan(db, new_plan)
+            payload = current.model_dump_json()
+            db.execute(
+                "INSERT INTO checkpoints VALUES(?,?,?,?,?)",
+                (
+                    i,
+                    current.sequence,
+                    str(current.plan_id),
+                    payload,
+                    hashlib.sha256(payload.encode()).hexdigest(),
+                ),
             )
 
     def get_plan(self, investigation_id: UUID, plan_id: UUID):

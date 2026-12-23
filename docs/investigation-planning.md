@@ -69,10 +69,11 @@ feeds and repeated samples earn no count bonus.
 
 ## Persistence, model boundary and tests
 
-SQLite v2 appends each snapshot and its investigation-scoped fact links in one
+SQLite v2 introduced snapshots and investigation-scoped fact links in one
 transaction. Use store.get_plan(investigation_id, plan_id) to reload. Historical
 snapshots retain earlier statuses. Trusted local access is required. Rollback
-of the application to v1 requires a pre-upgrade backup of the database.
+of the application to an earlier schema requires a pre-upgrade backup.
+Task 06 adds [v3 checkpoints](adaptive-investigation.md) for controlled execution.
 
 Generation and ranking are deterministic apart from timestamps and request
 and plan IDs. Optional review.review accepts a saved plan ID, store, state and
@@ -88,6 +89,6 @@ Only fake providers have been tested. Keep live integrations disabled.
 Run `pytest tests/test_planning.py` for independent synthetic exports, hostile
 text, conflicting evidence, authorization, eligibility, budgets, model failures,
 migration, rollback, restart and database checks. These tests do not measure
-hidden-incident generalization. Audit 02 limits still apply. Task 06 owns
-execution, concurrency, snapshot coordination and durable usage accounting.
+hidden-incident generalization. Task 06 coordinates local execution and
+persists usage counters. Live provider accounting remains unverified.
 Task 07 owns causal verification. Task 08 owns broader evaluation.

@@ -1,8 +1,9 @@
 import sqlite3
 import time
 from concurrent.futures import ThreadPoolExecutor, wait
+from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
-from threading import BoundedSemaphore, Lock
+from threading import BoundedSemaphore, Lock, get_ident
 from uuid import uuid4
 
 import structlog
@@ -45,6 +46,16 @@ class Gateway:
     ):
         if state.termination_reason or state.usage.tool_calls or state.tool_calls or not resources:
             raise ValueError("fresh investigation and resource scope required")
+        self._configure(state, registry, store, resources, settings, clock)
+        store.start(self._id)
+
+    def _configure(self, state, registry, store, resources, settings, clock):
+        self._active = 0
+        self._managed = False
+        self._owner = None
+        self.iteration_limit = min(
+            state.budget.max_iterations, settings.investigation_max_iterations
+        )
         self._state = state
         self._id = state.investigation_id
         self._entries = registry.snapshot()
@@ -52,16 +63,53 @@ class Gateway:
         self._resources = frozenset(resources)
         self._clock = clock
         self._lock = Lock()
-        self._remaining = min(state.budget.max_tool_calls, settings.investigation_max_tool_calls)
+        self._remaining = max(
+            0,
+            min(state.budget.max_tool_calls, settings.investigation_max_tool_calls)
+            - state.usage.tool_calls,
+        )
         self._deadline = clock() + min(
             state.budget.max_elapsed_seconds, settings.investigation_max_elapsed_seconds
         )
         self._limit = settings.max_records
         self._bytes = settings.max_response_bytes
-        store.start(self._id)
+
+    @classmethod
+    def _restore(cls, state, registry, store, resources, settings):
+        gateway = cls.__new__(cls)
+        gateway._configure(state, registry, store, resources, settings, time.monotonic)
+        gateway._managed = True
+        return gateway
+
+    @contextmanager
+    def _control(self):
+        with self._lock:
+            if self._active or self._owner is not None:
+                raise ValueError("investigation busy")
+            self._owner = get_ident()
+        try:
+            yield
+        finally:
+            with self._lock:
+                self._owner = None
+
+    def _constrain(self, seconds, calls):
+        self._managed = True
+        self._deadline = min(self._deadline, self._clock() + max(0, seconds))
+        self._remaining = min(self._remaining, max(0, calls))
 
     def _seconds(self):
         return max(0, self._deadline - self._clock())
+
+    def scope_description(self):
+        """Stable authorization metadata for comparing trusted restart inputs."""
+        return [
+            sorted(self._resources),
+            sorted(
+                (name, spec.version, spec.operation, sorted(spec.allowed_resource_patterns))
+                for name, (spec, _) in self._entries.items()
+            ),
+        ]
 
     def planning_options(
         self, state: InvestigationState, store: EvidenceRepository, parameters: dict[str, str]
@@ -108,6 +156,17 @@ class Gateway:
         return available, options
 
     def execute(self, request: ToolRequest) -> ToolResult:
+        with self._lock:
+            if (self._managed or self._owner is not None) and self._owner != get_ident():
+                raise ValueError("controlled investigation")
+            self._active += 1
+        try:
+            return self._execute(request)
+        finally:
+            with self._lock:
+                self._active -= 1
+
+    def _execute(self, request: ToolRequest) -> ToolResult:
         start = datetime.now(UTC)
         tick = self._clock()
         entry = self._entries.get(request.tool_id)

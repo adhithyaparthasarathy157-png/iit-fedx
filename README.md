@@ -111,13 +111,35 @@ Level 1 investigation remains incomplete.
 
 Audit 02 adds provisional failure domains with evidence links. Start with the
 [project plan and requirements register](docs/requirements-traceability.md)
-and [Audit 02 findings](docs/audits/audit-02.md). Organizer scoring,
-severity and category definitions remain unavailable.
+and [Audit 02 findings](docs/audits/audit-02.md). Task 06 adds the public
+organizer rules to traceability. Detailed scoring and severity rules remain unverified.
 
 ## Task 05 competing hypotheses
 
 Run `uv --cache-dir .uv-cache --offline run --locked python -m app.demo_planning`.
 The [planning guide](docs/investigation-planning.md) explains the evidence,
 alternative explanations, read priorities and stopping rules. Plans are saved
-locally. Opening an existing verified v1 database upgrades it to v2. Back up
+locally. Opening a verified v1 or v2 database upgrades it to v3. Back up
 persistent databases before upgrading. The demo uses temporary storage.
+
+## Task 06 adaptive investigation
+
+Run `uv --cache-dir .uv-cache --offline run --locked python -m app.demo_investigation`.
+Watch a billing alert lead to a pipeline check, a schema comparison and a
+repository read that returns no records. Each new plan depends on the evidence
+collected so far. The [controller guide](docs/adaptive-investigation.md)
+explains budgets, stop reasons and recovery. The demo uses local exports,
+with no cloud, LLM, remediation or root-cause verification.
+
+## Task 07 diagnosis
+
+Run `python -m app.demo_diagnosis` for a structured [diagnosis](docs/diagnosis.md)
+with separate event and collection clocks, scoped causal evidence, bounded
+dependency impact and explicit abstention where a mechanism is unknown.
+
+## Task 08 evaluation
+
+Run `python -m evaluation.benchmark` for a local, twice-repeated synthetic
+benchmark. See [metrics and limitations](docs/evaluation.md) and
+[security and reliability](docs/security-reliability.md). The 24 scenarios
+include only two verifiable local causes. Audit 03 remains pending.

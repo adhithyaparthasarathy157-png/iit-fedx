@@ -13,7 +13,8 @@ REDACTED = "[REDACTED]"
 
 _KEYS = (
     r"api[-_]?key|authorization|credentials?|password|passwd|secret|session|token|"
-    r"private[-_]?key|access[-_]?key|connection[-_]?string|client[-_]?email|phone|email"
+    r"private[-_]?key|access[-_]?key|connection[-_]?string|client[-_]?email|phone|email|"
+    r"mobile|pwd|dsn|customer[-_]?id"
 )
 SENSITIVE_KEY_PATTERN = re.compile(_KEYS, re.I)
 _PRIVATE = re.compile(
@@ -27,6 +28,7 @@ _ASSIGN = re.compile(
 )
 _URI = re.compile(r"(?i)\b[a-z][\w+.-]*://[^\s/]+@[^\s]+")
 _PERSONAL = re.compile(
+    r"(?<![\w-])\+\d{1,3}[ .-]\d{3,5}[ .-]\d{5,7}(?!\d)|"
     r"[\w.+-]{1,128}@[\w.-]+\.\w+|\bsk-[\w-]{16,}|\b(?:AKIA|ASIA)[A-Z0-9]{16}\b|"
     r"(?<![\w-])(?:\+?\d{1,3}[ .-]?)?(?:\(\d{3}\)|\d{3})[ .-]?\d{3}[ .-]?\d{4}(?![\w-])"
 )

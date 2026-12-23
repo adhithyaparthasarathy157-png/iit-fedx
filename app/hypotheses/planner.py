@@ -196,10 +196,27 @@ def plan(
     *,
     limit: int = 5,
 ) -> InvestigationPlan:
+    if assessment is None:
+        raise ValueError("assessment required")
+    snapshot = build_plan(state, store, gateway, policy, assessment, limit=limit)
+    store._record_plan(snapshot)
+    return snapshot
+
+
+def build_plan(
+    state: InvestigationState,
+    store: SQLiteStore,
+    gateway: Gateway,
+    policy: Policy,
+    assessment: Assessment | None = None,
+    *,
+    limit: int = 5,
+) -> InvestigationPlan:
+    """Derive from verified history. The caller owns the persistence transaction."""
     if type(limit) is not int or not 0 <= limit <= 10:
         raise ValueError("invalid planning budget")
     verified, points = assess_snapshot(state, store, policy)
-    if assessment != verified:
+    if assessment is not None and assessment != verified:
         raise ValueError("assessment does not match authorized snapshot")
     created = datetime.now(UTC)
     calls = [c for c in state.tool_calls if c.resource_id == state.original_signal.resource_id]
@@ -253,5 +270,4 @@ def plan(
         capacity=capacity,
         stops=stops,
     )
-    store._record_plan(snapshot)
     return snapshot

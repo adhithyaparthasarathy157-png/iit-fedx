@@ -2,12 +2,20 @@
 
 ## Scope
 
-Tasks 01 through 04 provide read-only retrieval and deterministic incident assessment.
-It does not construct an autonomous investigation graph yet. The contracts are
+Tasks 01 through 07 provide scoped retrieval, assessment, planning and
+adaptive execution. One synchronous controller owns the loop. The contracts are
 serializable so future LangGraph nodes can exchange validated state without
 passing opaque prompts or mutable, unbounded context.
 
 ## Module responsibilities
+
+After adaptive execution, [diagnosis](diagnosis.md) reads a terminal
+checkpoint, verifies the assessment and builds an IncidentReport extension
+from the same SQLite evidence. External reports require replay verification.
+
+The [offline evaluator](evaluation.md) sits outside the application and
+exercises this path in fresh temporary stores before loading the answer key.
+For trust boundaries see [security and reliability](security-reliability.md).
 
 | Module | Responsibility |
 | --- | --- |
@@ -85,7 +93,7 @@ legitimate values. Never log requests, raw observations or exception bodies.
 
 ## Persistence and limits
 
-SQLite user_version 2 retains investigations (i), calls (i,c), facts (i,e) and
+SQLite user_version 3 retains investigations (i), calls (i,c), facts (i,e) and
 occurrences (i,c,e). Each connection enables foreign keys. A single transaction
 writes the audit, new facts and call links. Failure rolls back and attempts
 one audit-only write. A total outage leaves only state and a safe log event.
@@ -100,7 +108,10 @@ The [Task 05 planner](investigation-planning.md) revalidates the assessment
 and uses the gateway's scoped options without invoking readers. SQLite adds
 plans (i,p) and plan_facts (i,p,e) with composite foreign keys. Startup checks
 the exact v1 schema before upgrading transactionally. Plan reads validate
-scope, links and facts. Adaptive execution remains separate.
+scope, links and facts. The [controller](adaptive-investigation.md) stores
+checkpoints keyed by investigation and sequence, linked to the active plan.
+It claims one read before dispatch. Only the gateway writes calls and facts.
+Plan updates and iteration outcomes commit together after each read.
 
 A lock reserves one attempt before dispatch. Failure, saturation and timeout
 consume it. Denials and exhausted requests cost zero. No automatic tool retries.
@@ -111,16 +122,16 @@ Admission caps outstanding reads at eight across all local investigations.
 Saturation returns reader_capacity without queuing. Repeated request IDs
 correlate distinct attempts. Only facts deduplicate across calls.
 Validation and database writes may finish after a deadline. Duration ends
-before persistence. Reopen for reads only. A duplicate investigation ID cannot
-start a new budget. Crash recovery, distributed reservations, ingress rate
-limits, model and token enforcement remain future work.
+before persistence. A duplicate investigation ID cannot start a new budget.
+Local restart requires the durable checkpoint and matching trusted context.
+Distributed scheduling, ingress limits and provider enforcement remain future work.
 
 Any Level 2 design must keep remediation separate and require human approval.
 The investigator has no remediation operation.
 
 ## Restoration and validation
 
-SQLite initialization accepts the exact application v1 schema or an empty
+SQLite initialization accepts the exact application v1, v2 or v3 schema or an empty
 unversioned database. Reads and duplicate reuse compare indexed identity,
 origin and content against the fact payload. History checks returned audit
 identities and occurrence links. There is no full database scrub on startup.
@@ -130,7 +141,7 @@ State and report validation checks local links. A caller must resolve IDs
 against the investigation store before relying on them. Revalidate serialized
 state at boundaries because in-place list changes bypass model validation.
 The test-only LangGraph probe explicitly carries lists forward on updates.
-Concurrent graph merges and durable resume remain outside this release.
+Concurrent graph merges remain outside this release.
 
 ## Offline sources
 

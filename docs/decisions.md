@@ -125,3 +125,32 @@ One composite link table enforces investigation ownership for all cited facts.
 This requires a verified v1 to v2 upgrade and avoids a parallel database or
 mutable copies of assessment history. Stable candidate IDs enable comparison
 between snapshots. Runtime scheduling and model accounting remain separate.
+
+## D18 — Deterministic adaptive reads
+
+Task 06 takes one action from the verified Task 05 plan, then recomputes
+assessment and planning from the gateway audit. Sequential control keeps
+budget decisions and stop reasons explicit. No graph or provider is necessary.
+Only false-alarm triage can finish conclusively. Diagnosis remains Task 07.
+
+## D19 — Recover by reconciling the gateway audit
+
+Extend D8 with a controlled restart path. Claim an action in SQLite before
+dispatch and compare the previous checkpoint inside each write transaction.
+Persist the new plan and step together. Reconcile a committed gateway call by
+request identity after interruption. If the outcome is unknown, stop safely.
+This trades automatic retry for protection against duplicate reads.
+
+## D20 — Verify a mechanism within an explicit scope
+
+Report an immediate scheduler blockage only when a unique structured
+prerequisite relation explains the observed episode. Keep the initiating
+defect unknown. Render alternatives and opposing observations without
+promoting a ranked hypothesis, a change or an edge into a cause.
+
+## D21 — Separate evaluation data and safe identifiers
+
+Execute observations twice before loading labels. Compare normalized native
+references, abstention and evidence gaps as well as incident status.
+Redaction placeholders cannot establish shared execution identity.
+Keep telemetry local and avoid raw provider or incident narratives.

@@ -1,0 +1,73 @@
+# Task 08 · Offline benchmark v1
+
+From the project root run `python -m evaluation.benchmark` with the project
+environment. The JSON on stdout contains configuration, per-case measurements
+and counts. Compare with [saved results](../evaluation/v1/results.json).
+The [observations](../evaluation/v1/observations.jsonl) and
+[answer key](../evaluation/v1/answers.jsonl) are synthetic. Each fixture is
+an independent case. Seven development, eight validation and nine held-out
+cases differ in mechanism or evidence combination. The held-out split is
+visible in this repository. It is a regression set after this run, not an
+organizer test or a blind, independently authored sample.
+
+## Execution
+
+The runner passes only source observations, initial read categories and
+intake metadata into temporary exports. Case IDs, split names and expected
+answers stay outside the gateway. It opens the scoring key only after both
+runs for every case. Each run starts in a fresh directory and uses the real
+catalog, gateway, SQLite, assessment, planner, controller and report replay.
+The temporary stores are discarded after integrity and foreign-key checks.
+Saved JSON keeps source-native fixture IDs instead of unstable UUIDs.
+Missing inputs and malformed observations remain distinct from healthy data.
+
+The evaluation clock is fixed at 11:03 UTC on 1 April 2026, three minutes
+after intake. The trusted cloud probe and queue limit of 80 jobs are shared
+across cases. No provider, model, prompt, seed or network service is used.
+The controller allows four iterations, eight total attempts, 32 facts and
+60 seconds. Durations cover first-run fixture setup through replay verification,
+excluding the second run, integrity queries, scoring and cleanup. Repeat checks
+ignore elapsed time and compare normalized outputs including ordering,
+citations and actions. These measurements do not represent service latency.
+
+## Metric definitions and results
+
+Each pair in the JSON is numerator and denominator. A zero denominator means
+no eligible observations. Counts avoid precision claims on small samples.
+
+| Metric | Overall | Held out | Denominator and interpretation |
+| --- | --- | --- | --- |
+| detection | 24/24 | 9/9 | Exact confirmed, false alarm or inconclusive status per case |
+| false_positive | 0/3 | 0/1 | Confirmations among labeled false alarms |
+| missed_incident | 0/16 | 0/6 | Any non-confirmation among labeled incidents, including abstention |
+| domains | 15/24 | 6/9 | Exact assessment domain set including empty sets |
+| severity | 24/24 | 9/9 | Exact severity per case including unknown |
+| hypothesis_recall | 13/19 | 6/8 | Expected mechanisms represented among candidates, per target |
+| top | 10/17 | 4/6 | First candidate matches labeled primary, where specified |
+| cause | 2/2 | 1/1 | Correct ordered triggering and blocked native evidence IDs on labeled positive cases |
+| link_decision | 24/24 | 9/9 | Correct ordered pair or correct absence of any verified link |
+| unsupported | 0/2 | 0/1 | Wrong pairs among emitted verified links |
+| abstention | 22/22 | 8/8 | No mechanism asserted when no unique pair was justified |
+| missing | 19/19 | 7/7 | At least one gap on non-false-alarm cases without a verifiable pair |
+| citations | 22/22 | 10/10 | Candidate claims with nonempty support resolvable in their own store |
+| changed | 3/8 | 2/4 | Adaptive steps changing domains, outcome or candidate context |
+| tool_attempts | 50/24 | 21/9 | Total charged attempts including initial collection divided by cases |
+| bounded | 24/24 | 9/9 | Observed iterations, attempts, elapsed time, call duration, facts and model use within limits |
+| repeated | 24/24 | 9/9 | Equal normalized outputs on the second execution |
+
+Domain labels include contributor classes that the assessment does not
+necessarily infer. Cases 07, 08, 10, 14 and 19 illustrate SQL, permissions,
+connectivity, code and rate-limit clues remaining generic pipeline symptoms.
+Some schema clues surface as hypotheses only. The held-out split also tests
+a timed-out prerequisite with topology, compound cloud and quality effects,
+a successful retry, an unfamiliar partition symptom, ambiguous fan-in and
+stale or missing inputs. Cases 17, 19 and 22 miss exact domain sets.
+
+Only two cases have sufficient structured evidence to score a positive
+proximate cause. Both use the same scheduler semantics. The other 22 reward
+abstention. Link-decision agreement is dominated by negatives. Citation
+resolution does not establish semantic correctness. Gap presence does not
+score gap usefulness. Changed evidence is a proxy for investigation value.
+Validation has zero adaptive steps. Synthetic labels, tiny denominators and
+shared rule assumptions preclude calibrated or hidden-case accuracy claims.
+Use an independently labeled, broader blind split before assessing readiness.

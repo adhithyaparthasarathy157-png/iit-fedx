@@ -1,0 +1,1433 @@
+{
+  "dataset": "v1",
+  "provider": null,
+  "seed": null,
+  "policy": {
+    "as_of": "2026-04-01T11:03:00Z",
+    "window_seconds": 900,
+    "max_gap_seconds": 120,
+    "min_span_seconds": 60,
+    "metrics": [
+      {
+        "domain": "infrastructure",
+        "metric": "queue",
+        "unit": "jobs",
+        "upper": 80.0
+      }
+    ],
+    "authoritative_health_sources": [
+      "audit_cloud"
+    ],
+    "critical_outage_seconds": 600
+  },
+  "limits": {
+    "iterations": 4,
+    "total_calls": 8,
+    "action_cost": 1,
+    "seconds": 60,
+    "records": 32
+  },
+  "scores": {
+    "overall": {
+      "tool_attempts": [
+        50,
+        24
+      ],
+      "detection": [
+        24,
+        24
+      ],
+      "missed_incident": [
+        0,
+        16
+      ],
+      "domains": [
+        15,
+        24
+      ],
+      "severity": [
+        24,
+        24
+      ],
+      "hypothesis_recall": [
+        13,
+        19
+      ],
+      "top": [
+        10,
+        17
+      ],
+      "cause": [
+        2,
+        2
+      ],
+      "link_decision": [
+        24,
+        24
+      ],
+      "unsupported": [
+        0,
+        2
+      ],
+      "citations": [
+        22,
+        22
+      ],
+      "changed": [
+        3,
+        8
+      ],
+      "bounded": [
+        24,
+        24
+      ],
+      "repeated": [
+        24,
+        24
+      ],
+      "abstention": [
+        22,
+        22
+      ],
+      "missing": [
+        19,
+        19
+      ],
+      "false_positive": [
+        0,
+        3
+      ]
+    },
+    "development": {
+      "tool_attempts": [
+        12,
+        7
+      ],
+      "detection": [
+        7,
+        7
+      ],
+      "missed_incident": [
+        0,
+        5
+      ],
+      "domains": [
+        5,
+        7
+      ],
+      "severity": [
+        7,
+        7
+      ],
+      "hypothesis_recall": [
+        4,
+        5
+      ],
+      "top": [
+        3,
+        5
+      ],
+      "cause": [
+        1,
+        1
+      ],
+      "link_decision": [
+        7,
+        7
+      ],
+      "unsupported": [
+        0,
+        1
+      ],
+      "citations": [
+        6,
+        6
+      ],
+      "changed": [
+        1,
+        4
+      ],
+      "bounded": [
+        7,
+        7
+      ],
+      "repeated": [
+        7,
+        7
+      ],
+      "abstention": [
+        6,
+        6
+      ],
+      "missing": [
+        5,
+        5
+      ],
+      "false_positive": [
+        0,
+        1
+      ]
+    },
+    "validation": {
+      "tool_attempts": [
+        17,
+        8
+      ],
+      "detection": [
+        8,
+        8
+      ],
+      "missed_incident": [
+        0,
+        5
+      ],
+      "domains": [
+        4,
+        8
+      ],
+      "severity": [
+        8,
+        8
+      ],
+      "hypothesis_recall": [
+        3,
+        6
+      ],
+      "top": [
+        3,
+        6
+      ],
+      "abstention": [
+        8,
+        8
+      ],
+      "missing": [
+        7,
+        7
+      ],
+      "link_decision": [
+        8,
+        8
+      ],
+      "unsupported": [
+        0,
+        0
+      ],
+      "citations": [
+        6,
+        6
+      ],
+      "changed": [
+        0,
+        0
+      ],
+      "bounded": [
+        8,
+        8
+      ],
+      "repeated": [
+        8,
+        8
+      ],
+      "false_positive": [
+        0,
+        1
+      ]
+    },
+    "held_out": {
+      "tool_attempts": [
+        21,
+        9
+      ],
+      "detection": [
+        9,
+        9
+      ],
+      "missed_incident": [
+        0,
+        6
+      ],
+      "domains": [
+        6,
+        9
+      ],
+      "severity": [
+        9,
+        9
+      ],
+      "hypothesis_recall": [
+        6,
+        8
+      ],
+      "top": [
+        4,
+        6
+      ],
+      "cause": [
+        1,
+        1
+      ],
+      "link_decision": [
+        9,
+        9
+      ],
+      "unsupported": [
+        0,
+        1
+      ],
+      "citations": [
+        10,
+        10
+      ],
+      "changed": [
+        2,
+        4
+      ],
+      "bounded": [
+        9,
+        9
+      ],
+      "repeated": [
+        9,
+        9
+      ],
+      "abstention": [
+        8,
+        8
+      ],
+      "missing": [
+        7,
+        7
+      ],
+      "false_positive": [
+        0,
+        1
+      ]
+    }
+  },
+  "results": {
+    "case01": {
+      "split": "development",
+      "status": "confirmed",
+      "domains": [
+        "data_pipeline"
+      ],
+      "severity": "medium",
+      "ranked": [
+        "data_pipeline"
+      ],
+      "cause": [
+        "pipelines_0",
+        "pipelines_1"
+      ],
+      "evidence": [
+        "pipelines_0",
+        "pipelines_1"
+      ],
+      "citations": [
+        [
+          "pipelines_0",
+          "pipelines_1"
+        ]
+      ],
+      "resolution": "supported",
+      "reason": "low_value",
+      "missing": true,
+      "calls": 2,
+      "actions": [
+        "audit_logs"
+      ],
+      "facts": 2,
+      "useful": 0,
+      "model_calls": 0,
+      "bounded": true,
+      "elapsed_ms": 199.08,
+      "repeated": true,
+      "expected": {
+        "id": "case01",
+        "name": "blocked pipeline",
+        "status": "confirmed",
+        "domains": [
+          "data_pipeline"
+        ],
+        "severity": "medium",
+        "expected": [
+          "data_pipeline"
+        ],
+        "primary": "data_pipeline",
+        "cause": [
+          "pipelines_0",
+          "pipelines_1"
+        ],
+        "uncertainty": "initiating defect unknown"
+      }
+    },
+    "case02": {
+      "split": "development",
+      "status": "confirmed",
+      "domains": [
+        "data_quality"
+      ],
+      "severity": "low",
+      "ranked": [
+        "data_quality"
+      ],
+      "cause": [],
+      "evidence": [
+        "quality_0"
+      ],
+      "citations": [
+        [
+          "quality_0"
+        ]
+      ],
+      "resolution": "inconclusive",
+      "reason": "low_value",
+      "missing": true,
+      "calls": 2,
+      "actions": [
+        "audit_pipelines"
+      ],
+      "facts": 1,
+      "useful": 0,
+      "model_calls": 0,
+      "bounded": true,
+      "elapsed_ms": 141.4,
+      "repeated": true,
+      "expected": {
+        "id": "case02",
+        "name": "bad source data",
+        "status": "confirmed",
+        "domains": [
+          "data_quality"
+        ],
+        "severity": "low",
+        "expected": [
+          "data_quality"
+        ],
+        "primary": "data_quality",
+        "cause": [],
+        "uncertainty": "mechanism unresolved"
+      }
+    },
+    "case03": {
+      "split": "development",
+      "status": "confirmed",
+      "domains": [
+        "cloud_service"
+      ],
+      "severity": "high",
+      "ranked": [
+        "cloud_service"
+      ],
+      "cause": [],
+      "evidence": [
+        "cloud_0"
+      ],
+      "citations": [
+        [
+          "cloud_0"
+        ]
+      ],
+      "resolution": "inconclusive",
+      "reason": "no_eligible_actions",
+      "missing": true,
+      "calls": 1,
+      "actions": [],
+      "facts": 1,
+      "useful": 0,
+      "model_calls": 0,
+      "bounded": true,
+      "elapsed_ms": 112.83,
+      "repeated": true,
+      "expected": {
+        "id": "case03",
+        "name": "verified service outage",
+        "status": "confirmed",
+        "domains": [
+          "cloud_service"
+        ],
+        "severity": "high",
+        "expected": [
+          "cloud_service"
+        ],
+        "primary": "cloud_service",
+        "cause": [],
+        "uncertainty": "mechanism unresolved"
+      }
+    },
+    "case04": {
+      "split": "development",
+      "status": "false_alarm",
+      "domains": [],
+      "severity": "unknown",
+      "ranked": [],
+      "cause": [],
+      "evidence": [
+        "cloud_0"
+      ],
+      "citations": [],
+      "resolution": "none",
+      "reason": "false_alarm",
+      "missing": false,
+      "calls": 1,
+      "actions": [],
+      "facts": 1,
+      "useful": 0,
+      "model_calls": 0,
+      "bounded": true,
+      "elapsed_ms": 199.71,
+      "repeated": true,
+      "expected": {
+        "id": "case04",
+        "name": "healthy probe",
+        "status": "false_alarm",
+        "domains": [],
+        "severity": "unknown",
+        "expected": [],
+        "primary": null,
+        "cause": [],
+        "uncertainty": "no demonstrated impact"
+      }
+    },
+    "case05": {
+      "split": "development",
+      "status": "inconclusive",
+      "domains": [],
+      "severity": "unknown",
+      "ranked": [],
+      "cause": [],
+      "evidence": [],
+      "citations": [],
+      "resolution": "none",
+      "reason": "insufficient_evidence",
+      "missing": true,
+      "calls": 1,
+      "actions": [],
+      "facts": 0,
+      "useful": 0,
+      "model_calls": 0,
+      "bounded": true,
+      "elapsed_ms": 67.91,
+      "repeated": true,
+      "expected": {
+        "id": "case05",
+        "name": "absent feed",
+        "status": "inconclusive",
+        "domains": [],
+        "severity": "unknown",
+        "expected": [],
+        "primary": null,
+        "cause": [],
+        "uncertainty": "mechanism unresolved"
+      }
+    },
+    "case06": {
+      "split": "development",
+      "status": "confirmed",
+      "domains": [
+        "data_quality"
+      ],
+      "severity": "low",
+      "ranked": [
+        "data_quality",
+        "schema_contract"
+      ],
+      "cause": [],
+      "evidence": [
+        "quality_0",
+        "repository_0",
+        "schema_0",
+        "schema_1"
+      ],
+      "citations": [
+        [
+          "quality_0"
+        ],
+        [
+          "quality_0"
+        ]
+      ],
+      "resolution": "competing",
+      "reason": "low_value",
+      "missing": true,
+      "calls": 3,
+      "actions": [
+        "audit_schema",
+        "audit_repository"
+      ],
+      "facts": 4,
+      "useful": 1,
+      "model_calls": 0,
+      "bounded": true,
+      "elapsed_ms": 176.78,
+      "repeated": true,
+      "expected": {
+        "id": "case06",
+        "name": "schema incompatibility",
+        "status": "confirmed",
+        "domains": [
+          "data_quality",
+          "schema_contract"
+        ],
+        "severity": "low",
+        "expected": [
+          "schema_contract"
+        ],
+        "primary": "schema_contract",
+        "cause": [],
+        "uncertainty": "mechanism unresolved"
+      }
+    },
+    "case07": {
+      "split": "development",
+      "status": "confirmed",
+      "domains": [
+        "data_pipeline"
+      ],
+      "severity": "medium",
+      "ranked": [
+        "data_pipeline"
+      ],
+      "cause": [],
+      "evidence": [
+        "logs_0",
+        "pipelines_0"
+      ],
+      "citations": [
+        [
+          "pipelines_0"
+        ]
+      ],
+      "resolution": "inconclusive",
+      "reason": "no_eligible_actions",
+      "missing": true,
+      "calls": 2,
+      "actions": [],
+      "facts": 2,
+      "useful": 0,
+      "model_calls": 0,
+      "bounded": true,
+      "elapsed_ms": 128.88,
+      "repeated": true,
+      "expected": {
+        "id": "case07",
+        "name": "SQL parse failure",
+        "status": "confirmed",
+        "domains": [
+          "data_pipeline",
+          "sql_transformation"
+        ],
+        "severity": "medium",
+        "expected": [
+          "sql_transformation"
+        ],
+        "primary": "sql_transformation",
+        "cause": [],
+        "uncertainty": "mechanism unresolved"
+      }
+    },
+    "case08": {
+      "split": "validation",
+      "status": "confirmed",
+      "domains": [
+        "data_pipeline"
+      ],
+      "severity": "medium",
+      "ranked": [
+        "data_pipeline"
+      ],
+      "cause": [],
+      "evidence": [
+        "cloud_0",
+        "logs_0",
+        "pipelines_0"
+      ],
+      "citations": [
+        [
+          "pipelines_0"
+        ]
+      ],
+      "resolution": "inconclusive",
+      "reason": "no_eligible_actions",
+      "missing": true,
+      "calls": 3,
+      "actions": [],
+      "facts": 3,
+      "useful": 0,
+      "model_calls": 0,
+      "bounded": true,
+      "elapsed_ms": 161.91,
+      "repeated": true,
+      "expected": {
+        "id": "case08",
+        "name": "denied dataset grant",
+        "status": "confirmed",
+        "domains": [
+          "data_pipeline",
+          "authorization"
+        ],
+        "severity": "medium",
+        "expected": [
+          "authorization"
+        ],
+        "primary": "authorization",
+        "cause": [],
+        "uncertainty": "mechanism unresolved"
+      }
+    },
+    "case09": {
+      "split": "validation",
+      "status": "inconclusive",
+      "domains": [],
+      "severity": "unknown",
+      "ranked": [],
+      "cause": [],
+      "evidence": [
+        "cloud_0",
+        "logs_0"
+      ],
+      "citations": [],
+      "resolution": "none",
+      "reason": "insufficient_evidence",
+      "missing": true,
+      "calls": 2,
+      "actions": [],
+      "facts": 2,
+      "useful": 0,
+      "model_calls": 0,
+      "bounded": true,
+      "elapsed_ms": 130.77,
+      "repeated": true,
+      "expected": {
+        "id": "case09",
+        "name": "identity token rejected",
+        "status": "inconclusive",
+        "domains": [],
+        "severity": "unknown",
+        "expected": [],
+        "primary": null,
+        "cause": [],
+        "uncertainty": "mechanism unresolved"
+      }
+    },
+    "case10": {
+      "split": "validation",
+      "status": "confirmed",
+      "domains": [
+        "data_pipeline"
+      ],
+      "severity": "medium",
+      "ranked": [
+        "data_pipeline"
+      ],
+      "cause": [],
+      "evidence": [
+        "logs_0",
+        "pipelines_0"
+      ],
+      "citations": [
+        [
+          "pipelines_0"
+        ]
+      ],
+      "resolution": "inconclusive",
+      "reason": "no_eligible_actions",
+      "missing": true,
+      "calls": 2,
+      "actions": [],
+      "facts": 2,
+      "useful": 0,
+      "model_calls": 0,
+      "bounded": true,
+      "elapsed_ms": 148.86,
+      "repeated": true,
+      "expected": {
+        "id": "case10",
+        "name": "transport timeout",
+        "status": "confirmed",
+        "domains": [
+          "data_pipeline",
+          "connectivity"
+        ],
+        "severity": "medium",
+        "expected": [
+          "connectivity"
+        ],
+        "primary": "connectivity",
+        "cause": [],
+        "uncertainty": "mechanism unresolved"
+      }
+    },
+    "case11": {
+      "split": "validation",
+      "status": "confirmed",
+      "domains": [
+        "infrastructure"
+      ],
+      "severity": "medium",
+      "ranked": [
+        "infrastructure"
+      ],
+      "cause": [],
+      "evidence": [
+        "configuration_0",
+        "metrics_0",
+        "metrics_1",
+        "metrics_2"
+      ],
+      "citations": [
+        [
+          "metrics_0",
+          "metrics_1",
+          "metrics_2"
+        ]
+      ],
+      "resolution": "inconclusive",
+      "reason": "no_eligible_actions",
+      "missing": true,
+      "calls": 2,
+      "actions": [],
+      "facts": 4,
+      "useful": 0,
+      "model_calls": 0,
+      "bounded": true,
+      "elapsed_ms": 176.07,
+      "repeated": true,
+      "expected": {
+        "id": "case11",
+        "name": "resource starvation after resize",
+        "status": "confirmed",
+        "domains": [
+          "infrastructure",
+          "configuration"
+        ],
+        "severity": "medium",
+        "expected": [
+          "infrastructure"
+        ],
+        "primary": "infrastructure",
+        "cause": [],
+        "uncertainty": "mechanism unresolved"
+      }
+    },
+    "case12": {
+      "split": "validation",
+      "status": "confirmed",
+      "domains": [
+        "cloud_service"
+      ],
+      "severity": "high",
+      "ranked": [
+        "cloud_service"
+      ],
+      "cause": [],
+      "evidence": [
+        "cloud_0",
+        "dependencies_0"
+      ],
+      "citations": [
+        [
+          "cloud_0"
+        ]
+      ],
+      "resolution": "inconclusive",
+      "reason": "no_eligible_actions",
+      "missing": true,
+      "calls": 2,
+      "actions": [],
+      "facts": 2,
+      "useful": 0,
+      "model_calls": 0,
+      "bounded": true,
+      "elapsed_ms": 137.78,
+      "repeated": true,
+      "expected": {
+        "id": "case12",
+        "name": "API dependency outage",
+        "status": "confirmed",
+        "domains": [
+          "cloud_service"
+        ],
+        "severity": "high",
+        "expected": [
+          "cloud_service"
+        ],
+        "primary": "cloud_service",
+        "cause": [],
+        "uncertainty": "mechanism unresolved"
+      }
+    },
+    "case13": {
+      "split": "validation",
+      "status": "inconclusive",
+      "domains": [
+        "cloud_service"
+      ],
+      "severity": "unknown",
+      "ranked": [
+        "cloud_service"
+      ],
+      "cause": [],
+      "evidence": [
+        "cloud_0",
+        "cloud_1"
+      ],
+      "citations": [
+        [
+          "cloud_1"
+        ]
+      ],
+      "resolution": "inconclusive",
+      "reason": "no_supported_candidate",
+      "missing": true,
+      "calls": 1,
+      "actions": [],
+      "facts": 2,
+      "useful": 0,
+      "model_calls": 0,
+      "bounded": true,
+      "elapsed_ms": 108.49,
+      "repeated": true,
+      "expected": {
+        "id": "case13",
+        "name": "same-time conflict",
+        "status": "inconclusive",
+        "domains": [
+          "cloud_service"
+        ],
+        "severity": "unknown",
+        "expected": [
+          "cloud_service"
+        ],
+        "primary": "cloud_service",
+        "cause": [],
+        "uncertainty": "mechanism unresolved"
+      }
+    },
+    "case14": {
+      "split": "validation",
+      "status": "confirmed",
+      "domains": [
+        "data_pipeline"
+      ],
+      "severity": "medium",
+      "ranked": [
+        "data_pipeline"
+      ],
+      "cause": [],
+      "evidence": [
+        "logs_0",
+        "pipelines_0",
+        "repository_0"
+      ],
+      "citations": [
+        [
+          "pipelines_0"
+        ]
+      ],
+      "resolution": "inconclusive",
+      "reason": "no_eligible_actions",
+      "missing": true,
+      "calls": 3,
+      "actions": [],
+      "facts": 3,
+      "useful": 0,
+      "model_calls": 0,
+      "bounded": true,
+      "elapsed_ms": 159.48,
+      "repeated": true,
+      "expected": {
+        "id": "case14",
+        "name": "application exception",
+        "status": "confirmed",
+        "domains": [
+          "data_pipeline",
+          "application_code"
+        ],
+        "severity": "medium",
+        "expected": [
+          "application_code"
+        ],
+        "primary": "application_code",
+        "cause": [],
+        "uncertainty": "mechanism unresolved"
+      }
+    },
+    "case15": {
+      "split": "validation",
+      "status": "false_alarm",
+      "domains": [],
+      "severity": "unknown",
+      "ranked": [],
+      "cause": [],
+      "evidence": [
+        "cloud_0",
+        "incidents_0"
+      ],
+      "citations": [],
+      "resolution": "none",
+      "reason": "false_alarm",
+      "missing": false,
+      "calls": 2,
+      "actions": [],
+      "facts": 2,
+      "useful": 0,
+      "model_calls": 0,
+      "bounded": true,
+      "elapsed_ms": 165.25,
+      "repeated": true,
+      "expected": {
+        "id": "case15",
+        "name": "healthy probe plus historic failure",
+        "status": "false_alarm",
+        "domains": [],
+        "severity": "unknown",
+        "expected": [],
+        "primary": null,
+        "cause": [],
+        "uncertainty": "no demonstrated impact"
+      }
+    },
+    "case16": {
+      "split": "held_out",
+      "status": "confirmed",
+      "domains": [
+        "data_pipeline"
+      ],
+      "severity": "medium",
+      "ranked": [
+        "data_pipeline"
+      ],
+      "cause": [
+        "pipelines_0",
+        "pipelines_1"
+      ],
+      "evidence": [
+        "dependencies_0",
+        "pipelines_0",
+        "pipelines_1"
+      ],
+      "citations": [
+        [
+          "pipelines_0",
+          "pipelines_1"
+        ]
+      ],
+      "resolution": "supported",
+      "reason": "low_value",
+      "missing": true,
+      "calls": 3,
+      "actions": [
+        "audit_configuration"
+      ],
+      "facts": 3,
+      "useful": 0,
+      "model_calls": 0,
+      "bounded": true,
+      "elapsed_ms": 180.18,
+      "repeated": true,
+      "expected": {
+        "id": "case16",
+        "name": "scheduler timeout with topology",
+        "status": "confirmed",
+        "domains": [
+          "data_pipeline"
+        ],
+        "severity": "medium",
+        "expected": [
+          "data_pipeline"
+        ],
+        "primary": "data_pipeline",
+        "cause": [
+          "pipelines_0",
+          "pipelines_1"
+        ],
+        "uncertainty": "initiating defect unknown"
+      }
+    },
+    "case17": {
+      "split": "held_out",
+      "status": "confirmed",
+      "domains": [
+        "cloud_service",
+        "data_quality"
+      ],
+      "severity": "high",
+      "ranked": [
+        "cloud_service",
+        "data_quality",
+        "schema_contract"
+      ],
+      "cause": [],
+      "evidence": [
+        "cloud_0",
+        "quality_0",
+        "schema_0",
+        "schema_1"
+      ],
+      "citations": [
+        [
+          "cloud_0"
+        ],
+        [
+          "quality_0"
+        ],
+        [
+          "quality_0"
+        ]
+      ],
+      "resolution": "competing",
+      "reason": "no_eligible_actions",
+      "missing": true,
+      "calls": 3,
+      "actions": [
+        "audit_schema"
+      ],
+      "facts": 4,
+      "useful": 1,
+      "model_calls": 0,
+      "bounded": true,
+      "elapsed_ms": 156.22,
+      "repeated": true,
+      "expected": {
+        "id": "case17",
+        "name": "overlapping service and quality failures",
+        "status": "confirmed",
+        "domains": [
+          "data_quality",
+          "cloud_service",
+          "schema_contract"
+        ],
+        "severity": "high",
+        "expected": [
+          "cloud_service",
+          "data_quality"
+        ],
+        "primary": "cloud_service",
+        "cause": [],
+        "uncertainty": "mechanism unresolved"
+      }
+    },
+    "case18": {
+      "split": "held_out",
+      "status": "confirmed",
+      "domains": [
+        "data_pipeline"
+      ],
+      "severity": "medium",
+      "ranked": [
+        "data_pipeline"
+      ],
+      "cause": [],
+      "evidence": [
+        "pipelines_0",
+        "pipelines_1",
+        "pipelines_2"
+      ],
+      "citations": [
+        [
+          "pipelines_0",
+          "pipelines_1"
+        ]
+      ],
+      "resolution": "inconclusive",
+      "reason": "no_supported_candidate",
+      "missing": true,
+      "calls": 1,
+      "actions": [],
+      "facts": 3,
+      "useful": 0,
+      "model_calls": 0,
+      "bounded": true,
+      "elapsed_ms": 127.28,
+      "repeated": true,
+      "expected": {
+        "id": "case18",
+        "name": "prerequisite recovered before blockage",
+        "status": "confirmed",
+        "domains": [
+          "data_pipeline"
+        ],
+        "severity": "medium",
+        "expected": [
+          "data_pipeline"
+        ],
+        "primary": "data_pipeline",
+        "cause": [],
+        "uncertainty": "mechanism unresolved"
+      }
+    },
+    "case19": {
+      "split": "held_out",
+      "status": "confirmed",
+      "domains": [
+        "data_pipeline"
+      ],
+      "severity": "medium",
+      "ranked": [
+        "data_pipeline"
+      ],
+      "cause": [],
+      "evidence": [
+        "logs_0",
+        "pipelines_0",
+        "pipelines_1"
+      ],
+      "citations": [
+        [
+          "pipelines_0",
+          "pipelines_1"
+        ]
+      ],
+      "resolution": "inconclusive",
+      "reason": "no_eligible_actions",
+      "missing": true,
+      "calls": 2,
+      "actions": [],
+      "facts": 3,
+      "useful": 0,
+      "model_calls": 0,
+      "bounded": true,
+      "elapsed_ms": 172.1,
+      "repeated": true,
+      "expected": {
+        "id": "case19",
+        "name": "wrong execution and retry storm",
+        "status": "confirmed",
+        "domains": [
+          "data_pipeline",
+          "rate_limit"
+        ],
+        "severity": "medium",
+        "expected": [
+          "rate_limit"
+        ],
+        "primary": "rate_limit",
+        "cause": [],
+        "uncertainty": "mechanism unresolved"
+      }
+    },
+    "case20": {
+      "split": "held_out",
+      "status": "inconclusive",
+      "domains": [],
+      "severity": "unknown",
+      "ranked": [],
+      "cause": [],
+      "evidence": [
+        "configuration_0",
+        "logs_0",
+        "quality_0"
+      ],
+      "citations": [],
+      "resolution": "none",
+      "reason": "insufficient_evidence",
+      "missing": true,
+      "calls": 3,
+      "actions": [],
+      "facts": 3,
+      "useful": 0,
+      "model_calls": 0,
+      "bounded": true,
+      "elapsed_ms": 140.66,
+      "repeated": true,
+      "expected": {
+        "id": "case20",
+        "name": "unfamiliar partition freeze",
+        "status": "inconclusive",
+        "domains": [],
+        "severity": "unknown",
+        "expected": [],
+        "primary": null,
+        "cause": [],
+        "uncertainty": "mechanism unresolved"
+      }
+    },
+    "case21": {
+      "split": "held_out",
+      "status": "confirmed",
+      "domains": [
+        "data_pipeline"
+      ],
+      "severity": "medium",
+      "ranked": [
+        "data_pipeline"
+      ],
+      "cause": [],
+      "evidence": [
+        "pipelines_0",
+        "pipelines_1",
+        "repository_0"
+      ],
+      "citations": [
+        [
+          "pipelines_0",
+          "pipelines_1"
+        ]
+      ],
+      "resolution": "inconclusive",
+      "reason": "no_eligible_actions",
+      "missing": true,
+      "calls": 2,
+      "actions": [],
+      "facts": 3,
+      "useful": 0,
+      "model_calls": 0,
+      "bounded": true,
+      "elapsed_ms": 153.81,
+      "repeated": true,
+      "expected": {
+        "id": "case21",
+        "name": "ambiguous upstream fan-in",
+        "status": "confirmed",
+        "domains": [
+          "data_pipeline"
+        ],
+        "severity": "medium",
+        "expected": [
+          "data_pipeline"
+        ],
+        "primary": "data_pipeline",
+        "cause": [],
+        "uncertainty": "mechanism unresolved"
+      }
+    },
+    "case22": {
+      "split": "held_out",
+      "status": "confirmed",
+      "domains": [
+        "data_pipeline",
+        "data_quality"
+      ],
+      "severity": "medium",
+      "ranked": [
+        "data_pipeline",
+        "data_quality",
+        "schema_contract"
+      ],
+      "cause": [],
+      "evidence": [
+        "pipelines_0",
+        "quality_0",
+        "repository_0",
+        "schema_0",
+        "schema_1"
+      ],
+      "citations": [
+        [
+          "pipelines_0"
+        ],
+        [
+          "quality_0"
+        ],
+        [
+          "pipelines_0",
+          "quality_0"
+        ]
+      ],
+      "resolution": "competing",
+      "reason": "low_value",
+      "missing": true,
+      "calls": 4,
+      "actions": [
+        "audit_schema",
+        "audit_repository"
+      ],
+      "facts": 5,
+      "useful": 1,
+      "model_calls": 0,
+      "bounded": true,
+      "elapsed_ms": 216.04,
+      "repeated": true,
+      "expected": {
+        "id": "case22",
+        "name": "compound framework and schema defects",
+        "status": "confirmed",
+        "domains": [
+          "data_pipeline",
+          "data_quality",
+          "schema_contract",
+          "application_code"
+        ],
+        "severity": "medium",
+        "expected": [
+          "schema_contract",
+          "application_code"
+        ],
+        "primary": "schema_contract",
+        "cause": [],
+        "uncertainty": "mechanism unresolved"
+      }
+    },
+    "case23": {
+      "split": "held_out",
+      "status": "false_alarm",
+      "domains": [],
+      "severity": "unknown",
+      "ranked": [],
+      "cause": [],
+      "evidence": [
+        "cloud_0",
+        "cloud_1"
+      ],
+      "citations": [],
+      "resolution": "none",
+      "reason": "false_alarm",
+      "missing": true,
+      "calls": 1,
+      "actions": [],
+      "facts": 2,
+      "useful": 0,
+      "model_calls": 0,
+      "bounded": true,
+      "elapsed_ms": 111.72,
+      "repeated": true,
+      "expected": {
+        "id": "case23",
+        "name": "healthy with stale outage",
+        "status": "false_alarm",
+        "domains": [],
+        "severity": "unknown",
+        "expected": [],
+        "primary": null,
+        "cause": [],
+        "uncertainty": "no demonstrated impact"
+      }
+    },
+    "case24": {
+      "split": "held_out",
+      "status": "inconclusive",
+      "domains": [],
+      "severity": "unknown",
+      "ranked": [],
+      "cause": [],
+      "evidence": [
+        "incidents_0"
+      ],
+      "citations": [],
+      "resolution": "none",
+      "reason": "insufficient_evidence",
+      "missing": true,
+      "calls": 2,
+      "actions": [],
+      "facts": 1,
+      "useful": 0,
+      "model_calls": 0,
+      "bounded": true,
+      "elapsed_ms": 138.96,
+      "repeated": true,
+      "expected": {
+        "id": "case24",
+        "name": "missing telemetry and past ticket",
+        "status": "inconclusive",
+        "domains": [],
+        "severity": "unknown",
+        "expected": [],
+        "primary": null,
+        "cause": [],
+        "uncertainty": "mechanism unresolved"
+      }
+    }
+  }
+}
