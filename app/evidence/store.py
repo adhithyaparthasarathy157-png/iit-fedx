@@ -10,7 +10,7 @@ from app.schemas.base import require_aware_utc
 from app.schemas.enums import EvidenceSourceType
 from app.tools.records import ToolCallRecord
 
-_SCHEMA = """
+_V1 = """
 CREATE TABLE investigations(i TEXT PRIMARY KEY NOT NULL);
 CREATE TABLE calls(i TEXT REFERENCES investigations, c TEXT, payload TEXT NOT NULL,
  PRIMARY KEY(i,c)) STRICT;
@@ -23,6 +23,14 @@ CREATE TABLE occurrences(i TEXT,c TEXT,e TEXT,PRIMARY KEY(i,c,e),
 CREATE INDEX chronology ON facts(i,event,e);
 CREATE INDEX provenance ON occurrences(i,e);
 PRAGMA user_version=1;
+"""
+
+_PLANS = """
+CREATE TABLE plans(i TEXT REFERENCES investigations,p TEXT,payload TEXT NOT NULL,
+ PRIMARY KEY(i,p)) STRICT;
+CREATE TABLE plan_facts(i TEXT,p TEXT,e TEXT,PRIMARY KEY(i,p,e),
+ FOREIGN KEY(i,p) REFERENCES plans(i,p), FOREIGN KEY(i,e) REFERENCES facts(i,e)) STRICT;
+PRAGMA user_version=2;
 """
 
 
@@ -72,16 +80,47 @@ class SQLiteStore:
         with self._connection() as db:
             db.execute("BEGIN IMMEDIATE")
             version = db.execute("PRAGMA user_version").fetchone()[0]
-            if version == 0 and not schema(db):
-                for statement in _SCHEMA.strip().split(";"):
+            versions = ("", _V1, _V1 + _PLANS)
+            if version not in range(len(versions)):
+                raise ValueError("unsupported evidence database")
+            with closing(sqlite3.connect(":memory:")) as expected:
+                expected.row_factory = sqlite3.Row
+                expected.executescript(versions[version])
+                if schema(db) != schema(expected):
+                    raise ValueError("unsupported evidence database")
+            for migration in (_V1, _PLANS)[version:]:
+                for statement in migration.strip().split(";"):
                     if statement.strip():
                         db.execute(statement)
-            else:
-                with closing(sqlite3.connect(":memory:")) as expected:
-                    expected.row_factory = sqlite3.Row
-                    expected.executescript(_SCHEMA)
-                    if version != 1 or schema(db) != schema(expected):
-                        raise ValueError("unsupported evidence database")
+
+    def _record_plan(self, plan):
+        i, p = str(plan.investigation_id), str(plan.plan_id)
+        with self._connection() as db:
+            db.execute("INSERT INTO plans VALUES(?,?,?)", (i, p, plan.model_dump_json()))
+            db.executemany(
+                "INSERT INTO plan_facts VALUES(?,?,?)", [(i, p, str(e)) for e in plan.references()]
+            )
+
+    def get_plan(self, investigation_id: UUID, plan_id: UUID):
+        from app.hypotheses.plan import InvestigationPlan
+
+        keys = str(investigation_id), str(plan_id)
+        with self._connection() as db:
+            row = db.execute("SELECT payload FROM plans WHERE i=? AND p=?", keys).fetchone()
+            if not row:
+                return None
+            plan = InvestigationPlan.model_validate_json(row[0])
+            links = db.execute("SELECT e FROM plan_facts WHERE i=? AND p=?", keys)
+            if (
+                plan.investigation_id != investigation_id
+                or plan.plan_id != plan_id
+                or plan.references() != {UUID(r[0]) for r in links}
+            ):
+                raise ValueError("invalid plan links")
+        for key in plan.references():
+            if self.get(investigation_id, key) is None:
+                raise ValueError("missing plan evidence")
+        return plan
 
     @contextmanager
     def _connection(self):

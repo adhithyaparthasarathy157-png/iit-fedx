@@ -107,7 +107,7 @@ Keep retrieval scoped and read-only. Retain evidence IDs and uncertainty.
 | Task 03 | Adapters and normalization | Implemented offline |
 | Task 04 | Detection, false alarms, domains and severity | Partial, provisional policies |
 | Audit 02 | Review 03–04 | [Conditional](audits/audit-02.md), 111 tests |
-| Task 05 | Competing hypotheses and investigation planning | Pending |
+| Task 05 | [Competing hypotheses and investigation planning](investigation-planning.md) | Implemented offline |
 | Task 06 | Adaptive autonomous workflow | Pending |
 | Audit 03 | Review 05–06 | Pending |
 | Task 07 | Diagnosis, timeline, dependencies and verification | Pending |
@@ -130,14 +130,14 @@ Contract checks verify structure only.
 | R02 Incident and false alarm | assessment/engine.py | assessment recovery, audit02_cases | Implemented offline, evaluate 08 |
 | R03 Failure domains | assessment/models.py and engine.py | audit02 domains | Partial, validate mappings 08 |
 | R04 Severity | assessment/engine.py | assessment freshness, audit02 outage | Partial, rubric review 08 |
-| R05 Dynamic hypotheses | hypotheses/models.py | contracts overlap | Partial, generation 05 |
-| R06 Autonomous collection | tools/gateway.py | pipeline deadlines | Partial, planner 05 and graph 06 |
+| R05 Dynamic hypotheses | hypotheses/planner.py | test_planning.py alternatives and conflicts | Implemented offline, evaluate 08 |
+| R06 Autonomous collection | tools/gateway.py and hypotheses/planner.py | planning limits and scope | Partial, execution 06 |
 | R07 Timeline | timeline/models.py | contracts report | Partial, reconstruction 07 |
 | R08 Dependencies | adapters/catalog.py | adapters cycles | Partial, trace 07 |
 | R09 Root cause | workflow/diagnosis.py | contracts verification | Partial, engine 07 |
 | R10 Evidence-backed chains | workflow/diagnosis.py | contracts claim links | Partial, independent verification 07 |
 | R11 Confidence and weak evidence | assessment/engine.py | assessment shared correlation | Partial, validate 08 |
-| R12 Missing evidence | assessment/models.py | assessment missing sources | Implemented locally, adapt plans 05 |
+| R12 Missing evidence | assessment/models.py and hypotheses/plan.py | planning stops | Implemented locally, adaptive follow-up 06 |
 | R13 Audit traces | evidence/store.py | pipeline occurrences | Partial, workflow tracing 06 |
 | R14 Tool and model usage, seed and version | tools/records.py and providers/base.py | pipeline, provider | Partial, enforce model budget and record prompts safely 06 |
 | R15 Unseen incidents and no fixed answers | assessment/engine.py | audit02 transformations | Unverified, benchmark 08 |

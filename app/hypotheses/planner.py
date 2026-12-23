@@ -1,0 +1,257 @@
+"""Generate bounded alternatives and propose reads. No action is dispatched here."""
+
+from collections import defaultdict
+from datetime import UTC, datetime, timedelta
+from uuid import uuid5
+
+from app.adapters.models import Edge, History, Schema
+from app.assessment.engine import assess_snapshot
+from app.assessment.models import Assessment, Policy
+from app.evidence.store import SQLiteStore
+from app.hypotheses.models import ConfidenceAssessment
+from app.hypotheses.plan import Action, Candidate, InvestigationPlan
+from app.schemas.enums import FailureDomain as Domain
+from app.schemas.enums import IncidentStatus, ToolExecutionStatus
+from app.tools.gateway import Gateway
+from app.workflow.state import InvestigationState
+
+# Predictions are tests of mechanisms, never incident-specific conclusions.
+MECHANISMS = {
+    Domain.DATA_PIPELINE: (
+        "Execution or retry failure may have interrupted processing.",
+        ("pipelines", "logs", "dependencies", "configuration"),
+    ),
+    Domain.DATA_QUALITY: (
+        "Invalid input or output may have blocked a quality gate.",
+        ("quality", "schema", "logs", "pipelines"),
+    ),
+    Domain.CLOUD_SERVICE: (
+        "Service unavailability may have interrupted requests.",
+        ("cloud", "metrics", "logs", "dependencies"),
+    ),
+    Domain.SCHEMA_CONTRACT: (
+        "A changed column contract may have broken a consumer.",
+        ("schema", "repository", "logs"),
+    ),
+}
+CHECK = {
+    "logs": "Compare request errors, validation errors and execution failures by correlation.",
+    "metrics": "Compare degradation and recovery times with the recorded failure window.",
+    "pipelines": "Check whether the failed step preceded validation or followed it.",
+    "quality": "Check failed expectations and whether the same input passed on retry.",
+    "schema": "Compare column contracts before failure and on successful reads.",
+    "configuration": "Check for an effective setting change affecting the failed step.",
+    "dependencies": "Check whether an affected provider lies on the resource path.",
+    "cloud": "Check independent service availability during the failed operation.",
+    "repository": "Check whether deployed consumers require the changed contract.",
+}
+
+
+def _candidates(a, points, created, calls):
+    rows = {key: (t, row, source) for t, key, row, source in points}
+    groups = defaultdict(list)
+    for item in a.domains:
+        groups[item.domain].append(item)
+    context = tuple(
+        k for k in a.references("context") if isinstance(rows[k][1], (History, Edge, Schema))
+    )
+    if a.incident_status == IncidentStatus.FALSE_ALARM:
+        return [], context
+    # Require an actual contract difference preceding an observed consumer symptom.
+    consumer = groups.get(Domain.DATA_QUALITY, []) + groups.get(Domain.DATA_PIPELINE, [])
+    change = []
+    if consumer and Domain.SCHEMA_CONTRACT not in groups:
+        onset = min(rows[k][0] for item in consumer for k in item.support)
+        previous = {}
+        for t, key, row, _ in points:
+            if isinstance(row, Schema) and t < onset:
+                table = row.dataset, row.table
+                if table in previous:
+                    old = previous[table]
+                    if rows[old][0] < t and rows[old][1].columns != row.columns:
+                        change = [old, key]
+                previous[table] = key
+        if change:
+            groups[Domain.SCHEMA_CONTRACT] = consumer
+    ids = {d: uuid5(a.investigation_id, f"{a.signal_id}/{d}") for d in sorted(groups)}
+    result = []
+    for domain, hid in ids.items():
+        items = groups[domain]
+        support = sorted({k for item in items for k in item.support})
+        against = sorted({k for item in items for k in item.against})
+        sources = sorted({rows[k][2] for k in support})
+        inferred = bool(change and domain == Domain.SCHEMA_CONTRACT)
+        direct = not inferred and any(i.confidence == "medium" for i in items)
+        clear = direct and not against
+        statement, operations = MECHANISMS.get(
+            domain,
+            (
+                f"Degradation in {domain.value} may explain the configured metric breach.",
+                ("metrics", "logs", "configuration", "cloud"),
+            ),
+        )
+        reason = (
+            "Changed columns preceded a consumer symptom. Compatibility remains unknown."
+            if inferred
+            else "A scoped failure or mapped breach fits this mechanism."
+        )
+        if against:
+            reason += " Successful observations challenge persistence or dispute the failure."
+        if not direct:
+            reason += " Evidence is indirect, disputed or incomplete."
+        reason += (
+            " Only one supporting source."
+            if len(sources) == 1
+            else " Multiple sources agree but their independence is unverified."
+        )
+        missing = [
+            CHECK[op]
+            for op in operations
+            if not any(
+                c.operation == op and c.execution_status == ToolExecutionStatus.SUCCESS
+                for c in calls
+            )
+        ]
+        missing.append("Confirm the mechanism independently for the affected operation.")
+        if any(isinstance(rows[k][1], Edge) for k in context) and "dependencies" in operations:
+            missing.append("Verify actual use of the observed dependency during the failure.")
+        result.append(
+            Candidate(
+                hypothesis_id=hid,
+                investigation_id=a.investigation_id,
+                signal_id=a.signal_id,
+                created_at=created,
+                description=statement,
+                proposed_failure_domain=domain,
+                supporting_evidence_ids=support,
+                contradictory_evidence_ids=against,
+                contextual_ids=change if inferred else (),
+                alternatives=[i for i in ids.values() if i != hid],
+                sources=sources,
+                test_sources=operations,
+                assumptions=(
+                    "The observed condition affected the alerted operation.",
+                    "Distinct sources may share an underlying event.",
+                ),
+                required_additional_evidence=[*a.missing_evidence, *missing],
+                status="supported" if clear else "inconclusive",
+                priority="first" if clear else "secondary",
+                confidence=ConfidenceAssessment(
+                    level="medium" if clear else "low",
+                    rationale=reason,
+                    uncertainty="Independent confirmation and causal order needed.",
+                ),
+            )
+        )
+    return sorted(result, key=lambda h: (h.priority, h.proposed_failure_domain)), context
+
+
+def _actions(candidates, options, attempted):
+    ranked = []
+    seen = set()
+    for request in sorted(options, key=lambda r: r.tool_id):
+        op = request.operation
+        if request.tool_id in attempted or op in seen:
+            continue
+        targets = [h for h in candidates if op in h.test_sources]
+        if not targets:
+            continue
+        seen.add(op)
+        selective = len(targets) < len(candidates)
+        disputed = any(h.contradictory_evidence_ids for h in targets)
+        reason = (
+            "Tests a subset of alternatives against the others."
+            if selective
+            else "Seek independent confirmation of the observed mechanism."
+        )
+        if disputed:
+            reason += " Reconcile successful and failed observations."
+        rank = (not selective, not disputed, -len(targets), op)
+        ranked.append(
+            (
+                rank,
+                Action(
+                    request=request,
+                    tests=[h.hypothesis_id for h in targets],
+                    expected_evidence=CHECK[op],
+                    expected_outcome=(
+                        "A matching failure favors "
+                        + ", ".join(h.proposed_failure_domain for h in targets)
+                        + ". A successful check in the same episode challenges persistence."
+                    ),
+                    reason=reason,
+                    value="distinguish" if selective else "corroborate",
+                ),
+            )
+        )
+    return [action for _, action in sorted(ranked)]
+
+
+def plan(
+    state: InvestigationState,
+    store: SQLiteStore,
+    gateway: Gateway,
+    policy: Policy,
+    assessment: Assessment,
+    *,
+    limit: int = 5,
+) -> InvestigationPlan:
+    if type(limit) is not int or not 0 <= limit <= 10:
+        raise ValueError("invalid planning budget")
+    verified, points = assess_snapshot(state, store, policy)
+    if assessment != verified:
+        raise ValueError("assessment does not match authorized snapshot")
+    created = datetime.now(UTC)
+    calls = [c for c in state.tool_calls if c.resource_id == state.original_signal.resource_id]
+    candidates, context = _candidates(verified, points, created, calls)
+    remaining, options = gateway.planning_options(
+        state,
+        store,
+        {
+            "start": (policy.as_of - timedelta(seconds=policy.window_seconds)).isoformat(),
+            "end": (policy.as_of + timedelta(microseconds=1)).isoformat(),
+        },
+    )
+    capacity = min(remaining, limit)
+    unavailable = sorted(
+        {c.tool_name for c in calls if c.execution_status != ToolExecutionStatus.SUCCESS}
+    )
+    actions = _actions(candidates, options, {c.tool_name for c in calls})[:capacity]
+    stops = []
+    if verified.incident_status == IncidentStatus.FALSE_ALARM:
+        stops.append("false_alarm")
+    else:
+        if not candidates:
+            stops.append("insufficient_evidence")
+        if not any(h.status == "supported" for h in candidates):
+            stops.append("no_supported_candidate")
+        if not capacity:
+            stops.append("budget_exhausted")
+        if len(candidates) > 1 and not any(x.value == "distinguish" for x in actions):
+            stops.append("indistinguishable")
+        if not actions:
+            if unavailable or (
+                candidates
+                and not any(o.operation in h.test_sources for o in options for h in candidates)
+            ):
+                stops.append("sources_unavailable")
+            elif capacity and candidates:
+                stops.append("low_value")
+            stops.append("human_input")
+        else:
+            stops.append("reassess_after_read")
+    snapshot = InvestigationPlan(
+        investigation_id=state.investigation_id,
+        resource=state.original_signal.resource_id,
+        assessment=verified,
+        policy=policy,
+        created_at=created,
+        candidates=candidates,
+        context=context,
+        actions=actions,
+        unavailable=unavailable,
+        capacity=capacity,
+        stops=stops,
+    )
+    store._record_plan(snapshot)
+    return snapshot

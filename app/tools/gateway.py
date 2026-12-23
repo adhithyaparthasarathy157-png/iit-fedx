@@ -63,6 +63,50 @@ class Gateway:
     def _seconds(self):
         return max(0, self._deadline - self._clock())
 
+    def planning_options(
+        self, state: InvestigationState, store: EvidenceRepository, parameters: dict[str, str]
+    ) -> tuple[int, list[ToolRequest]]:
+        """Trusted planning only. Return validated requests without dispatch or reservation."""
+        if (
+            state is not self._state
+            or store is not self._store
+            or state.investigation_id != self._id
+        ):
+            raise ValueError("invalid planning context")
+        resource = state.original_signal.resource_id
+        if resource not in self._resources:
+            raise ValueError("outside planning scope")
+        options = []
+        for spec, reader in self._entries.values():
+            if (
+                not isinstance(reader, ScopedReader)
+                or resource not in spec.allowed_resource_patterns
+            ):
+                continue
+            authorize(spec)
+            try:
+                spec.input_schema.model_validate(parameters, strict=True)
+            except ValidationError:
+                continue
+            options.append(
+                ToolRequest(
+                    investigation_id=self._id,
+                    tool_id=spec.tool_name,
+                    operation=spec.operation,
+                    resource=resource,
+                    parameters=parameters,
+                )
+            )
+        with self._lock:
+            available = min(self._remaining, state.budget.max_tool_calls - state.usage.tool_calls)
+            if (
+                not self._seconds()
+                or state.termination_reason
+                or state.usage.iterations >= state.budget.max_iterations
+            ):
+                available = 0
+        return available, options
+
     def execute(self, request: ToolRequest) -> ToolResult:
         start = datetime.now(UTC)
         tick = self._clock()

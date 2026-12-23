@@ -113,3 +113,11 @@ Audit 02 adds provisional failure domains with evidence links. Start with the
 [project plan and requirements register](docs/requirements-traceability.md)
 and [Audit 02 findings](docs/audits/audit-02.md). Organizer scoring,
 severity and category definitions remain unavailable.
+
+## Task 05 competing hypotheses
+
+Run `uv --cache-dir .uv-cache --offline run --locked python -m app.demo_planning`.
+The [planning guide](docs/investigation-planning.md) explains the evidence,
+alternative explanations, read priorities and stopping rules. Plans are saved
+locally. Opening an existing verified v1 database upgrades it to v2. Back up
+persistent databases before upgrading. The demo uses temporary storage.

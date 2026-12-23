@@ -99,6 +99,11 @@ def continuous(points, policy):
 
 
 def assess(state: InvestigationState, store: EvidenceRepository, policy: Policy) -> Assessment:
+    return assess_snapshot(state, store, policy)[0]
+
+
+def assess_snapshot(state: InvestigationState, store: EvidenceRepository, policy: Policy):
+    """Return the assessment and the exact validated observations used to build it."""
     if (
         len(state.evidence_references) > 256
         or len(state.tool_calls) > 256
@@ -145,7 +150,8 @@ def assess(state: InvestigationState, store: EvidenceRepository, policy: Policy)
                 impacts.get(impact, Severity.UNKNOWN), severity, key=list(Severity).index
             )
 
-    for point in collect(state, store, policy, gaps):
+    observations = collect(state, store, policy, gaps)
+    for point in observations:
         t, key, row, source = point
         if isinstance(row, Cloud) and row.kind.casefold() in {"availability", "health"}:
             if target and target != row.service:
@@ -396,7 +402,7 @@ def assess(state: InvestigationState, store: EvidenceRepository, policy: Policy)
         gaps.add("Independent confirmation of operational impact needed.")
         confidence = "low"
         severity = Severity.UNKNOWN
-    return Assessment(
+    assessment = Assessment(
         domains=[
             DomainAssessment(
                 domain=d,
@@ -430,3 +436,4 @@ def assess(state: InvestigationState, store: EvidenceRepository, policy: Policy)
         else [],
         limitations=["Single-resource assessment. No cause or downstream propagation inferred."],
     )
+    return assessment, observations

@@ -109,3 +109,19 @@ and counterevidence per episode. A dispute removes that group's impact
 from severity scoring while independent failures remain eligible. The
 organizer rubric is unavailable. Thresholds and metric mappings stay in
 trusted application policy. Diagnosis and planning remain later work.
+
+## D16 — Evidence-linked offline planning
+
+Task 05 now evaluates a bounded set of possible mechanisms per assessment.
+Keep health authority and freshness in Task 04. Preserve contrary observations
+even after recovery. Rank selective checks first and leave execution to Task 06.
+An optional structured review can only point to a saved candidate with exact
+citations. It has no authority to generate tool inputs or change rankings.
+
+## D17 — Append-only plan snapshots
+
+Store each plan with its assessment and policy in the existing evidence database.
+One composite link table enforces investigation ownership for all cited facts.
+This requires a verified v1 to v2 upgrade and avoids a parallel database or
+mutable copies of assessment history. Stable candidate IDs enable comparison
+between snapshots. Runtime scheduling and model accounting remain separate.

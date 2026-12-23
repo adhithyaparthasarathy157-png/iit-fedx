@@ -85,7 +85,7 @@ legitimate values. Never log requests, raw observations or exception bodies.
 
 ## Persistence and limits
 
-SQLite user_version 1 uses investigations (i), calls (i,c), facts (i,e) and
+SQLite user_version 2 retains investigations (i), calls (i,c), facts (i,e) and
 occurrences (i,c,e). Each connection enables foreign keys. A single transaction
 writes the audit, new facts and call links. Failure rolls back and attempts
 one audit-only write. A total outage leaves only state and a safe log event.
@@ -95,6 +95,12 @@ and breaks ties by UUID. history lists calls in insertion order, optionally
 filtered by evidence_id for provenance. Both lists default to 100, maximum
 1000, with offset. Treat the database and repository as trusted internal
 components. No encryption or tenant authentication is provided.
+
+The [Task 05 planner](investigation-planning.md) revalidates the assessment
+and uses the gateway's scoped options without invoking readers. SQLite adds
+plans (i,p) and plan_facts (i,p,e) with composite foreign keys. Startup checks
+the exact v1 schema before upgrading transactionally. Plan reads validate
+scope, links and facts. Adaptive execution remains separate.
 
 A lock reserves one attempt before dispatch. Failure, saturation and timeout
 consume it. Denials and exhausted requests cost zero. No automatic tool retries.
