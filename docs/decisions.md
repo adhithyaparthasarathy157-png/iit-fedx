@@ -1,0 +1,73 @@
+# Architecture decisions
+
+## D1: Create a nested repository
+
+The supplied workspace was empty and was not a Git repository. Task 01 lives in
+the new `incident-intelligence` repository so the workspace can safely host
+future hackathon material without conflating unrelated files.
+
+## D2: Use CPython 3.11 for this foundation
+
+The requested Python 3.12 was not installed. CPython 3.11.16 was available and
+is supported by the selected FastAPI, Pydantic, LangGraph, NetworkX, Structlog,
+Pytest, and Ruff ranges. `pyproject.toml` records `>=3.11,<3.13`; the lockfile
+records the exact resolved set. Moving to 3.12 is a future environment upgrade,
+not an application redesign.
+
+## D3: Pydantic models as the shared workflow state
+
+Pydantic gives strict validation and JSON serialization at boundaries. A future
+LangGraph integration can pass `InvestigationState.to_graph_state()` between
+nodes and revalidate on receipt. Only the deterministic compatibility test instantiates a graph.
+
+## D4: Runtime tools are allowlist-only reads
+
+The capability policy rejects writes, execution, and unrestricted network access
+before a tool can be registered. This is stronger than relying on a prompt to
+avoid remediation.
+
+## D5: No production LLM integration in Task 01
+
+The provider protocol and deterministic fake exercise structured outputs without
+requiring credentials, a network call, or a paid account. Provider selection,
+prompt/version tracking, and model telemetry are configuration-ready but remain
+unimplemented until a concrete integration is authorized.
+
+## D6: Initial secret redaction is defense in depth
+
+Common credential patterns and sensitive keys are masked before logging or
+application storage. This does not establish complete secret or PII protection;
+the system records that limitation rather than claiming comprehensive coverage.
+
+## D7 — Preserve observation identity
+
+SHA-256 covers only the trimmed, sanitized UTF-8 content. The deduplication
+key prefixes the investigation UUID to a hash of a fixed JSON array of source
+type, sanitized locator, resource alias, stable event UUID, UTC event time
+and content digest. Distinct event UUIDs survive identical masked text.
+Readers must provide unique, stable IDs across their source namespace.
+Reused IDs and indistinguishable sanitized fields can merge. A changed
+digest creates a new fact. The first metadata snapshot is retained and
+each subsequent call links to it once. Hashes detect content changes and
+provide no source authentication. Metadata uses immutable mappings and tuples.
+
+## D8 — Single owner and internal SQLite
+
+One live gateway per fresh investigation keeps monotonic timing local.
+SQLite uniqueness blocks restarts with reset limits. This trades resumability
+for simpler accounting. Only trusted gateway code receives the internal writer.
+The state holds references and audits. Providers have no storage dependency.
+
+## D9 — Reject ambiguous restored data
+
+Reject unexpected schema definitions without automatic migration. Revalidate
+facts on reuse and check audit links on retrieval. Verified diagnoses require
+verified claims with support. These checks establish internal consistency.
+Source authenticity and causal truth require independent evidence review.
+
+## D10 — Bound fixture dispatch
+
+A process-wide slot follows each submitted reader until completion. This
+bounds outstanding work during repeated timeouts. A saturated attempt is
+charged and audited so callers cannot silently retry without a budget cost.
+Request IDs are correlation fields. Each invocation has its own call ID.
