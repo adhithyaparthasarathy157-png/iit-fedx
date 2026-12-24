@@ -1,6 +1,16 @@
 .env
 .env.*
 !.env.example
+.envrc
+*.secret
+*.secrets
+*.credentials
+*_credentials.*
+*.log
+*.tmp
+*.temp
+*.swp
+*.swo
 *.sqlite*
 *.db*
 *.pem
@@ -8,6 +18,9 @@
 credentials*.json
 .venv/
 .uv-cache/
+.cache/
+.mypy_cache/
+.hypothesis/
 __pycache__/
 *.py[cod]
 .pytest_cache/
