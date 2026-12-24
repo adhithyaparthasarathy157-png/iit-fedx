@@ -57,6 +57,7 @@ class Gateway:
             state.budget.max_iterations, settings.investigation_max_iterations
         )
         self._state = state
+        self._state_settings = settings
         self._id = state.investigation_id
         self._entries = registry.snapshot()
         self._store = store
@@ -111,8 +112,38 @@ class Gateway:
             ),
         ]
 
+    @property
+    def authorized_resources(self) -> frozenset[str]:
+        return self._resources
+
+    @property
+    def settings(self) -> Settings:
+        return self._state_settings
+
+    @property
+    def remaining_seconds(self) -> float:
+        return self._seconds()
+
+    def source_descriptions(self) -> list[dict[str, object]]:
+        return [
+            {
+                "tool_id": spec.tool_name,
+                "operation": spec.operation,
+                "description": spec.description,
+                "resources": sorted(set(spec.allowed_resource_patterns) & self._resources),
+                "read_only": spec.read_only,
+            }
+            for spec, _ in self._entries.values()
+            if set(spec.allowed_resource_patterns) & self._resources
+        ]
+
     def planning_options(
-        self, state: InvestigationState, store: EvidenceRepository, parameters: dict[str, str]
+        self,
+        state: InvestigationState,
+        store: EvidenceRepository,
+        parameters: dict[str, str],
+        *,
+        resource: str | None = None,
     ) -> tuple[int, list[ToolRequest]]:
         """Trusted planning only. Return validated requests without dispatch or reservation."""
         if (
@@ -121,7 +152,9 @@ class Gateway:
             or state.investigation_id != self._id
         ):
             raise ValueError("invalid planning context")
-        resource = state.original_signal.resource_id
+        if resource is None and state.original_signal.resource_id not in self._resources:
+            raise ValueError("outside planning scope")
+        resource = resource or state.original_signal.resource_id
         if resource not in self._resources:
             raise ValueError("outside planning scope")
         options = []

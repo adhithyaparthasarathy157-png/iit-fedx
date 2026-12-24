@@ -5,6 +5,7 @@ from uuid import UUID
 
 from pydantic import AwareDatetime, Field, model_validator
 
+from app.hypotheses.models import Hypothesis
 from app.schemas.base import StrictModel
 from app.schemas.enums import ToolExecutionStatus
 from app.workflow.state import InvestigationBudget, UsageCounters
@@ -19,6 +20,7 @@ class Limits(StrictModel, frozen=True):
 
 
 class Step(StrictModel, frozen=True):
+    sequence: int = Field(default=0, ge=0, le=1000)
     from_plan: UUID
     request_id: UUID
     call_id: UUID
@@ -27,6 +29,37 @@ class Step(StrictModel, frozen=True):
     evidence: tuple[UUID, ...]
     changed: bool
     to_plan: UUID
+    selection_method: Literal["deterministic", "simulated_ai", "ai_assisted", "fallback"] = (
+        "deterministic"
+    )
+    action_id: UUID | None = None
+    selection_summary: str = Field(default="Deterministic planner order.", max_length=1000)
+    reasoning_evidence_ids: tuple[UUID, ...] = ()
+
+
+class ReasoningRecord(StrictModel, frozen=True):
+    sequence: int = Field(default=0, ge=0, le=1000)
+    request_id: UUID
+    from_plan: UUID | None = None
+    to_plan: UUID | None = None
+    mode: Literal["simulated_ai", "ai_assisted"]
+    provider: str = Field(min_length=1, max_length=128)
+    model_id: str = Field(min_length=1, max_length=256)
+    status: Literal[
+        "pending", "succeeded", "failed", "invalid", "refused", "truncated", "outcome_unknown"
+    ]
+    attempts: int = Field(ge=0, le=4)
+    input_tokens: int | None = Field(default=None, ge=0)
+    output_tokens: int | None = Field(default=None, ge=0)
+    usage_measurement: Literal["provider_reported", "estimated", "unavailable"]
+    reserved_tokens: int = Field(ge=0)
+    available_action_ids: tuple[UUID, ...] = ()
+    selected_action_id: UUID | None = None
+    evidence_ids: tuple[UUID, ...] = ()
+    hypothesis_ids: tuple[UUID, ...] = ()
+    omitted_evidence_ids: tuple[UUID, ...] = ()
+    summary: str = Field(min_length=1, max_length=1000)
+    fallback: bool = False
 
 
 Reason = Literal[
@@ -44,12 +77,17 @@ Reason = Literal[
     "timeout",
     "invalid_response",
     "outcome_unknown",
+    "provider_failure",
+    "invalid_model_response",
+    "model_budget_exhausted",
+    "context_limit_exceeded",
+    "model_outcome_unknown",
 ]
 
 
 class Checkpoint(StrictModel, frozen=True):
     investigation_id: UUID
-    sequence: int = Field(ge=0, le=202)
+    sequence: int = Field(ge=0, le=1000)
     plan_id: UUID
     plan_digest: str
     signal_digest: str
@@ -63,27 +101,56 @@ class Checkpoint(StrictModel, frozen=True):
     deadline: AwareDatetime
     steps: tuple[Step, ...] = Field(default=(), max_length=100)
     pending: UUID | None = None
+    model_pending: bool = False
+    reasoning_mode: Literal["offline_deterministic", "simulated_ai", "ai_assisted"] = (
+        "offline_deterministic"
+    )
+    reasoning_events: tuple[ReasoningRecord, ...] = Field(default=(), max_length=200)
+    active_hypotheses: tuple[Hypothesis, ...] = Field(default=(), max_length=256)
     outcome: Literal["running", "completed", "uncertain", "interrupted"] = "running"
     reason: Reason | None = None
 
     @model_validator(mode="after")
     def consistent(self):
+        transitions = [
+            (item.sequence, item.from_plan, item.to_plan) for item in self.steps if item.sequence
+        ]
+        transitions.extend(
+            (item.sequence, item.from_plan, item.to_plan)
+            for item in self.reasoning_events
+            if item.sequence and item.from_plan and item.to_plan
+        )
+        transitions.sort(key=lambda item: item[0])
         if (
             len({s.tool for s in self.steps}) != len(self.steps)
             or len({s.call_id for s in self.steps}) != len(self.steps)
             # A stop can accompany a result or follow it in a separate transaction.
-            or self.sequence // 2 != len(self.steps)
-            or (self.sequence % 2 and self.outcome == "running")
+            or self.sequence
+            < 2 * (len(self.steps) + sum(bool(item.sequence) for item in self.reasoning_events))
+            - int(self.model_pending or self.pending is not None)
+            or (self.model_pending and self.pending is not None)
+            or (
+                self.model_pending
+                and (
+                    self.outcome != "interrupted"
+                    or self.reason != "model_outcome_unknown"
+                    or not self.reasoning_events
+                    or self.reasoning_events[-1].status != "pending"
+                )
+            )
+            or (self.model_pending and self.sequence % 2 == 0)
             or (self.pending and self.sequence % 2 == 0)
             or len(self.steps) + int(self.pending is not None) > self.usage.iterations
             or any(
-                left.to_plan != right.from_plan
-                for left, right in zip(self.steps, self.steps[1:], strict=False)
+                left[2] != right[1] or left[0] >= right[0]
+                for left, right in zip(transitions, transitions[1:], strict=False)
             )
-            or (self.steps and self.steps[-1].to_plan != self.plan_id)
+            or (transitions and transitions[-1][2] != self.plan_id)
+            or (not transitions and self.steps and self.steps[-1].to_plan != self.plan_id)
             or (self.outcome == "running") != (self.reason is None)
             or (self.outcome == "completed") != (self.reason == "false_alarm")
-            or (self.pending is not None) != (self.reason == "outcome_unknown")
+            or (self.pending is not None and self.reason != "outcome_unknown")
+            or (self.reason == "model_outcome_unknown") != self.model_pending
         ):
             raise ValueError("inconsistent execution trace")
         return self

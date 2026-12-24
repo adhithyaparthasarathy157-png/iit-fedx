@@ -36,6 +36,7 @@ class UsageCounters(StrictModel):
     tool_calls: NonNegativeInt = Field(default=0, strict=True)
     model_calls: NonNegativeInt = Field(default=0, strict=True)
     token_usage: NonNegativeInt = Field(default=0, strict=True)
+    estimated_token_usage: NonNegativeInt = Field(default=0, strict=True)
 
 
 def validate_links(references, timeline, nodes, edges, hypotheses):
@@ -107,7 +108,8 @@ class InvestigationState(StrictModel):
         if (
             self.usage.tool_calls > self.budget.max_tool_calls
             or self.usage.iterations > self.budget.max_iterations
-            or self.usage.token_usage > self.budget.max_token_usage
+            or self.usage.token_usage + self.usage.estimated_token_usage
+            > self.budget.max_token_usage
             or self.usage.model_calls > self.budget.max_model_calls
         ):
             raise ValueError("usage exceeds budget")

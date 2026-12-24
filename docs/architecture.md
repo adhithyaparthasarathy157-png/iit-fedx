@@ -130,6 +130,19 @@ Distributed scheduling, ingress limits and provider enforcement remain future wo
 Any Level 2 design must keep remediation separate and require human approval.
 The investigator has no remediation operation.
 
+## Block A reasoning boundary
+
+The controller selects one strategy per investigation: offline deterministic,
+simulated AI, or configured provider-backed AI. The provider boundary accepts
+only a typed reasoning contract and returns proposals plus ranked IDs from a
+validated context. `apply_reasoning` validates all claims/references against
+the assessment and current scope, then stores only provisional hypotheses.
+The controller persists a model-pending checkpoint before provider dispatch,
+and checkpoints plan transitions with sequence-linked reasoning and read
+records. On restart, an uncertain model call is not replayed. Provider output
+cannot invoke the Gateway; the controller still executes only an action from
+the persisted authorized plan. See [runtime AI](runtime-ai.md).
+
 ## Restoration and validation
 
 SQLite initialization accepts the exact application v1, v2 or v3 schema or an empty

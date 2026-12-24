@@ -41,5 +41,5 @@ class DeterministicFakeProvider:
         return ProviderResponse(
             output=output,
             model_id=self.model_id,
-            usage=ProviderUsage(input_tokens=0, output_tokens=0),
+            usage=ProviderUsage(input_tokens=0, output_tokens=0, measurement="estimated"),
         )

@@ -29,14 +29,17 @@ class Settings(BaseSettings):
     investigation_max_model_calls: PositiveInt = Field(default=12, le=500)
     investigation_max_elapsed_seconds: PositiveInt = Field(default=900, le=86_400)
     investigation_max_token_usage: PositiveInt = Field(default=50_000, le=10_000_000)
-    reasoning_mode: Literal["offline_deterministic", "ai_assisted", "evaluation"] = (
+    reasoning_mode: Literal["offline_deterministic", "simulated_ai", "ai_assisted"] = (
         "offline_deterministic"
     )
+    reasoning_fallback: Literal["stop", "deterministic"] = "stop"
     model_provider: Literal["mock", "openai_compatible"] = "mock"
     model_identifier: str = Field(default="", max_length=256)
     model_base_url: str = Field(default="https://api.openai.com/v1", max_length=2048)
     model_api_key: SecretStr | None = Field(default=None, repr=False)
     model_max_output_tokens: PositiveInt = Field(default=1200, le=8192)
+    model_max_input_chars: PositiveInt = Field(default=16000, le=50000)
+    model_response_mode: Literal["json_schema", "json_object"] = "json_schema"
     request_timeout_seconds: PositiveInt = Field(default=30, le=300)
     retry_limit: NonNegativeInt = Field(default=1, le=10)
     model_seed: int | None = None

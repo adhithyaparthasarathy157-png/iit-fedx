@@ -1,7 +1,7 @@
 """Offline planning contracts. A proposed read carries no authority."""
 
 from typing import Literal
-from uuid import UUID, uuid4
+from uuid import UUID, uuid4, uuid5
 
 from pydantic import AwareDatetime, Field, model_validator
 
@@ -15,7 +15,7 @@ class Candidate(Hypothesis):
     investigation_id: UUID
     signal_id: UUID
     created_at: AwareDatetime
-    supporting_evidence_ids: list[UUID] = Field(min_length=1, max_length=256)
+    supporting_evidence_ids: list[UUID] = Field(max_length=256)
     assumptions: tuple[str, ...]
     contextual_ids: tuple[UUID, ...] = ()
     alternatives: tuple[UUID, ...]
@@ -34,6 +34,13 @@ class Action(StrictModel, frozen=True):
     estimated_calls: Literal[1] = 1
     prerequisite: str = "Verify snapshot freshness, then use Gateway.execute for scope and budget."
     limitation: str = "An empty or partial page cannot exclude this explanation."
+
+    @property
+    def action_id(self) -> UUID:
+        return uuid5(
+            self.request.investigation_id,
+            f"action/{self.request.tool_id}/{self.request.resource}",
+        )
 
 
 Stop = Literal[
@@ -92,12 +99,17 @@ class InvestigationPlan(StrictModel, frozen=True):
             r = action.request
             if (
                 r.investigation_id != self.investigation_id
-                or r.resource != self.resource
-                or r.operation in used
+                or (r.operation, r.resource) in used
                 or action.tests
-                != tuple(h.hypothesis_id for h in self.candidates if r.operation in h.test_sources)
+                != tuple(
+                    h.hypothesis_id
+                    for h in self.candidates
+                    if r.operation in h.test_sources
+                    and h.affected_resource in {None, r.resource, self.resource}
+                    and h.status != "rejected"
+                )
                 or r.tool_id in self.unavailable
             ):
                 raise ValueError("invalid action scope")
-            used.add(r.operation)
+            used.add((r.operation, r.resource))
         return self

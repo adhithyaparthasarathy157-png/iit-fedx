@@ -1,5 +1,6 @@
 """Generate bounded alternatives and propose reads. No action is dispatched here."""
 
+import json
 from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 from uuid import uuid5
@@ -13,6 +14,7 @@ from app.hypotheses.plan import Action, Candidate, InvestigationPlan
 from app.schemas.enums import FailureDomain as Domain
 from app.schemas.enums import IncidentStatus, ToolExecutionStatus
 from app.tools.gateway import Gateway
+from app.tools.registry import OPERATIONS
 from app.workflow.state import InvestigationState
 
 # Predictions are tests of mechanisms, never incident-specific conclusions.
@@ -146,17 +148,30 @@ def _candidates(a, points, created, calls):
     return sorted(result, key=lambda h: (h.priority, h.proposed_failure_domain)), context
 
 
-def _actions(candidates, options, attempted):
+def _actions(candidates, options, attempted, related_resources, signal_resource, unavailable=()):
     ranked = []
     seen = set()
     for request in sorted(options, key=lambda r: r.tool_id):
         op = request.operation
-        if request.tool_id in attempted or op in seen:
+        key = (request.tool_id, request.resource)
+        if key in attempted or request.tool_id in unavailable or (op, request.resource) in seen:
             continue
-        targets = [h for h in candidates if op in h.test_sources]
+        if (
+            request.resource != signal_resource
+            and request.resource not in related_resources
+            and request.operation != "dependencies"
+        ):
+            continue
+        targets = [
+            h
+            for h in candidates
+            if op in h.test_sources
+            and h.status != "rejected"
+            and (h.affected_resource in {None, request.resource, signal_resource})
+        ]
         if not targets:
             continue
-        seen.add(op)
+        seen.add((op, request.resource))
         selective = len(targets) < len(candidates)
         disputed = any(h.contradictory_evidence_ids for h in targets)
         reason = (
@@ -184,7 +199,40 @@ def _actions(candidates, options, attempted):
                 ),
             )
         )
-    return [action for _, action in sorted(ranked)]
+    return [action for _, action in sorted(ranked, key=lambda item: item[0])]
+
+
+def _observed_related_resources(state, store, gateway, policy):
+    related = set()
+    for call in state.tool_calls:
+        if call.operation != "dependencies" or call.execution_status != ToolExecutionStatus.SUCCESS:
+            continue
+        for reference in call.retrieved_evidence:
+            fact = store.get(state.investigation_id, reference.evidence_id)
+            if (
+                not fact
+                or fact.tool_call_id != call.tool_call_id
+                or fact.resource_id not in gateway.authorized_resources
+                or not fact.event_timestamp
+                or not 0
+                <= (policy.as_of - fact.event_timestamp).total_seconds()
+                <= policy.window_seconds
+            ):
+                continue
+            try:
+                content = json.loads(fact.sanitized_content)
+                edge = Edge.model_validate(
+                    {key: value for key, value in content.items() if key in Edge.model_fields}
+                )
+            except (ValueError, TypeError, AttributeError):
+                continue
+            if edge.resource != fact.resource_id or edge.timestamp != fact.event_timestamp:
+                continue
+            if edge.resource == state.original_signal.resource_id:
+                related.add(edge.target)
+            if edge.target == state.original_signal.resource_id:
+                related.add(edge.resource)
+    return related & gateway.authorized_resources
 
 
 def plan(
@@ -215,32 +263,96 @@ def build_plan(
     """Derive from verified history. The caller owns the persistence transaction."""
     if type(limit) is not int or not 0 <= limit <= 10:
         raise ValueError("invalid planning budget")
+    if state.original_signal.resource_id not in gateway.authorized_resources:
+        raise ValueError("outside planning scope")
     verified, points = assess_snapshot(state, store, policy)
     if assessment is not None and assessment != verified:
         raise ValueError("assessment does not match authorized snapshot")
     created = datetime.now(UTC)
-    calls = [c for c in state.tool_calls if c.resource_id == state.original_signal.resource_id]
+    calls = list(state.tool_calls)
     candidates, context = _candidates(verified, points, created, calls)
-    remaining, options = gateway.planning_options(
-        state,
-        store,
-        {
-            "start": (policy.as_of - timedelta(seconds=policy.window_seconds)).isoformat(),
-            "end": (policy.as_of + timedelta(microseconds=1)).isoformat(),
-        },
-    )
+    support_ids = set(verified.references("support"))
+    contrary_ids = set(verified.references("against"))
+    context_ids = set(verified.references("context"))
+    for hypothesis in state.active_hypotheses:
+        if hypothesis.hypothesis_id in {item.hypothesis_id for item in candidates}:
+            continue
+        if (
+            hypothesis.affected_resource not in {None, *gateway.authorized_resources}
+            or hypothesis.originating_resource not in {None, *gateway.authorized_resources}
+            or not set(hypothesis.test_sources) <= set(OPERATIONS)
+            or not set(hypothesis.supporting_evidence_ids) <= support_ids
+            or not set(hypothesis.contradictory_evidence_ids) <= contrary_ids
+            or not set(hypothesis.contextual_evidence_ids) <= context_ids
+        ):
+            continue
+        candidates.append(
+            Candidate.model_validate(
+                {
+                    **hypothesis.model_dump(),
+                    "investigation_id": state.investigation_id,
+                    "signal_id": state.original_signal.signal_id,
+                    "created_at": created,
+                    "assumptions": hypothesis.assumptions,
+                    "contextual_ids": hypothesis.contextual_evidence_ids,
+                    "alternatives": (),
+                    "sources": ("model_proposal",),
+                    "priority": "first" if hypothesis.status == "supported" else "secondary",
+                    "test_sources": hypothesis.test_sources,
+                }
+            )
+        )
+    ids = {item.hypothesis_id for item in candidates}
+    candidates = [
+        item.model_copy(update={"alternatives": tuple(sorted(ids - {item.hypothesis_id}))})
+        for item in candidates
+    ]
+    context = tuple(sorted(set(context) | {key for h in candidates for key in h.contextual_ids}))
+    parameters = {
+        "start": (policy.as_of - timedelta(seconds=policy.window_seconds)).isoformat(),
+        "end": (policy.as_of + timedelta(microseconds=1)).isoformat(),
+    }
+    available = []
+    options = []
+    for resource in sorted(gateway.authorized_resources):
+        remaining, requests = gateway.planning_options(state, store, parameters, resource=resource)
+        available.append(remaining)
+        options.extend(requests)
+    remaining = min(available, default=0)
     capacity = min(remaining, limit)
     unavailable = sorted(
         {c.tool_name for c in calls if c.execution_status != ToolExecutionStatus.SUCCESS}
     )
-    actions = _actions(candidates, options, {c.tool_name for c in calls})[:capacity]
+    edges = [row for _, _, row, _ in points if isinstance(row, Edge)]
+    related_resources = {
+        edge.resource
+        for edge in edges
+        if edge.target == state.original_signal.resource_id
+        and edge.resource in gateway.authorized_resources
+    }
+    related_resources.update(
+        edge.target
+        for edge in edges
+        if edge.resource == state.original_signal.resource_id
+        and edge.target in gateway.authorized_resources
+    )
+    related_resources.update(_observed_related_resources(state, store, gateway, policy))
+    attempted = {(c.tool_name, c.resource_id) for c in calls}
+    actions = _actions(
+        candidates,
+        options,
+        attempted,
+        related_resources,
+        state.original_signal.resource_id,
+        unavailable,
+    )[:capacity]
     stops = []
     if verified.incident_status == IncidentStatus.FALSE_ALARM:
         stops.append("false_alarm")
     else:
         if not candidates:
             stops.append("insufficient_evidence")
-        if not any(h.status == "supported" for h in candidates):
+        if not any(h.status in {"supported", "untested", "investigating"} for h in candidates):
             stops.append("no_supported_candidate")
         if not capacity:
             stops.append("budget_exhausted")

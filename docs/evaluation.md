@@ -1,5 +1,32 @@
 # Task 08 · Offline benchmark v1
 
+Block A adds a separate integrated adaptive suite in
+`tests/test_runtime_reasoning.py`; it does not overwrite v1 benchmark results.
+The suite currently has six synthetic evidence pairs (12 controller runs)
+with matching signal shape and different log evidence. It counts an eligible
+model-selected action only when its ID comes from the generated context and
+the controller subsequently executes through Gateway. It also tests live
+timeline/dependency context references and generated provisional hypotheses.
+These test fixtures and the visible v1 data are not a blind or independently
+labeled competition set; simulated provider behavior is not an LLM score.
+
+In the focused suite, six pairs produced 12 eligible decisions and 12
+different evidence-selected reads: pipeline evidence selected `pipelines`,
+while schema evidence selected `schema`. Both sources returned successfully
+through the read-only Gateway. The suite also includes two relation-context
+checks (timeline and dependency); these confirm that evidence IDs are attached
+to relevant actions, while runtime selection is separately exercised by the
+integrated simulated provider. No incorrect pair decision or repeated source
+read was observed in these bounded one-step paired runs. Contradiction-aware
+revision is implemented in the runtime contract but is not covered by a
+dedicated scenario in this suite.
+
+The complete suite after Block A contains 246 tests. The v1 benchmark was
+rerun without modifying its saved historical result file. Its current
+autonomous result used 52 tool attempts over 24 cases; its adaptive changed
+metric is 0/2, reflecting two eligible steps in this run. This is not an
+adaptive-model evaluation because the benchmark uses no reasoning provider.
+
 From the project root run `python -m evaluation.benchmark` with the project
 environment. The JSON on stdout contains configuration, per-case measurements
 and counts. Compare with [saved results](../evaluation/v1/results.json).

@@ -130,16 +130,16 @@ Contract checks verify structure only.
 | R02 Incident and false alarm | assessment/engine.py | assessment recovery, audit02_cases | Implemented offline, evaluate 08 |
 | R03 Failure domains | assessment/models.py and engine.py | audit02 domains | Partial, validate mappings 08 |
 | R04 Severity | assessment/engine.py | assessment freshness, audit02 outage | Partial, rubric review 08 |
-| R05 Dynamic hypotheses | hypotheses/planner.py | test_planning.py alternatives and conflicts | Implemented offline, evaluate 08 |
-| R06 Autonomous collection | workflow/controller.py and tools/gateway.py | test_controller.py replanning, bounds and restart | Implemented offline |
-| R07 Timeline | workflow/reconstruction.py | diagnosis clock and revision tests | Offline |
-| R08 Dependencies | workflow/reconstruction.py | diagnosis graph bounds | Offline, observed edges |
+| R05 Dynamic hypotheses | hypotheses/planner.py and workflow/reasoning_runtime.py | planner and runtime proposal/revision tests | Deterministic candidates plus provisional model proposals; blind cases pending |
+| R06 Autonomous collection | workflow/discovery.py, controller.py and Gateway | discovery, integration and six paired scenario cases | Integrated local path; synthetic only |
+| R07 Timeline | workflow/reconstruction.py and hypotheses/context.py | temporal context and paired controller tests | Timeline references influence simulated ranking; causality remains separate |
+| R08 Dependencies | workflow/reconstruction.py, planner.py and hypotheses/context.py | cross-resource relation and selection test | Authorized edge influence checked; no live topology |
 | R09 Root cause | workflow/diagnose.py | diagnosis local mechanism | Partial, scheduler only |
 | R10 Evidence-backed chains | workflow/diagnose.py | replay forgery and association tests | Local link verified offline |
 | R11 Confidence and weak evidence | assessment/engine.py | assessment shared correlation | Partial, validate 08 |
 | R12 Missing evidence | assessment/models.py and workflow/controller.py | test_stops and test_collection_outcomes | Offline stops implemented |
 | R13 Audit traces | evidence/store.py and workflow/execution.py | test_rollback_and_recovery_after_gateway | Local call, step and plan links implemented |
-| R14 Tool and model usage, seed and version | tools/records.py and workflow/execution.py | test_bounds and test_hostile_text | Controller uses no model, provider accounting remains partial |
+| R14 Tool and model usage, seed and version | providers/base.py, config/settings.py, workflow/execution.py | provider tests, runtime reasoning tests, recovery regression | PASS for local controller records and bounded usage; external provider unverified |
 | R15 Unseen incidents and no fixed answers | evaluation/benchmark.py | test_benchmark.py | Nine held-out synthetic cases, organizer cases unverified |
 | R16 Read-only, no remediation | tools/policy.py | security denials | Implemented locally, human approval deferred beyond Level 1 |
 | R17 No invented facts or unsupported causal claims | workflow/diagnose.py | replay and masked identifier tests | Verified offline for local scheduler mechanism |
@@ -160,7 +160,7 @@ The project roadmap is the owner's sequence. It is separate from organizer stage
 | Open-ended failure classes and hidden cases | R15. Domain and metric rules are provisional. Unmapped incidents can stop with insufficient support. No hidden benchmark ran. |
 | Retrieved content is untrusted and sensitive values require masking | R18. Only typed requests can run. Regex masking has limits. |
 | Cite actual observations and disclose uncertainty | R11–R13, R17. Diagnosis and replay preserve citations, alternatives and gaps. |
-| Reproducibility and usage reporting | Controller records tool versions, attempts, plan reasons and usage. No provider, prompt, seed or external service is used by the loop. Final declarations and licence review remain pending. |
+| Reproducibility and usage reporting | Controller records provider/model, attempts, mode, usage measurement and concise action rationale. Prompt and chain-of-thought are not persisted. External provider execution remains unverified. |
 | Submission | Level 1 lists repository and presentation links. Confirm stage-specific design, demonstration and reporting requirements in Task 10. |
 
 ## Intelligence upgrade checkpoint
@@ -168,7 +168,9 @@ The project roadmap is the owner's sequence. It is separate from organizer stage
 | Requirement | Implementation | Verification | Status |
 | --- | --- | --- | --- |
 | First reads from one signal and authorized catalog | `app/workflow/discovery.py`, `app/demo_autonomous.py` | Autonomous demo and benchmark | PARTIAL: deterministic fixed ordering, synthetic sources |
-| OpenAI-compatible structured provider | `app/providers/openai_compatible.py`, `app/config/settings.py` | `tests/unit/test_openai_compatible_provider.py` | PARTIAL: transport only, no runtime integration or live call |
+| OpenAI-compatible structured provider | `app/providers/openai_compatible.py`, `app/workflow/controller.py` | provider transport and controller integration tests | PASS for mock/injected path; real credentials and provider support remain unverified |
+| Adaptive model-backed action selection | `app/hypotheses/context.py`, `app/workflow/reasoning_runtime.py`, controller | six paired synthetic cases and Gateway execution assertions | PASS for bounded synthetic paths; no genuine model score |
+| Timeline/dependency context | `app/hypotheses/context.py` | resource-specific evidence-reference test | PASS for observed evidence exposure; not causal verification |
 | Generalized causal verification | `app/workflow/diagnose.py` | diagnosis tests | PARTIAL: scheduler prerequisite only |
 | Expanded independent evaluation | `evaluation/v1` | benchmark tests | FAIL: 24 visible synthetic cases, historical baseline retained |
 | Live read-only service demonstration | `app/demo_live_service.py` | local HTTP end-to-end test and demo | PARTIAL: active loopback synthetic pipeline service; no GCP connector |
@@ -192,10 +194,10 @@ reasoning traces, and model/usage declarations.
 | Diagnose causal root with confidence and supporting evidence | `app/workflow/diagnose.py` | replay verification and demo | PARTIAL: verified only for scheduler prerequisite pattern |
 | Stay read-only against investigated systems | tool policy and Gateway | security/controller tests; loopback GET demo | PASS for registered local capabilities; no GCP connector |
 | Reusable across unseen incidents; no known-answer hardcoding | planner, benchmark | visible synthetic split | PARTIAL: no genuinely blind/organizer run; narrow causal verifier |
-| Treat retrieved text as data and mask sensitive values | redaction/provider boundary | privacy and provider contract tests | PARTIAL: tested patterns, no live model-path test |
+| Treat retrieved text as data and mask sensitive values | redaction/provider boundary | privacy and provider contract tests plus injected-provider context test | PARTIAL: tested patterns through the real controller; no genuine live model path or general DLP |
 | Report weak evidence and missing observations | assessment and report | inconclusive/diagnosis suite | PASS for covered local scenarios |
 | Provide live demo | `app.demo_live_service` | active loopback synthetic service test | PARTIAL: local service only, not live GCP/data platform |
-| Document model/prompt/seed/config and tool usage | provider/report structures | offline usage output | PARTIAL: model not used in runtime; provider version and prompt trace absent |
+| Document model/prompt/seed/config and tool usage | provider/report structures and `docs/runtime-ai.md` | config, provider transport and controller usage tests | PARTIAL: runtime model path is integrated and simulated; genuine provider compatibility is unverified, raw prompt is intentionally not persisted |
 | Provide one-command setup and design/reasoning artifacts | README and docs | commands/docs inspection | PARTIAL: package setup is local; Level 1 design/trace deliverables incomplete |
 
 The public page lists failure classes without limiting incidents to them.

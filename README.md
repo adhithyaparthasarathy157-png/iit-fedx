@@ -13,17 +13,18 @@ Incident Intelligence is a read-only, evidence-driven framework for Level 1 of
 the IITM FedEx SMART Center Hackathon: **observe → detect → investigate →
 diagnose**. It is an advisor, never a remediation operator.
 
-Task 03 adds ten offline dataset adapters to the Task 02 evidence gateway.
-The HTTP service still exposes only liveness and framework documentation.
+The current local checkpoint includes offline data adapters, investigation
+planning and recovery, plus Block A runtime reasoning integration. The HTTP
+service still exposes only liveness and framework documentation.
 
 ## Architecture
 
 ```text
 AbnormalSignal -> validated shared state -> scoped gateway -> SQLite
                          |                         |
-                  evidence references         read-only tool policy
+             evidence-aware context      read-only tool policy
                          |                         |
-                 audit-ready contracts    provider-independent interface
+          structured provider advice -> bounded controller -> Gateway reads
 ```
 
 The runtime agent is deliberately distinct from the development environment:
@@ -75,6 +76,17 @@ on exit. See [architecture](docs/architecture.md) for limits and trust boundarie
 
 ## Security boundaries
 
+Run the Block A controller demo with synthetic evidence:
+
+```powershell
+uv --cache-dir .uv-cache run --locked python -m app.demo_block_a
+```
+
+It exercises offline deterministic and simulated AI modes through the same
+controller, including paired simulated investigations with the same alert and
+different evidence. The local simulated policy is not model intelligence. See
+[runtime AI](docs/runtime-ai.md) for genuine provider configuration and limits.
+
 - Retrieved logs, tickets, source, and tool results are untrusted data, never
   instructions or authority.
 - Evidence records are immutable, source-traceable, content-hashed, and created
@@ -86,11 +98,13 @@ on exit. See [architecture](docs/architecture.md) for limits and trust boundarie
 ## Current status and limitations
 
 The original in-memory readers and manifest-backed offline readers coexist.
-Task 04 assesses offline observations. Production connectors, graph orchestration,
-causal reasoning and live models
-remain planned. The [combined engineering audit](docs/audits/audit-01.md) covers the 49-test
-offline suite, local checkpoint, and remaining limits. Each invocation consumes
-a new attempt after authorization, even with a repeated request ID.
+Task 04 assesses offline observations. The configured model provider now
+connects to the actual investigation controller; model output remains
+provisional and reads pass through the Gateway. Only mock/injected providers
+were tested. Production connectors, generalized causal verification, blind
+evaluation and external model execution remain incomplete. Each tool
+invocation consumes a new attempt after authorization, even with a repeated
+request ID.
 See [traceability](docs/requirements-traceability.md).
 
 ## Task 03 shipment demonstration

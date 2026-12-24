@@ -155,3 +155,13 @@ Execute observations twice before loading labels. Compare normalized native
 references, abstention and evidence gaps as well as incident status.
 Redaction placeholders cannot establish shared execution identity.
 Keep telemetry local and avoid raw provider or incident narratives.
+
+## D22 — Connect model reasoning through the existing controller
+
+Block A routes structured model proposals and action rankings through the
+existing investigation controller. Keep deterministic planning as the
+baseline, persist model-call outcomes before/after provider dispatch, and let
+the Gateway remain the only read authority. Expose timeline/dependency
+references as contextual evidence, not causation. Do not persist prompts or
+chain-of-thought. Simulated policy runs are labelled as simulated. See
+[runtime AI](runtime-ai.md) for mode and accounting behavior.

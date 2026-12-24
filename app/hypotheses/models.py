@@ -25,6 +25,12 @@ class Hypothesis(StrictModel):
     supporting_evidence_ids: list[UUID] = Field(default_factory=list)
     contradictory_evidence_ids: list[UUID] = Field(default_factory=list)
     required_additional_evidence: list[str] = Field(default_factory=list)
+    affected_resource: str | None = None
+    originating_resource: str | None = None
+    test_sources: tuple[str, ...] = ()
+    testable_predictions: tuple[str, ...] = ()
+    contextual_evidence_ids: tuple[UUID, ...] = ()
+    assumptions: tuple[str, ...] = ()
     status: HypothesisStatus = HypothesisStatus.UNTESTED
     confidence: ConfidenceAssessment = Field(
         default_factory=lambda: ConfidenceAssessment(
