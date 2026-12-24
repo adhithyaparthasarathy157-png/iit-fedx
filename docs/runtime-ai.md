@@ -74,6 +74,16 @@ action IDs, evidence IDs, provider/model identity, status, attempt count and
 usage measurement are in checkpoint records; raw prompts and chain-of-thought
 are not persisted.
 
+Provider responses are revalidated at the controller boundary, including
+responses already represented by the typed response model. Evidence IDs in
+proposal/revision fields and evidence-citation text must refer to retrieved
+context; omitted, fabricated, foreign-investigation and failed-call references
+are rejected as invalid model output. Revisions may attach a retrieved
+observation as contextual evidence without treating it as causal support.
+Accepted revision status and evidence associations are copied into the
+reasoning trace. An invalid response follows the configured bounded fallback
+policy and does not update trusted hypothesis state.
+
 The local simulated provider is a deterministic policy over available context.
 It can propose an untested mechanism and prioritize action context, but it is
 not a language model and its results must not be presented as model accuracy.
@@ -103,14 +113,18 @@ injection tests cannot establish live model resistance.
 
 ## Verification evidence
 
-`tests/test_runtime_reasoning.py` runs the provider through `investigate()`,
-including autonomous first read, typed response, model proposal, eligible
-action rank, Gateway read and checkpoint usage. Six paired synthetic evidence
-cases (12 investigations) verify different eligible next actions from the
-same signal shape. A separate context test verifies that timeline and
-dependency IDs reach the relevant resource actions. Existing v1 benchmark
-scores remain separately recorded; they are not a blind evaluation of this
-model path. Genuine external model execution and paid calls were not performed.
+`tests/test_runtime_reasoning.py` and `tests/test_block_a1.py` exercise the
+provider through `investigate()`, typed responses, Gateway reads, checkpoint
+usage, evidence rejection, contradiction-aware revision, and recovery after
+unavailable, empty, timed-out and failed reads. The Block A.1 suite has six
+distinct paired behavior categories. Temporal-order, contradiction, and
+source-availability cases include multi-step reads and replanning; separate
+tests cover recovery and upstream failure, plus shared/independent dependency
+selection. The evidence-driven provider in these tests is a context-only
+deterministic test double, not a genuine model. The A37 test uses mock HTTP
+transport through the integrated controller and verifies offline mode stays
+offline. Existing v1 benchmark scores remain separately recorded and were not
+changed. Genuine external model execution and paid calls were not performed.
 
 Generalized causal verification and larger independent/hidden evaluation
 remain future work. See [requirements traceability](requirements-traceability.md)

@@ -7,7 +7,7 @@ from pydantic import AwareDatetime, Field, model_validator
 
 from app.hypotheses.models import Hypothesis
 from app.schemas.base import StrictModel
-from app.schemas.enums import ToolExecutionStatus
+from app.schemas.enums import HypothesisStatus, ToolExecutionStatus
 from app.workflow.state import InvestigationBudget, UsageCounters
 
 
@@ -25,6 +25,7 @@ class Step(StrictModel, frozen=True):
     request_id: UUID
     call_id: UUID
     tool: str
+    resource: str | None = None
     status: ToolExecutionStatus
     evidence: tuple[UUID, ...]
     changed: bool
@@ -35,6 +36,14 @@ class Step(StrictModel, frozen=True):
     action_id: UUID | None = None
     selection_summary: str = Field(default="Deterministic planner order.", max_length=1000)
     reasoning_evidence_ids: tuple[UUID, ...] = ()
+
+
+class HypothesisRevisionTrace(StrictModel, frozen=True):
+    hypothesis_id: UUID
+    status: HypothesisStatus
+    supporting_evidence_ids: tuple[UUID, ...] = ()
+    contradictory_evidence_ids: tuple[UUID, ...] = ()
+    contextual_evidence_ids: tuple[UUID, ...] = ()
 
 
 class ReasoningRecord(StrictModel, frozen=True):
@@ -57,6 +66,7 @@ class ReasoningRecord(StrictModel, frozen=True):
     selected_action_id: UUID | None = None
     evidence_ids: tuple[UUID, ...] = ()
     hypothesis_ids: tuple[UUID, ...] = ()
+    revisions: tuple[HypothesisRevisionTrace, ...] = ()
     omitted_evidence_ids: tuple[UUID, ...] = ()
     summary: str = Field(min_length=1, max_length=1000)
     fallback: bool = False
@@ -122,7 +132,7 @@ class Checkpoint(StrictModel, frozen=True):
         )
         transitions.sort(key=lambda item: item[0])
         if (
-            len({s.tool for s in self.steps}) != len(self.steps)
+            len({(s.tool, s.resource) for s in self.steps}) != len(self.steps)
             or len({s.call_id for s in self.steps}) != len(self.steps)
             # A stop can accompany a result or follow it in a separate transaction.
             or self.sequence

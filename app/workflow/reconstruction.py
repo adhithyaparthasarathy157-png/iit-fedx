@@ -12,7 +12,7 @@ from app.dependencies.models import DependencyEdge, DependencyNode
 from app.evidence.models import EvidenceReference
 from app.hypotheses.models import ConfidenceAssessment
 from app.schemas.base import StrictModel
-from app.schemas.enums import DependencyRelationship
+from app.schemas.enums import DependencyRelationship, ToolExecutionStatus
 from app.security.redaction import REDACTED
 from app.timeline.models import TimelineEvent
 
@@ -43,7 +43,7 @@ class Limits(StrictModel, frozen=True):
 class Event(TimelineEvent):
     source: str
     kind: str
-    status: Literal["observed", "excluded", "context", "disputed"]
+    status: Literal["observed", "excluded", "context", "disputed", "failed"]
     clock: Literal["event", "collection", "signal", "action"]
     collected: AwareDatetime | None = None
 
@@ -83,7 +83,13 @@ def reconstruct(state, store, plan, points):
                 kind="read",
                 clock="action",
                 description=f"{call.operation} {call.execution_status.value}",
-                status="observed",
+                status=(
+                    "failed"
+                    if call.execution_status != ToolExecutionStatus.SUCCESS
+                    else "observed"
+                    if call.retrieved_evidence
+                    else "context"
+                ),
                 collected=call.ended_at,
                 evidence_references=call.retrieved_evidence,
             )

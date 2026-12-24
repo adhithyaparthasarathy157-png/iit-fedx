@@ -21,10 +21,11 @@ read was observed in these bounded one-step paired runs. Contradiction-aware
 revision is implemented in the runtime contract but is not covered by a
 dedicated scenario in this suite.
 
-The complete suite after Block A contains 246 tests. The v1 benchmark was
-rerun without modifying its saved historical result file. Its current
-autonomous result used 52 tool attempts over 24 cases; its adaptive changed
-metric is 0/2, reflecting two eligible steps in this run. This is not an
+The pre-A.1 suite contained 246 tests. The v1 benchmark was rerun after A.1
+without modifying its saved historical result file. This latest autonomous
+result used 54 tool attempts over 24 cases; its adaptive changed metric is
+0/4. Eligibility is still determined by the benchmark's scored adaptive
+steps, not by the targeted Block A.1 controller tests. This is not an
 adaptive-model evaluation because the benchmark uses no reasoning provider.
 
 From the project root run `python -m evaluation.benchmark` with the project
@@ -104,6 +105,37 @@ score gap usefulness. Changed evidence is a proxy for investigation value.
 Validation has zero adaptive steps. Synthetic labels, tiny denominators and
 shared rule assumptions preclude calibrated or hidden-case accuracy claims.
 Use an independently labeled, broader blind split before assessing readiness.
+
+## Block A.1 controller verification
+
+`tests/test_block_a1.py` adds 26 collected cases without changing the v1
+benchmark data or historical metrics. It independently checks unsupported
+evidence IDs (including revision and rationale citations), rejection and
+fallback auditing, contradiction-aware revision, and bounded replanning after
+empty, unavailable, timed-out and temporarily failed reads. A failed tool call
+is represented as `failed` in reconstructed timelines and is not exposed as
+observed evidence.
+
+Six matched synthetic pairs exercise different mechanisms: schema versus
+authorization, recovery versus upstream failure, temporal ordering, shared
+versus independent dependency edges, supporting versus contradictory later
+pipeline evidence, and preferred-source availability. Temporal ordering,
+contradiction, and source availability each run through at least two controller
+steps in at least one scenario; the dedicated schema/access revision and
+source-unavailable tests also perform multiple Gateway reads. Assertions
+inspect actual persisted calls and revisions, not only provider recommendations.
+The test provider sees serialized context and eligible action IDs only; it is a
+deterministic test double, so these results do not measure LLM quality.
+
+These controller tests measure targeted behavior, not a population accuracy
+rate. They do not change the benchmark's `changed` metric or establish a
+denominator for naturally eligible adaptive steps. First-action selection,
+multi-step evidence-driven replanning, contradiction revision, recovery after
+source failure, rejected recommendations and repeated-read avoidance remain
+separate observations. Justified unchanged decisions are not counted as
+failures. The dedicated tests show that the controller can replan when a
+bounded alternative is available and stop uncertainly when none remains; they
+do not establish hidden-incident generalization.
 
 ## Autonomous first-read comparison
 

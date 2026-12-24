@@ -23,7 +23,13 @@ from app.schemas.signal import AbnormalSignal
 from app.security.redaction import redact_text
 from app.tools.gateway import Gateway
 from app.tools.registry import Registry
-from app.workflow.execution import Checkpoint, Limits, ReasoningRecord, Step
+from app.workflow.execution import (
+    Checkpoint,
+    HypothesisRevisionTrace,
+    Limits,
+    ReasoningRecord,
+    Step,
+)
 from app.workflow.reasoning_runtime import apply_reasoning
 from app.workflow.state import InvestigationState
 
@@ -122,6 +128,7 @@ def _incorporate(cp, p, state, store, gateway):
         request_id=call.request_id,
         call_id=call.tool_call_id,
         tool=call.tool_name,
+        resource=request.resource,
         status=call.execution_status,
         evidence=[r.evidence_id for r in call.retrieved_evidence],
         changed=changed,
@@ -154,26 +161,61 @@ def _incorporate(cp, p, state, store, gateway):
         case Status.BUDGET_EXHAUSTED:
             reason = "deadline_exceeded" if not gateway._seconds() else "budget_exhausted"
         case Status.TIMEOUT:
-            reason = "timeout" if gateway._seconds() else "deadline_exceeded"
+            if (
+                updated.actions
+                and gateway._seconds()
+                and cp.reasoning_mode != "offline_deterministic"
+            ):
+                reason = None
+            else:
+                reason = "timeout" if gateway._seconds() else "deadline_exceeded"
         case Status.FAILED:
-            reason = {
-                "source_unavailable": "sources_unavailable",
-                "invalid_output": "invalid_response",
-                "invalid_dataset": "invalid_response",
-            }.get(call.sanitized_error, "execution_failure")
+            if (
+                call.sanitized_error
+                in {
+                    "source_unavailable",
+                    "reader_capacity",
+                    "reader_unavailable",
+                    "reader_failed",
+                    "invalid_dataset",
+                    "dataset_too_large",
+                    "response_too_large",
+                }
+                and updated.actions
+                and cp.reasoning_mode != "offline_deterministic"
+            ):
+                # A failed read is evidence about source availability. Replan once
+                # from persisted history; _actions excludes the attempted source.
+                reason = None
+            elif call.sanitized_error in {"invalid_output", "invalid_dataset"}:
+                reason = "invalid_response"
+            elif call.sanitized_error == "source_unavailable":
+                reason = "sources_unavailable"
+            else:
+                reason = "execution_failure"
         case Status.PARTIAL:
             reason = "invalid_response" if call.invalid_records else "human_input"
         case Status.SUCCESS:
             if not gateway._seconds() or datetime.now(UTC) >= cp.deadline:
                 reason = "deadline_exceeded"
+            elif not call.retrieved_evidence and updated.actions:
+                # Empty is distinct from failure, but both justify another
+                # bounded source when one remains eligible.
+                reason = (
+                    "low_value"
+                    if not changed
+                    and cp.steps
+                    and not cp.steps[-1].changed
+                    and updated.actions[0].value != "distinguish"
+                    else None
+                )
             elif not changed and not (
                 updated.actions
                 and (
                     updated.actions[0].value == "distinguish"
-                    or updated.actions[0].request.operation
-                    in {"pipelines", "quality", "cloud", "schema"}
+                    or not cp.steps
+                    or cp.steps[-1].changed
                 )
-                and (not cp.steps or cp.steps[-1].changed)
             ):
                 reason = "low_value"
         case _:
@@ -360,6 +402,16 @@ def _drive(cp, p, state, store, gateway, provider):
                         "usage_measurement": actual_measurement,
                         "selected_action_id": chosen.action_id if chosen else None,
                         "hypothesis_ids": tuple(h.hypothesis_id for h in state.active_hypotheses),
+                        "revisions": tuple(
+                            HypothesisRevisionTrace(
+                                hypothesis_id=item.hypothesis_id,
+                                status=item.status,
+                                supporting_evidence_ids=item.supporting_evidence_ids,
+                                contradictory_evidence_ids=item.contradictory_evidence_ids,
+                                contextual_evidence_ids=item.contextual_evidence_ids,
+                            )
+                            for item in response.output.revisions
+                        ),
                         "summary": redact_text(response.output.decision_summary),
                         "reserved_tokens": 0,
                     }
@@ -386,6 +438,7 @@ def _drive(cp, p, state, store, gateway, provider):
                     "refusal": "refused",
                     "truncated": "truncated",
                     "invalid_response": "invalid",
+                    "invalid": "invalid",
                 }.get(code, "failed")
                 failed = pending_event.model_copy(
                     update={

@@ -66,6 +66,7 @@ class HypothesisRevision(StrictModel, frozen=True):
     hypothesis_id: UUID
     supporting_evidence_ids: tuple[UUID, ...] = Field(max_length=32)
     contradictory_evidence_ids: tuple[UUID, ...] = Field(max_length=32)
+    contextual_evidence_ids: tuple[UUID, ...] = Field(max_length=32)
     status: HypothesisStatus
     rationale: str = Field(min_length=1, max_length=1000)
 

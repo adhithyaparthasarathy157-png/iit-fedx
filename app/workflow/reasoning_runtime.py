@@ -1,6 +1,7 @@
 """Validate model proposals and feed only scoped hypotheses/actions to planning."""
 
-from uuid import uuid5
+import re
+from uuid import UUID, uuid5
 
 from app.hypotheses.models import ConfidenceAssessment, Hypothesis
 from app.hypotheses.plan import Candidate, InvestigationPlan
@@ -26,6 +27,8 @@ def apply_reasoning(
     context: ReasoningContext,
     response: ReasoningResponse,
 ) -> tuple[InvestigationPlan, tuple]:
+    # Providers are a trust boundary, including test doubles and future adapters.
+    response = ReasoningResponse.model_validate(response.model_dump(mode="json", warnings=False))
     allowed_actions = {item.action_id for item in context.eligible_actions}
     ranked = list(response.ranked_action_ids)
     if len(ranked) != len(set(ranked)) or not set(ranked) <= allowed_actions:
@@ -36,6 +39,18 @@ def apply_reasoning(
     contextual = set(plan.assessment.references("context"))
     evidence = {item.evidence_id for item in context.evidence}
     evidence.update(context.omitted_evidence_ids)
+    for value in _response_text(response):
+        for match in re.finditer(
+            r"\b(?:evidence(?:_id)?|citation)(?:\s+id)?\s*[:=]\s*([^\s,;.)]+)",
+            value,
+            flags=re.IGNORECASE,
+        ):
+            try:
+                cited = UUID(match.group(1).strip("'\"`"))
+            except ValueError as exc:
+                raise ValueError("model cited an invalid evidence reference") from exc
+            if cited not in evidence:
+                raise ValueError("model cited evidence outside the retrieved context")
     authorized = gateway.authorized_resources
     operation_names = {item.operation for item in context.eligible_actions}
     current = {item.hypothesis_id: item for item in state.active_hypotheses}
@@ -108,6 +123,7 @@ def apply_reasoning(
         if (
             not set(revision.supporting_evidence_ids) <= support
             or not set(revision.contradictory_evidence_ids) <= contrary
+            or not set(revision.contextual_evidence_ids) <= evidence
             or set(revision.supporting_evidence_ids) & set(revision.contradictory_evidence_ids)
         ):
             raise ValueError("model revision cites invalid evidence")
@@ -126,6 +142,11 @@ def apply_reasoning(
                 update={
                     "supporting_evidence_ids": support_ids,
                     "contradictory_evidence_ids": contrary_ids,
+                    "contextual_evidence_ids": tuple(
+                        sorted(
+                            set(old.contextual_evidence_ids) | set(revision.contextual_evidence_ids)
+                        )
+                    ),
                     "status": revision.status,
                     "confidence": ConfidenceAssessment(
                         level="low",
@@ -153,3 +174,19 @@ def apply_reasoning(
     )
     updated = updated.model_copy(update={"actions": tuple(actions)})
     return updated, tuple(ranked)
+
+
+def _response_text(response: ReasoningResponse) -> tuple[str, ...]:
+    values = [response.decision_summary, response.uncertainty]
+    for proposal in response.proposals:
+        values.extend(
+            (
+                proposal.description,
+                proposal.rationale,
+                *proposal.testable_predictions,
+                *proposal.missing_evidence,
+            )
+        )
+    for revision in response.revisions:
+        values.append(revision.rationale)
+    return tuple(values)

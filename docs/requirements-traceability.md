@@ -206,3 +206,19 @@ It supplies no numeric severity thresholds or hidden scoring benchmark.
 The owner deferred independent Audit 03 until after Tasks 07 and 08.
 The tracker preserves the original ten tasks and five audits. The new
 engineering checks do not constitute an independent audit.
+
+## Block A.1 corrective verification (24 December 2026)
+
+| Gate | Evidence added | Result and remaining limit |
+| --- | --- | --- |
+| A12 unsupported evidence rejection | `tests/test_block_a1.py`; controller response revalidation and citation checks in `workflow/reasoning_runtime.py` | PASS for nonexistent, foreign, unretrieved, malformed, mixed, failed-call, revision and rationale references. Rejection is recorded and configured fallback remains bounded. ID membership is not semantic relevance. |
+| A16 contradiction-aware revision | Controller integration scenarios in `tests/test_block_a1.py`; `ReasoningRecord.revisions` | PASS for compatible schema/authorization alternative and late deployment timing. Contextual observation references are traceable without claiming causal support. Broader independent causal verification remains partial. |
+| A17 unavailable evidence replanning | Controller/Gateway scenarios in `tests/test_block_a1.py`; failure event reconstruction in `workflow/reconstruction.py` | PASS for unavailable, empty, timeout, temporary failure, optional source, upstream resource, and no-alternative termination. All reads remain bounded and authorized. Live service failure modes remain unverified. |
+| A25/A26/A27 adaptive diversity and integration | Six matched behavior pairs and multi-step follow-ups in `tests/test_block_a1.py` | PASS for these deterministic synthetic paths. Tests demonstrate controller behavior, not model accuracy, broad generalization, or an expanded benchmark score. |
+| A37 provider integration | Mock HTTP request through `investigate()` and offline no-call assertion in `tests/test_block_a1.py` | PASS for local transport/schema request/controller integration and offline isolation. Genuine external model execution remains pending. |
+
+The new targeted suite has 26 passing cases. It does not revise any saved
+benchmark results. The test-only context-rule provider is explicitly synthetic;
+no paid or external request was made. See [Block A.1 evaluation notes](evaluation.md#block-a1-controller-verification)
+and [runtime verification](runtime-ai.md#verification-evidence) for metric
+limits and scenario details.
