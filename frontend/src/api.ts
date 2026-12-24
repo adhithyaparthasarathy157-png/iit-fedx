@@ -233,6 +233,29 @@ export function label(s?: string | null) {
 		direct: "Direct impact",
 		potential: "Potential impact",
 		observed_propagation: "Observed propagation",
+		no_eligible_actions: "No suitable investigation actions were available",
+		sources_unavailable: "Evidence sources were unavailable",
+		execution_failure: "An investigation action failed",
+		authorization_rejected: "An action was blocked by access policy",
+		timeout: "The investigation timed out",
+		model_budget_exhausted: "Model request budget reached",
+		context_limit_exceeded: "Available context limit reached",
+		invalid_model_response: "Model response could not be validated",
+		outcome_unknown: "Outcome could not be confirmed",
+		in_progress: "In progress",
+		completed: "Completed",
+		succeeded: "Completed",
+		failed: "Failed",
+		rejected: "Blocked",
+		partial: "Partial",
+		timed_out: "Timed out",
+		untested: "Not yet assessed",
+		investigating: "Under investigation",
+		supported: "Supported",
+		observed: "Observed",
+		excluded: "Excluded",
+		context: "Context only",
+		disputed: "Conflicting evidence",
 	};
 	if (meanings[s]) return meanings[s];
 	return s
@@ -317,6 +340,11 @@ export function presentText(value?: string | null) {
 	if (!value) return "";
 	return value
 		.replace(
+			/\b[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b/gi,
+			"record reference",
+		)
+		.replace(/\b[0-9a-f]{64}\b/gi, "integrity digest")
+		.replace(
 			/\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})\b/g,
 			(token) => stamp(token),
 		)
@@ -351,6 +379,63 @@ export function observationPreview(value: string, maximum = 150) {
 	}
 	const text = presentText(readable).replace(/\s+/g, " ").trim();
 	return text.length > maximum ? `${text.slice(0, maximum - 1)}…` : text;
+}
+export function observationFields(value: string) {
+	const sensitiveField = (name: string) =>
+		/(?:^|_)(?:id|uuid|hash|token|secret|password|email|phone)(?:_|$)/i.test(
+			name.replace(/([a-z0-9])([A-Z])/g, "$1_$2"),
+		);
+	const readableValue = (item: unknown) => {
+		if (item === null) return "No value recorded";
+		if (Array.isArray(item)) return `${item.length} values recorded`;
+		if (typeof item === "object") return "Structured value recorded";
+		return presentText(String(item));
+	};
+	try {
+		const parsed: unknown = JSON.parse(value);
+		if (Array.isArray(parsed))
+			return parsed.length
+				? parsed.slice(0, 20).flatMap((record, index) => {
+						if (record && typeof record === "object" && !Array.isArray(record))
+							return Object.entries(record)
+								.filter(([name]) => !sensitiveField(name))
+								.map(([name, item]) => ({
+									name: `Record ${index + 1} · ${label(name)}`,
+									value: readableValue(item),
+								}));
+						return [
+							{ name: `Record ${index + 1}`, value: readableValue(record) },
+						];
+					})
+				: [{ name: "Observation", value: "No records were returned." }];
+		if (parsed && typeof parsed === "object")
+			return Object.entries(parsed)
+				.filter(([name]) => !sensitiveField(name))
+				.map(([name, item]) => ({
+					name: label(name),
+					value: readableValue(item),
+				}));
+		return [{ name: "Observation", value: readableValue(parsed) }];
+	} catch {
+		return [{ name: "Observation", value: presentText(value) }];
+	}
+}
+export function decisionSummary(value: string) {
+	if (value === "Deterministic planner order.")
+		return "Selected by investigation rules.";
+	const action = value.match(
+		/^([\w-]+) on ([\w.-]+) returned (\d+) records?\.$/i,
+	);
+	if (action) {
+		const count = Number(action[3]);
+		return `Retrieved ${count} ${count === 1 ? "record" : "records"} using ${toolName(action[1])} for ${resourceName(action[2])}.`;
+	}
+	return presentText(value);
+}
+export function hypothesisStatus(value: string) {
+	if (value === "inconclusive") return "Insufficient evidence";
+	if (value === "rejected") return "Rejected by evidence";
+	return label(value);
 }
 export const duration = (milliseconds: number) =>
 	milliseconds < 1000

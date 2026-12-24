@@ -30,7 +30,6 @@ import {
 	api,
 	ids,
 	label,
-	short,
 	path,
 	modes,
 	stamp,
@@ -45,6 +44,9 @@ import {
 	observationPreview,
 	utcMinute,
 	evidenceSourceName,
+	decisionSummary,
+	observationFields,
+	hypothesisStatus,
 	type Summary,
 	type Trace,
 	type Evidence,
@@ -55,11 +57,12 @@ import { download, markdown } from "./export";
 const Graph = lazy(() => import("./graph"));
 const tabs = [
 	["overview", "Overview", Layers],
+	["workflow", "Workflow replay", Clock3],
 	["evidence", "Evidence", Database],
 	["timeline", "Timeline", Clock3],
 	["dependencies", "Dependencies", GitBranch],
 	["hypotheses", "Hypotheses", Lightbulb],
-	["trace", "Investigation trace", Terminal],
+	["trace", "Investigation activity", Terminal],
 ] as const;
 type Data = { report: Report; facts: Evidence[]; trace: Trace };
 const Context = createContext<(Data & { open: (id: string) => void }) | null>(
@@ -120,7 +123,7 @@ function EvidenceDetail({
 	item: Evidence;
 	close: () => void;
 }) {
-	const { report: r } = useReport();
+	const { report: r, facts } = useReport();
 	const dialog = useRef<HTMLDialogElement>(null);
 	const [raw, set] = useState(
 			item.content_truncated ? "" : item.sanitized_content,
@@ -134,12 +137,12 @@ function EvidenceDetail({
 				.then((res) => set(res.sanitized_content))
 				.catch(() => set("Full observation unavailable."));
 	}, [item, r.investigation_id]);
-	let pretty = raw;
-	try {
-		pretty = JSON.stringify(JSON.parse(raw), null, 2);
-	} catch {
-		pretty = raw;
-	}
+	const fields = observationFields(raw);
+	const ordinal =
+		facts.findIndex((fact) => fact.evidence_id === item.evidence_id) + 1;
+	const observationText = fields
+		.map(({ name, value }) => `${name}: ${value}`)
+		.join("\n");
 	const related = r.diagnosis.alternative_hypotheses.filter((h) =>
 		[
 			...h.supporting_evidence_ids,
@@ -157,7 +160,7 @@ function EvidenceDetail({
 			<div className="between">
 				<h2>
 					<Database />
-					Evidence detail
+					{`Evidence ${String(ordinal).padStart(2, "0")} · ${evidenceSourceName(item.source_type)}`}
 				</h2>
 				<button
 					type="button"
@@ -168,7 +171,6 @@ function EvidenceDetail({
 					<X />
 				</button>
 			</div>
-			<code>{item.evidence_id}</code>
 			<div className="row">
 				<Badge value={role(item, r)} />
 				<span>
@@ -182,7 +184,7 @@ function EvidenceDetail({
 					disabled={!raw}
 					onClick={() =>
 						navigator.clipboard
-							.writeText(pretty)
+							.writeText(observationText)
 							.then(() => copy("Copied"))
 							.catch(() => copy("Select text to copy"))
 					}
@@ -191,7 +193,14 @@ function EvidenceDetail({
 					{copied || "Copy"}
 				</button>
 			</div>
-			<pre>{pretty || "Retrieving observation…"}</pre>
+			<dl className="observation-fields">
+				{fields.map(({ name, value }) => (
+					<div key={name}>
+						<dt>{name}</dt>
+						<dd>{value}</dd>
+					</div>
+				))}
+			</dl>
 			<dl>
 				{[
 					["Resource", resourceName(item.resource_id)],
@@ -199,9 +208,6 @@ function EvidenceDetail({
 					["Event", stamp(item.event_timestamp)],
 					["Retrieved", stamp(item.retrieved_at)],
 					["Tool", `${toolName(item.retrieval_tool)} · ${item.tool_version}`],
-					["Tool call", item.tool_call_id],
-					["Investigation", r.investigation_id],
-					["SHA-256", item.content_integrity_hash],
 				].map(([k, v]) => (
 					<div key={k}>
 						<dt>{k}</dt>
@@ -210,7 +216,7 @@ function EvidenceDetail({
 				))}
 			</dl>
 			<h3>Related hypotheses</h3>
-			{bullets(related.map((h) => h.description))}
+			{bullets(related.map((h) => presentText(h.description)))}
 		</dialog>
 	);
 }
@@ -221,6 +227,46 @@ function SummaryView() {
 	const chain = d.causal_chain
 		.map((id) => d.causal_claims.find((c) => c.claim_id === id))
 		.filter((c) => c !== undefined);
+	const sourceCounts = new Map<string, number>();
+	for (const fact of facts)
+		sourceCounts.set(
+			fact.source_type,
+			(sourceCounts.get(fact.source_type) || 0) + 1,
+		);
+	const comparable = facts.filter(
+		(fact) =>
+			fact.resource_id === r.original_signal.resource_id &&
+			fact.event_timestamp &&
+			new Date(fact.event_timestamp).valueOf() <
+				new Date(r.original_signal.timestamp).valueOf(),
+	);
+	const explicitState = (fact: Evidence) => {
+		try {
+			const parsed: unknown = JSON.parse(fact.sanitized_content);
+			if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
+				return "";
+			const status = (parsed as Record<string, unknown>).status;
+			return typeof status === "string" ? status.toLowerCase() : "";
+		} catch {
+			return "";
+		}
+	};
+	const healthy = comparable.find((fact) =>
+		/^(healthy|success|succeeded|ok|available|passed)$/.test(
+			explicitState(fact),
+		),
+	);
+	const failing =
+		healthy &&
+		facts.find(
+			(fact) =>
+				fact.resource_id === healthy.resource_id &&
+				fact.source_type === healthy.source_type &&
+				fact.event_timestamp &&
+				new Date(fact.event_timestamp).valueOf() >
+					new Date(healthy.event_timestamp || "").valueOf() &&
+				/^(failed|failure|error|unhealthy|down)$/.test(explicitState(fact)),
+		);
 	return (
 		<div className="columns">
 			<div className="stack">
@@ -262,6 +308,19 @@ function SummaryView() {
 					{d.contradictory.length > 0 && (
 						<>
 							<h3>Counterevidence</h3>
+							<Refs keys={ids(d.contradictory)} />
+						</>
+					)}
+					{alarm && d.contradictory.length > 0 && (
+						<>
+							<h3>Observations that countered the alert</h3>
+							{bullets(
+								facts
+									.filter((fact) =>
+										ids(d.contradictory).includes(fact.evidence_id),
+									)
+									.map((fact) => observationPreview(fact.sanitized_content)),
+							)}
 							<Refs keys={ids(d.contradictory)} />
 						</>
 					)}
@@ -353,6 +412,42 @@ function SummaryView() {
 					{bullets(r.missing_evidence)}
 				</section>
 				<section className="panel stack">
+					<h2>Evidence coverage</h2>
+					{facts.length ? (
+						<ul>
+							{[...sourceCounts].map(([source, count]) => (
+								<li key={source}>
+									{evidenceSourceName(source)}: {count}{" "}
+									{count === 1 ? "record" : "records"}
+								</li>
+							))}
+						</ul>
+					) : (
+						<p>No evidence records were retrieved.</p>
+					)}
+					<small>
+						Only sources shown here were reviewed. Other source systems were not
+						assessed.
+					</small>
+				</section>
+				<section className="panel stack">
+					<h2>Comparison with earlier healthy state</h2>
+					{healthy && failing ? (
+						<>
+							<p>
+								For {resourceName(healthy.resource_id)}, an earlier{" "}
+								{evidenceSourceName(healthy.source_type).toLowerCase()} record
+								explicitly reported “{explicitState(healthy)}”; a later record
+								reported “{explicitState(failing)}”. This is a recorded
+								difference and does not establish causation.
+							</p>
+							<Refs keys={[healthy.evidence_id, failing.evidence_id]} />
+						</>
+					) : (
+						<p>No comparable healthy execution was available.</p>
+					)}
+				</section>
+				<section className="panel stack">
 					<h2>Alternative explanations</h2>
 					{bullets(d.alternative_hypotheses.map((h) => h.description))}
 					<Link to={path(r.investigation_id, "hypotheses")}>
@@ -388,7 +483,7 @@ function EvidenceList() {
 					<Search />
 					<input
 						type="search"
-						placeholder="Search ID, tool or observation"
+						placeholder="Search source, tool or observation"
 						aria-label="Search evidence"
 						value={query}
 						onChange={(e) => q(e.target.value)}
@@ -551,6 +646,249 @@ function Timeline() {
 		</section>
 	);
 }
+function WorkflowReplay() {
+	const { report: r, trace } = useReport();
+	const [index, setIndex] = useState(0),
+		[playing, setPlaying] = useState(false),
+		[speed, setSpeed] = useState(1);
+	type Stage = {
+		name: string;
+		explanation: string;
+		status: string;
+		evidence: string[];
+		sequence: number;
+		time?: string;
+	};
+	const stages: Stage[] = [
+		{
+			name: "Signal received",
+			explanation: `${label(r.original_signal.source)} reported a signal for ${resourceName(r.original_signal.resource_id)}.`,
+			status: "recorded",
+			evidence: [],
+			sequence: 0,
+			time: r.original_signal.timestamp,
+		},
+		...trace.calls.flatMap((call, i) => {
+			const step = r.execution.steps.find(
+				(item) => item.call_id === call.tool_call_id,
+			);
+			return [
+				...(step
+					? [
+							{
+								name: "Tool selection",
+								explanation: decisionSummary(step.selection_summary),
+								status: step.selection_method,
+								evidence: [],
+								sequence: step.sequence - 0.1,
+								time: call.started_at,
+							},
+						]
+					: []),
+				{
+					name: i === 0 ? "Evidence discovery" : "Evidence retrieval",
+					explanation: `${toolName(call.tool_name)} for ${resourceName(call.resource_id)}. Status: ${label(call.execution_status)}.`,
+					status: call.execution_status,
+					evidence: ids(call.retrieved_evidence),
+					sequence: step?.sequence ?? i + 1,
+					time: call.started_at,
+				},
+			];
+		}),
+		...r.execution.reasoning_events.map((event) => ({
+			name: event.revisions.length
+				? "Hypothesis revision"
+				: "Hypothesis generation",
+			explanation: `${label(event.provider)} ${label(event.model_id)}: ${presentText(event.summary) || "No summary was recorded."} ${event.fallback ? "A fallback was recorded." : ""}`,
+			status: event.status,
+			evidence: event.evidence_ids,
+			sequence: event.sequence,
+			time: undefined,
+		})),
+		...(r.execution.reasoning_events.length
+			? []
+			: [
+					{
+						name: "Hypothesis generation",
+						explanation:
+							"No model reasoning event was recorded for this investigation mode.",
+						status: "not_recorded",
+						evidence: [],
+						sequence: Number.MAX_SAFE_INTEGER - 7,
+					},
+				]),
+		...(trace.calls.some((call) => call.tool_name.includes("dependenc"))
+			? []
+			: [
+					{
+						name: "Dependency analysis",
+						explanation: "No separate dependency analysis action was recorded.",
+						status: "not_recorded",
+						evidence: [],
+						sequence: Number.MAX_SAFE_INTEGER - 6,
+					},
+				]),
+		{
+			name: "Incident assessment",
+			explanation: `Recorded incident classification: ${label(r.incident_status)}. The report does not record a separate assessment event time.`,
+			status: r.incident_status,
+			evidence: ids(r.diagnosis.supporting_evidence),
+			sequence: Number.MAX_SAFE_INTEGER - 5,
+		},
+		{
+			name: "Diagnosis verification",
+			explanation: r.diagnosis.causal_claims.length
+				? `${r.diagnosis.causal_claims.filter((claim) => claim.verification_status === "verified").length} causal claims marked verified in the final report.`
+				: "No causal claim was marked verified in the final report.",
+			status: r.diagnosis.root_cause_description ? "verified" : "inconclusive",
+			evidence: ids(r.diagnosis.supporting_evidence),
+			sequence: Number.MAX_SAFE_INTEGER - 4,
+		},
+		{
+			name: "Final report",
+			explanation: presentText(findingSummary(r)),
+			status: r.incident_status,
+			evidence: ids(r.diagnosis.supporting_evidence),
+			sequence: Number.MAX_SAFE_INTEGER,
+		},
+	].sort((a, b) => a.sequence - b.sequence);
+	const active = stages[Math.min(index, stages.length - 1)];
+	useEffect(() => {
+		if (!playing) return;
+		const timer = window.setTimeout(() => {
+			if (index >= stages.length - 1) setPlaying(false);
+			else setIndex(index + 1);
+		}, 1800 / speed);
+		return () => window.clearTimeout(timer);
+	}, [playing, index, speed, stages.length]);
+	return (
+		<div className="stack">
+			<section className="panel stack">
+				<div className="between">
+					<h2>
+						<Clock3 /> Recorded investigation replay
+					</h2>
+					<Badge value={r.execution.reasoning_mode} />
+				</div>
+				<p>
+					This replay reads persisted investigation records. It does not run
+					tools or request a model.
+				</p>
+				<ol
+					className="workflow-steps"
+					aria-label="Recorded investigation steps"
+				>
+					{stages.map((stage, i) => (
+						<li key={`${stage.name}-${stage.sequence}`}>
+							<button
+								type="button"
+								className={`workflow-step ${i === index ? "selected" : ""}`}
+								onClick={() => {
+									setPlaying(false);
+									setIndex(i);
+								}}
+								aria-current={i === index ? "step" : undefined}
+							>
+								<span>{i + 1}</span>
+								<b>{stage.name}</b>
+								<small>{label(stage.status)}</small>
+							</button>
+						</li>
+					))}
+				</ol>
+				<div
+					className="workflow-progress"
+					role="progressbar"
+					aria-label="Replay progress"
+					aria-valuemin={1}
+					aria-valuemax={stages.length}
+					aria-valuenow={index + 1}
+				>
+					<span style={{ width: `${((index + 1) / stages.length) * 100}%` }} />
+				</div>
+				<div className="row replay-controls">
+					<button
+						type="button"
+						onClick={() => {
+							setPlaying(false);
+							setIndex(0);
+						}}
+					>
+						Restart
+					</button>
+					<button
+						type="button"
+						disabled={index === 0}
+						onClick={() => {
+							setPlaying(false);
+							setIndex(index - 1);
+						}}
+					>
+						Previous step
+					</button>
+					<button
+						type="button"
+						className="primary"
+						onClick={() => {
+							if (index === stages.length - 1) setIndex(0);
+							setPlaying(!playing);
+						}}
+					>
+						{playing ? "Pause" : "Play"}
+					</button>
+					<button
+						type="button"
+						disabled={index >= stages.length - 1}
+						onClick={() => {
+							setPlaying(false);
+							setIndex(Math.min(index + 1, stages.length - 1));
+						}}
+					>
+						Next step
+					</button>
+					<label>
+						Playback speed{" "}
+						<select
+							aria-label="Playback speed"
+							value={speed}
+							onChange={(e) => setSpeed(Number(e.target.value))}
+						>
+							<option value={0.5}>0.5×</option>
+							<option value={1}>1×</option>
+							<option value={2}>2×</option>
+						</select>
+					</label>
+				</div>
+			</section>
+			<section className="panel stack">
+				<h2>{active.name}</h2>
+				<p>{active.explanation}</p>
+				{active.time && <small>{stamp(active.time)}</small>}
+				<h3>Related evidence</h3>
+				{active.evidence.length ? (
+					<Refs keys={active.evidence} />
+				) : (
+					<p>No evidence reference was recorded for this step.</p>
+				)}
+			</section>
+			<section className="panel stack">
+				<h2>Coverage and recording limits</h2>
+				<p>
+					{trace.calls.length} tool calls and{" "}
+					{r.execution.reasoning_events.length} model reasoning events were
+					recorded. Stages without a corresponding record are not presented as
+					executed.
+				</p>
+				{r.missing_evidence.length > 0 && (
+					<>
+						<h3>Known evidence gaps</h3>
+						{bullets(r.missing_evidence.map(presentText))}
+					</>
+				)}
+			</section>
+		</div>
+	);
+}
 function Hypotheses() {
 	const { report: r } = useReport(),
 		hs = r.diagnosis.alternative_hypotheses;
@@ -570,7 +908,7 @@ function Hypotheses() {
 							<Lightbulb />
 							{label(h.proposed_failure_domain)}
 						</h2>
-						<Badge value={h.status} />
+						<Badge value={hypothesisStatus(h.status)} />
 					</div>
 					<b>{presentText(h.description)}</b>
 					<p>{confidenceText(presentText(h.confidence.rationale))}</p>
@@ -716,6 +1054,12 @@ export function Workspace({
 		(r.incident_status === "false_alarm"
 			? "False alarm"
 			: "Unclassified signal");
+	const safeName = `${
+		title
+			.toLowerCase()
+			.replace(/[^a-z0-9]+/g, "-")
+			.replace(/^-|-$/g, "") || "incident-report"
+	}-${utcMinute(d.created).replace(/[-:]/g, "")}`;
 	return (
 		<Context.Provider value={{ report: r, facts, trace, open }}>
 			<div className="heading">
@@ -725,17 +1069,17 @@ export function Workspace({
 						<ChevronRight />
 						<select
 							className="id"
-							title={id}
 							aria-label="Select investigation"
 							value={id}
 							onChange={(e) => nav(path(e.target.value, tab))}
 						>
 							{!rows.some((row) => row.investigation_id === id) && (
-								<option value={id}>{short(id)}</option>
+								<option value={id}>{title}</option>
 							)}
 							{rows.map((row) => (
 								<option value={row.investigation_id} key={row.investigation_id}>
-									{short(row.investigation_id)} · {resourceName(row.resource)}
+									{investigationTitle(row)} · {resourceName(row.resource)} ·{" "}
+									{stamp(row.created)}
 								</option>
 							))}
 						</select>
@@ -757,10 +1101,7 @@ export function Workspace({
 							<button
 								type="button"
 								onClick={() => {
-									download(
-										`${r.investigation_id}.json`,
-										JSON.stringify(r, null, 2),
-									);
+									download(`${safeName}.json`, JSON.stringify(r, null, 2));
 									show(false);
 								}}
 							>
@@ -770,7 +1111,7 @@ export function Workspace({
 							<button
 								type="button"
 								onClick={() => {
-									download(`${id}.md`, text);
+									download(`${safeName}.md`, text);
 									show(false);
 								}}
 							>
@@ -827,6 +1168,7 @@ export function Workspace({
 			</div>
 			{{
 				overview: <SummaryView />,
+				workflow: <WorkflowReplay />,
 				evidence: <EvidenceList />,
 				timeline: <Timeline />,
 				dependencies: (

@@ -48,7 +48,7 @@ export function markdown(r: Report, t: Trace, facts: Evidence[] = []) {
 		const name = fact
 			? `Evidence ${String(index + 1).padStart(2, "0")} — ${evidenceSourceName(fact.source_type)} · ${resourceName(fact.resource_id)}`
 			: "Evidence record";
-		return `${name} (ID: ${id})`;
+		return name;
 	};
 	const refs = (values: string[]) => values.map(evidence);
 	const block = (
@@ -103,7 +103,7 @@ export function markdown(r: Report, t: Trace, facts: Evidence[] = []) {
 	);
 	return `${[
 		`# ${brand.name} incident report`,
-		`Investigation reference: ${r.investigation_id}`,
+		`Created: ${stamp(d.created)}`,
 		block("Signal", [
 			`**Source:** ${label(r.original_signal.source)}`,
 			`**Resource:** ${resourceName(r.original_signal.resource_id)}`,

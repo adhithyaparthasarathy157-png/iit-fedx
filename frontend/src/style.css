@@ -1012,6 +1012,83 @@ dd {
 .nav.active svg {
 	color: #62acff;
 }
+.workflow-steps {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+	gap: 8px;
+	list-style: none;
+	padding: 0;
+	margin: 0;
+}
+.workflow-steps li {
+	min-width: 0;
+}
+.workflow-step {
+	width: 100%;
+	display: grid;
+	grid-template-columns: auto 1fr;
+	text-align: left;
+	align-items: center;
+	gap: 4px 9px;
+	background: var(--panel);
+}
+.workflow-step > span {
+	grid-row: span 2;
+	border: 1px solid var(--line);
+	border-radius: 50%;
+	width: 25px;
+	height: 25px;
+	display: grid;
+	place-items: center;
+}
+.workflow-step small {
+	color: var(--sub);
+}
+.workflow-step.selected {
+	border-color: var(--blue);
+	background: #142136;
+}
+.workflow-progress {
+	height: 4px;
+	background: var(--line);
+	border-radius: 5px;
+	overflow: hidden;
+}
+.workflow-progress span {
+	display: block;
+	height: 100%;
+	background: var(--blue);
+	transition: width 180ms ease;
+}
+.replay-controls {
+	flex-wrap: wrap;
+}
+.replay-controls label {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+}
+.observation-fields {
+	display: grid;
+	gap: 8px;
+}
+.observation-fields > div {
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	padding: 10px 12px;
+}
+.observation-fields dt {
+	color: var(--sub);
+	font-size: 12px;
+}
+.observation-fields dd {
+	margin: 2px 0 0;
+	white-space: pre-wrap;
+	word-break: break-word;
+}
+.impact-legend {
+	flex-wrap: wrap;
+}
 @media (min-width: 1001px) {
 	.mini {
 		--side: 70px;

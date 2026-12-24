@@ -26,7 +26,6 @@ import {
 } from "lucide-react";
 import {
 	api,
-	short,
 	label,
 	modes,
 	path,
@@ -420,7 +419,6 @@ export function Overview({
 													)}
 												>
 													<strong>{investigationTitle(r)}</strong>
-													<small>{short(r.investigation_id)}</small>
 												</Link>
 											</td>
 											<td>{resourceName(r.resource)}</td>

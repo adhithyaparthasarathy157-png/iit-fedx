@@ -9,6 +9,7 @@ import {
 import "@xyflow/react/dist/style.css";
 import { Database, GitBranch } from "lucide-react";
 import { useReport, Refs } from "./workspace";
+import { Badge } from "./pages";
 import { ids, label, resourceName } from "./api";
 export default function Graph() {
 	const { report: r, facts } = useReport();
@@ -61,7 +62,13 @@ export default function Graph() {
 					? "Observed propagation"
 					: impact?.status === "potential"
 						? "Potential impact"
-						: label(impact?.status);
+						: impact?.status === "concurrent_failure"
+							? "Concurrent failure observed"
+							: impact?.status === "unknown"
+								? "Impact unknown"
+								: impact
+									? label(impact.status)
+									: "Not assessed";
 		return {
 			id: n.node_id,
 			type: "default",
@@ -118,8 +125,15 @@ export default function Graph() {
 			</div>
 			<p>
 				Arrows point from provider to dependent. Select a resource to inspect
-				its evidence.
+				its evidence. An unclassified dependency is not assumed healthy.
 			</p>
+			<div className="row impact-legend">
+				<Badge value="direct" />
+				<Badge value="observed_propagation" />
+				<Badge value="potential" />
+				<Badge value="concurrent_failure" />
+				<Badge value="unknown" />
+			</div>
 			<div className="graph">
 				<ReactFlow
 					nodes={nodes}

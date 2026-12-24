@@ -102,6 +102,7 @@ try {
 		"schema",
 		"upstream",
 		"permission",
+		"deployment",
 		"false-alarm",
 		"insufficient",
 	];
@@ -109,6 +110,7 @@ try {
 		schema: "Shipment transformation",
 		upstream: "Pipeline interruption",
 		permission: "Service access",
+		deployment: "Routing deployment regression",
 		"false-alarm": "Availability alert",
 		insufficient: "Quiet telemetry",
 	};
@@ -138,7 +140,14 @@ try {
 		);
 		assert.equal(
 			report.incident_status,
-			["confirmed", "confirmed", "confirmed", "false_alarm", "inconclusive"][i],
+			[
+				"confirmed",
+				"confirmed",
+				"confirmed",
+				"confirmed",
+				"false_alarm",
+				"inconclusive",
+			][i],
 		);
 		assert.equal(trace.reasoning_mode, "offline_deterministic");
 		assert(trace.calls.length > 0);
@@ -150,7 +159,10 @@ try {
 		const json = await exportFile("JSON report");
 		const md = await exportFile("Markdown");
 		assert.deepEqual(JSON.parse(json), report);
-		assert(md.includes(item));
+		assert(
+			!md.includes(item),
+			"Human-readable export should not expose internal investigation IDs",
+		);
 		assert.match(md, /## Assessment/);
 		assert.doesNotMatch(md, /^\s*\{\s*"/m);
 		if (name === "false-alarm")
@@ -174,9 +186,22 @@ try {
 		if (i === 0) {
 			assert.match(finding, /zone was removed/);
 			await shot("overview");
+			await tab("workflow");
+			assert((await el(".workflow-step").count()) > 0);
+			await button("Next step").click();
+			await button("Previous step").click();
+			await p.getByLabel("Playback speed").selectOption("2");
+			await button("Play").click();
+			await button("Pause").waitFor();
+			assert.match(
+				await el("main").innerText(),
+				/Recorded investigation replay/,
+			);
+			await shot("workflow-replay");
+			await tab("overview");
 			await p.emulateMedia({ media: "print" });
 			assert(await el(".print").isVisible());
-			assert((await el(".print").innerText()).includes(item));
+			assert(!(await el(".print").innerText()).includes(item));
 			await p.emulateMedia({ media: "screen" });
 			await shot(
 				"causal-chain",
@@ -199,6 +224,11 @@ try {
 			await p.keyboard.press("Tab");
 			await shot("evidence");
 			await el("tbody button").first().click();
+			assert.doesNotMatch(
+				await el("dialog").innerText(),
+				/\b[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b/i,
+			);
+			assert.doesNotMatch(await el("dialog").innerText(), /\b[0-9a-f]{64}\b/i);
 			await shot("evidence-detail");
 			await button("Close evidence").click();
 			await tab("timeline");
@@ -251,13 +281,13 @@ try {
 			);
 			await button("Close evidence").click();
 		}
-		if (i >= 3) {
+		if (name === "false-alarm" || name === "insufficient") {
 			assert(!report.diagnosis.root_cause_description);
 			assert.match(
 				finding,
-				i === 3 ? /False alarm/ : /Root cause undetermined/,
+				name === "false-alarm" ? /False alarm/ : /Root cause undetermined/,
 			);
-			if (i === 4)
+			if (name === "insufficient")
 				assert.match(await el("main").innerText(), /Missing evidence/);
 		}
 	}
@@ -266,7 +296,7 @@ try {
 	await shot("dashboard", el("body"));
 	await el("tbody a").first().click();
 	await el(".finding").waitFor();
-	assert.equal(id(), ids[4]);
+	assert.equal(id(), ids.at(-1));
 	await clickNew();
 	await button("Custom signal").click();
 	await el("form textarea").waitFor();
@@ -333,6 +363,7 @@ try {
 		await fit();
 		if (width === 390) await shot("mobile");
 		for (const t of [
+			"workflow",
 			"evidence",
 			"timeline",
 			"hypotheses",

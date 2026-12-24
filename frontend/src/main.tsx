@@ -32,7 +32,6 @@ import {
 	api,
 	brand,
 	modes,
-	short,
 	path,
 	useLoad,
 	label,
@@ -208,12 +207,7 @@ function App() {
 							<Menu />
 						</button>
 						<span className="crumb">{title}</span>
-						{active && (
-							<>
-								<ChevronRight />
-								<code>{short(active)}</code>
-							</>
-						)}
+						{active && <ChevronRight />}
 					</div>
 					<div className="row">
 						<Link to="/runtime" className="connection">
