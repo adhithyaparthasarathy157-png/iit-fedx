@@ -1,40 +1,65 @@
 {
-  "incident_id": "241c44bb-da37-50c1-807f-7312b0003ddc",
-  "investigation_id": "815a7bb6-9bab-4bc7-be89-42123af1048b",
+  "incident_id": "2c391abe-cfc0-57ff-999d-12733efa24b1",
+  "investigation_id": "bf7cf0ed-128a-4675-be36-02766173d6cb",
   "original_signal": {
-    "signal_id": "bd3247c9-669d-4078-9d06-8a8643486435",
-    "source": "probe",
-    "timestamp": "2026-04-01T11:00:00Z",
-    "resource_id": "coldchain",
-    "message": "Check service",
+    "signal_id": "6117cef6-6368-4aeb-aa18-88ef7d61f348",
+    "source": "logistics-monitor",
+    "timestamp": "2026-04-01T12:00:00Z",
+    "resource_id": "delivery-dashboard",
+    "message": "Delivery dashboard has missed three refresh windows",
+    "severity_hint": null,
+    "correlation_id": null,
     "observed_metrics": {},
     "correlation_ids": {},
     "source_metadata": {
-      "availability_service": "warehouse"
+      "availability_service": "delivery-dashboard"
     }
   },
   "incident_status": "confirmed",
-  "severity": "medium",
+  "severity": "high",
   "failure_domains": [
+    "configuration",
     "data_pipeline"
   ],
   "diagnosis": {
-    "root_cause_description": null,
-    "proximate_cause": "A failed prerequisite blocked its dependent task in the same execution.",
-    "originating_resource": null,
+    "root_cause_description": "The changed setting refresh_window was explicitly rejected.",
+    "proximate_cause": "The configuration failure preceded the same job's task failure.",
+    "originating_resource": "delivery-dashboard",
     "contributing_conditions": [],
-    "unresolved_cause": "The initiating cause is not established by retrieved evidence.",
+    "unresolved_cause": null,
     "causal_claims": [
       {
-        "claim_id": "76ed1a2e-03bf-5469-ac0a-19c4427f99f6",
+        "claim_id": "b38dbb82-7428-57cb-88b6-ce2d6c3c6577",
+        "description": "An invalid setting may have interrupted processing.",
+        "supporting_evidence": [
+          {
+            "evidence_id": "9536362b-5e4c-45a7-af90-befea0f20284",
+            "relevance_note": null
+          }
+        ],
+        "contradictory_evidence": [],
+        "verification_status": "unverified",
+        "role": "alternative_explanation",
+        "failure_domain": "configuration",
+        "source_resource": null,
+        "target_resource": null,
+        "relationship": "provisional hypothesis",
+        "uncertainty": "Candidate evidence does not independently verify this explanation."
+      },
+      {
+        "claim_id": "4e40cad1-009d-5d21-926e-bb06667ffea7",
         "description": "Execution or retry failure may have interrupted processing.",
         "supporting_evidence": [
           {
-            "evidence_id": "0332e99d-962d-4c63-875c-2fe72101724a",
+            "evidence_id": "00282a0b-6fda-4eba-b2cd-bfb129f08722",
             "relevance_note": null
           },
           {
-            "evidence_id": "1efdc8cd-8021-4cc0-8ea2-3e8a9e009843",
+            "evidence_id": "0ec28b36-4340-4dd0-b668-ea7f46d42698",
+            "relevance_note": null
+          },
+          {
+            "evidence_id": "e3d19425-35ca-4875-9631-8e3b391db256",
             "relevance_note": null
           }
         ],
@@ -48,15 +73,59 @@
         "uncertainty": "Candidate evidence does not independently verify this explanation."
       },
       {
-        "claim_id": "646c9138-b632-536b-b82c-7229950042da",
-        "description": "A failed prerequisite blocked its dependent task in the same execution.",
+        "claim_id": "65729e56-a301-5107-95e5-f7446704e07d",
+        "description": "The changed setting refresh_window was explicitly rejected.",
         "supporting_evidence": [
           {
-            "evidence_id": "0332e99d-962d-4c63-875c-2fe72101724a",
+            "evidence_id": "9536362b-5e4c-45a7-af90-befea0f20284",
             "relevance_note": null
           },
           {
-            "evidence_id": "1efdc8cd-8021-4cc0-8ea2-3e8a9e009843",
+            "evidence_id": "bdea2325-42bd-4076-acaf-45c660b2283d",
+            "relevance_note": null
+          }
+        ],
+        "contradictory_evidence": [],
+        "verification_status": "verified",
+        "role": "originating_root_cause",
+        "failure_domain": "configuration",
+        "source_resource": "delivery-dashboard",
+        "target_resource": "delivery-dashboard",
+        "relationship": "effective configuration change -> explicit setting rejection",
+        "uncertainty": null
+      },
+      {
+        "claim_id": "cd17bda1-464e-5a8a-8af7-75420809b3aa",
+        "description": "The configuration failure preceded the same job's task failure.",
+        "supporting_evidence": [
+          {
+            "evidence_id": "9536362b-5e4c-45a7-af90-befea0f20284",
+            "relevance_note": null
+          },
+          {
+            "evidence_id": "e3d19425-35ca-4875-9631-8e3b391db256",
+            "relevance_note": null
+          }
+        ],
+        "contradictory_evidence": [],
+        "verification_status": "verified",
+        "role": "proximate_failure",
+        "failure_domain": "configuration",
+        "source_resource": "delivery-dashboard",
+        "target_resource": "delivery-dashboard",
+        "relationship": "operation error -> same execution task failure",
+        "uncertainty": null
+      },
+      {
+        "claim_id": "b9eae1fe-f295-5a07-b410-692ea763a120",
+        "description": "A failed prerequisite blocked its dependent task in the same execution.",
+        "supporting_evidence": [
+          {
+            "evidence_id": "0ec28b36-4340-4dd0-b668-ea7f46d42698",
+            "relevance_note": null
+          },
+          {
+            "evidence_id": "e3d19425-35ca-4875-9631-8e3b391db256",
             "relevance_note": null
           }
         ],
@@ -64,41 +133,98 @@
         "verification_status": "verified",
         "role": "proximate_failure",
         "failure_domain": "data_pipeline",
-        "source_resource": "coldchain",
-        "target_resource": "coldchain",
+        "source_resource": "delivery-dashboard",
+        "target_resource": "delivery-dashboard",
         "relationship": "failed task -> declared blocked prerequisite",
         "uncertainty": "The underlying reason for the prerequisite failure is not established."
       }
     ],
     "causal_chain": [
-      "646c9138-b632-536b-b82c-7229950042da"
+      "65729e56-a301-5107-95e5-f7446704e07d",
+      "cd17bda1-464e-5a8a-8af7-75420809b3aa",
+      "b9eae1fe-f295-5a07-b410-692ea763a120"
     ],
     "affected_resources": [
-      "coldchain"
+      "delivery-dashboard"
     ],
     "supporting_evidence": [
       {
-        "evidence_id": "0332e99d-962d-4c63-875c-2fe72101724a",
+        "evidence_id": "00282a0b-6fda-4eba-b2cd-bfb129f08722",
         "relevance_note": null
       },
       {
-        "evidence_id": "1efdc8cd-8021-4cc0-8ea2-3e8a9e009843",
+        "evidence_id": "0ec28b36-4340-4dd0-b668-ea7f46d42698",
+        "relevance_note": null
+      },
+      {
+        "evidence_id": "9536362b-5e4c-45a7-af90-befea0f20284",
+        "relevance_note": null
+      },
+      {
+        "evidence_id": "bdea2325-42bd-4076-acaf-45c660b2283d",
+        "relevance_note": null
+      },
+      {
+        "evidence_id": "e3d19425-35ca-4875-9631-8e3b391db256",
         "relevance_note": null
       }
     ],
     "alternative_hypotheses": [
       {
-        "hypothesis_id": "9bfdb82a-afaa-5de4-a742-2f47161f1272",
-        "description": "Execution or retry failure may have interrupted processing.",
-        "proposed_failure_domain": "data_pipeline",
+        "hypothesis_id": "7bb71eb8-438a-56d2-88d4-ab2c562a1f8b",
+        "description": "An invalid setting may have interrupted processing.",
+        "proposed_failure_domain": "configuration",
         "supporting_evidence_ids": [
-          "0332e99d-962d-4c63-875c-2fe72101724a",
-          "1efdc8cd-8021-4cc0-8ea2-3e8a9e009843"
+          "9536362b-5e4c-45a7-af90-befea0f20284"
         ],
         "contradictory_evidence_ids": [],
         "required_additional_evidence": [
-          "Compare request errors, validation errors and execution failures by correlation.",
-          "Check for an effective setting change affecting the failed step.",
+          "Confirm the mechanism independently for the affected operation.",
+          "Verify actual use of the observed dependency during the failure."
+        ],
+        "affected_resource": null,
+        "originating_resource": null,
+        "test_sources": [
+          "configuration",
+          "logs",
+          "pipelines",
+          "dependencies"
+        ],
+        "testable_predictions": [],
+        "contextual_evidence_ids": [],
+        "assumptions": [
+          "The observed condition affected the alerted operation.",
+          "Distinct sources may share an underlying event."
+        ],
+        "status": "supported",
+        "confidence": {
+          "level": "medium",
+          "rationale": "A scoped failure or mapped breach fits this mechanism. Only one supporting source.",
+          "uncertainty": "Independent confirmation and causal order needed."
+        },
+        "investigation_id": "bf7cf0ed-128a-4675-be36-02766173d6cb",
+        "signal_id": "6117cef6-6368-4aeb-aa18-88ef7d61f348",
+        "created_at": "2026-12-24T13:39:01.574202Z",
+        "contextual_ids": [],
+        "alternatives": [
+          "2be7b56d-c3ca-5f6b-af49-61946d23c864"
+        ],
+        "sources": [
+          "audit_logs"
+        ],
+        "priority": "first"
+      },
+      {
+        "hypothesis_id": "2be7b56d-c3ca-5f6b-af49-61946d23c864",
+        "description": "Execution or retry failure may have interrupted processing.",
+        "proposed_failure_domain": "data_pipeline",
+        "supporting_evidence_ids": [
+          "00282a0b-6fda-4eba-b2cd-bfb129f08722",
+          "0ec28b36-4340-4dd0-b668-ea7f46d42698",
+          "e3d19425-35ca-4875-9631-8e3b391db256"
+        ],
+        "contradictory_evidence_ids": [],
+        "required_additional_evidence": [
           "Confirm the mechanism independently for the affected operation.",
           "Verify actual use of the observed dependency during the failure."
         ],
@@ -122,11 +248,13 @@
           "rationale": "A scoped failure or mapped breach fits this mechanism. Only one supporting source.",
           "uncertainty": "Independent confirmation and causal order needed."
         },
-        "investigation_id": "815a7bb6-9bab-4bc7-be89-42123af1048b",
-        "signal_id": "bd3247c9-669d-4078-9d06-8a8643486435",
-        "created_at": "2026-12-24T07:25:47.246974Z",
+        "investigation_id": "bf7cf0ed-128a-4675-be36-02766173d6cb",
+        "signal_id": "6117cef6-6368-4aeb-aa18-88ef7d61f348",
+        "created_at": "2026-12-24T13:39:01.574202Z",
         "contextual_ids": [],
-        "alternatives": [],
+        "alternatives": [
+          "7bb71eb8-438a-56d2-88d4-ab2c562a1f8b"
+        ],
         "sources": [
           "audit_pipelines"
         ],
@@ -135,78 +263,61 @@
     ],
     "confidence": {
       "level": "medium",
-      "rationale": "2 supporting observations across 1 source types, 0 counterobservations, 1 supported candidates and 2 gaps. Only a proximate condition was verified.",
+      "rationale": "4 supporting observations across 3 source types, 0 counterobservations, 2 supported candidates and 2 gaps. An originating mechanism was verified.",
       "uncertainty": "Ordinal assessment only; no calibrated probability is claimed."
     },
     "missing_evidence": [
       "Downstream propagation requires direct confirmation.",
-      "Underlying initiating cause for the observed failure remains unknown."
+      "Observation gap between 2026-04-01T11:50:00+00:00 and 2026-04-01T11:54:00+00:00."
     ],
-    "verification_status": "inconclusive",
-    "prerequisite_event": "1efdc8cd-8021-4cc0-8ea2-3e8a9e009843",
-    "blocked_event": "0332e99d-962d-4c63-875c-2fe72101724a",
-    "diagnosis_id": "84061372-5811-53bc-a276-fbdfffc25834",
-    "investigation_id": "815a7bb6-9bab-4bc7-be89-42123af1048b",
-    "signal_id": "bd3247c9-669d-4078-9d06-8a8643486435",
-    "created": "2026-12-24T07:25:47.308233Z",
-    "domain": "data_pipeline",
-    "resolution": "inconclusive",
+    "verification_status": "verified",
+    "prerequisite_event": "e3d19425-35ca-4875-9631-8e3b391db256",
+    "blocked_event": "0ec28b36-4340-4dd0-b668-ea7f46d42698",
+    "diagnosis_id": "0f682921-7d81-575f-8500-a303422d33de",
+    "investigation_id": "bf7cf0ed-128a-4675-be36-02766173d6cb",
+    "signal_id": "6117cef6-6368-4aeb-aa18-88ef7d61f348",
+    "created": "2026-12-24T13:39:01.601430Z",
+    "domain": "configuration",
+    "resolution": "supported",
     "contradictory": [],
     "context": [
       {
-        "evidence_id": "77dbe5eb-3b1a-4625-bc79-0fa666952574",
+        "evidence_id": "7be3392c-6bfd-425b-bb0a-4043789d2bf7",
         "relevance_note": null
       },
       {
-        "evidence_id": "f02b9e2f-46ee-4dd2-81d0-a11224134092",
+        "evidence_id": "bdea2325-42bd-4076-acaf-45c660b2283d",
+        "relevance_note": null
+      },
+      {
+        "evidence_id": "c70d87bf-8acb-4463-877b-30bf40e84ebb",
         "relevance_note": null
       }
     ],
     "assumptions": [
       "Scheduler prerequisite identifiers are local to a run."
     ],
-    "unknown_stages": [
-      "initiating defect"
-    ],
+    "unknown_stages": [],
     "decision_summaries": [
       "Direct operational evidence supports an incident even if recovery followed.",
-      "audit_dependencies on coldchain returned 2 records.",
-      "audit_dependencies on dispatch_board returned 1 records.",
-      "Controller stopped with low_value. Diagnosis is inconclusive."
+      "audit_configuration on delivery-dashboard returned 1 records.",
+      "audit_dependencies on notification-service returned 1 records.",
+      "Controller stopped with low_value. Diagnosis is supported."
     ]
   },
   "timeline": [
     {
-      "event_id": "1efdc8cd-8021-4cc0-8ea2-3e8a9e009843",
-      "timestamp": "2026-04-01T11:00:00Z",
-      "resource_id": "coldchain",
-      "description": "Recorded failure",
-      "evidence_references": [
-        {
-          "evidence_id": "1efdc8cd-8021-4cc0-8ea2-3e8a9e009843",
-          "relevance_note": null
-        }
-      ],
-      "timestamp_precision": "unknown",
-      "timestamp_uncertainty_note": null,
-      "source": "audit_pipelines",
-      "kind": "pipelines",
-      "status": "observed",
-      "clock": "event",
-      "collected": "2026-12-24T07:25:47.040612Z"
-    },
-    {
-      "event_id": "43878acc-9253-4dbb-90f1-a7af881b4ccf",
-      "timestamp": "2026-04-01T11:00:00Z",
-      "resource_id": "coldchain",
+      "event_id": "2675261c-72ca-4804-b37b-0167c95e9d81",
+      "timestamp": "2026-04-01T11:50:00Z",
+      "resource_id": "delivery-dashboard",
       "description": "Retrieved dependencies observation",
       "evidence_references": [
         {
-          "evidence_id": "43878acc-9253-4dbb-90f1-a7af881b4ccf",
+          "evidence_id": "2675261c-72ca-4804-b37b-0167c95e9d81",
           "relevance_note": null
         },
         {
-          "evidence_id": "f02b9e2f-46ee-4dd2-81d0-a11224134092",
+          "evidence_id": "c70d87bf-8acb-4463-877b-30bf40e84ebb",
           "relevance_note": null
         }
       ],
@@ -216,16 +327,16 @@
       "kind": "dependencies",
       "status": "context",
       "clock": "event",
-      "collected": "2026-12-24T07:25:47.212869Z"
+      "collected": "2026-12-24T13:39:01.555396Z"
     },
     {
-      "event_id": "77dbe5eb-3b1a-4625-bc79-0fa666952574",
-      "timestamp": "2026-04-01T11:00:00Z",
-      "resource_id": "coldchain",
+      "event_id": "7be3392c-6bfd-425b-bb0a-4043789d2bf7",
+      "timestamp": "2026-04-01T11:50:00Z",
+      "resource_id": "shipment-transformation",
       "description": "Context only. No operational effect established.",
       "evidence_references": [
         {
-          "evidence_id": "77dbe5eb-3b1a-4625-bc79-0fa666952574",
+          "evidence_id": "7be3392c-6bfd-425b-bb0a-4043789d2bf7",
           "relevance_note": null
         }
       ],
@@ -235,12 +346,107 @@
       "kind": "dependencies",
       "status": "observed",
       "clock": "event",
-      "collected": "2026-12-24T07:25:47.139099Z"
+      "collected": "2026-12-24T13:39:01.451828Z"
     },
     {
-      "event_id": "bd3247c9-669d-4078-9d06-8a8643486435",
-      "timestamp": "2026-04-01T11:00:00Z",
-      "resource_id": "coldchain",
+      "event_id": "bdea2325-42bd-4076-acaf-45c660b2283d",
+      "timestamp": "2026-04-01T11:54:00Z",
+      "resource_id": "delivery-dashboard",
+      "description": "Context only. No operational effect established.",
+      "evidence_references": [
+        {
+          "evidence_id": "bdea2325-42bd-4076-acaf-45c660b2283d",
+          "relevance_note": null
+        }
+      ],
+      "timestamp_precision": "unknown",
+      "timestamp_uncertainty_note": null,
+      "source": "audit_configuration",
+      "kind": "configuration",
+      "status": "observed",
+      "clock": "event",
+      "collected": "2026-12-24T13:39:01.519343Z"
+    },
+    {
+      "event_id": "9536362b-5e4c-45a7-af90-befea0f20284",
+      "timestamp": "2026-04-01T11:56:00Z",
+      "resource_id": "delivery-dashboard",
+      "description": "Explicit configuration failure / Recorded error",
+      "evidence_references": [
+        {
+          "evidence_id": "9536362b-5e4c-45a7-af90-befea0f20284",
+          "relevance_note": null
+        }
+      ],
+      "timestamp_precision": "unknown",
+      "timestamp_uncertainty_note": null,
+      "source": "audit_logs",
+      "kind": "logs",
+      "status": "observed",
+      "clock": "event",
+      "collected": "2026-12-24T13:39:01.419417Z"
+    },
+    {
+      "event_id": "00282a0b-6fda-4eba-b2cd-bfb129f08722",
+      "timestamp": "2026-04-01T11:57:00Z",
+      "resource_id": "delivery-dashboard",
+      "description": "Recorded failure",
+      "evidence_references": [
+        {
+          "evidence_id": "00282a0b-6fda-4eba-b2cd-bfb129f08722",
+          "relevance_note": null
+        }
+      ],
+      "timestamp_precision": "unknown",
+      "timestamp_uncertainty_note": null,
+      "source": "audit_pipelines",
+      "kind": "pipelines",
+      "status": "observed",
+      "clock": "event",
+      "collected": "2026-12-24T13:39:01.438119Z"
+    },
+    {
+      "event_id": "e3d19425-35ca-4875-9631-8e3b391db256",
+      "timestamp": "2026-04-01T11:58:00Z",
+      "resource_id": "delivery-dashboard",
+      "description": "Recorded failure",
+      "evidence_references": [
+        {
+          "evidence_id": "e3d19425-35ca-4875-9631-8e3b391db256",
+          "relevance_note": null
+        }
+      ],
+      "timestamp_precision": "unknown",
+      "timestamp_uncertainty_note": null,
+      "source": "audit_pipelines",
+      "kind": "pipelines",
+      "status": "observed",
+      "clock": "event",
+      "collected": "2026-12-24T13:39:01.438119Z"
+    },
+    {
+      "event_id": "0ec28b36-4340-4dd0-b668-ea7f46d42698",
+      "timestamp": "2026-04-01T11:59:00Z",
+      "resource_id": "delivery-dashboard",
+      "description": "Recorded failure",
+      "evidence_references": [
+        {
+          "evidence_id": "0ec28b36-4340-4dd0-b668-ea7f46d42698",
+          "relevance_note": null
+        }
+      ],
+      "timestamp_precision": "unknown",
+      "timestamp_uncertainty_note": null,
+      "source": "audit_pipelines",
+      "kind": "pipelines",
+      "status": "observed",
+      "clock": "event",
+      "collected": "2026-12-24T13:39:01.438119Z"
+    },
+    {
+      "event_id": "6117cef6-6368-4aeb-aa18-88ef7d61f348",
+      "timestamp": "2026-04-01T12:00:00Z",
+      "resource_id": "delivery-dashboard",
       "description": "Reported anomaly",
       "evidence_references": [],
       "timestamp_precision": "unknown",
@@ -252,36 +458,40 @@
       "collected": null
     },
     {
-      "event_id": "0332e99d-962d-4c63-875c-2fe72101724a",
-      "timestamp": "2026-04-01T11:01:00Z",
-      "resource_id": "coldchain",
-      "description": "Recorded failure",
+      "event_id": "0ef2628f-1a3f-462c-b93d-d5680f63dfff",
+      "timestamp": "2026-12-24T13:39:01.413821Z",
+      "resource_id": "delivery-dashboard",
+      "description": "logs succeeded",
       "evidence_references": [
         {
-          "evidence_id": "0332e99d-962d-4c63-875c-2fe72101724a",
+          "evidence_id": "9536362b-5e4c-45a7-af90-befea0f20284",
           "relevance_note": null
         }
       ],
       "timestamp_precision": "unknown",
       "timestamp_uncertainty_note": null,
-      "source": "audit_pipelines",
-      "kind": "pipelines",
+      "source": "audit_logs",
+      "kind": "read",
       "status": "observed",
-      "clock": "event",
-      "collected": "2026-12-24T07:25:47.040612Z"
+      "clock": "action",
+      "collected": "2026-12-24T13:39:01.413821Z"
     },
     {
-      "event_id": "cff90f93-3e93-4b43-88ba-0e98cee46b55",
-      "timestamp": "2026-12-24T07:25:47.031197Z",
-      "resource_id": "coldchain",
+      "event_id": "8b2f757a-b03d-4109-a5d5-4d5fc1eab0c4",
+      "timestamp": "2026-12-24T13:39:01.430712Z",
+      "resource_id": "delivery-dashboard",
       "description": "pipelines succeeded",
       "evidence_references": [
         {
-          "evidence_id": "1efdc8cd-8021-4cc0-8ea2-3e8a9e009843",
+          "evidence_id": "00282a0b-6fda-4eba-b2cd-bfb129f08722",
           "relevance_note": null
         },
         {
-          "evidence_id": "0332e99d-962d-4c63-875c-2fe72101724a",
+          "evidence_id": "e3d19425-35ca-4875-9631-8e3b391db256",
+          "relevance_note": null
+        },
+        {
+          "evidence_id": "0ec28b36-4340-4dd0-b668-ea7f46d42698",
           "relevance_note": null
         }
       ],
@@ -291,20 +501,20 @@
       "kind": "read",
       "status": "observed",
       "clock": "action",
-      "collected": "2026-12-24T07:25:47.031197Z"
+      "collected": "2026-12-24T13:39:01.446712Z"
     },
     {
-      "event_id": "8666e4ae-560e-4292-ade3-124c22980f96",
-      "timestamp": "2026-12-24T07:25:47.132116Z",
-      "resource_id": "coldchain",
+      "event_id": "08a18448-c93f-4490-98f3-1e86fa50c4f4",
+      "timestamp": "2026-12-24T13:39:01.451828Z",
+      "resource_id": "delivery-dashboard",
       "description": "dependencies succeeded",
       "evidence_references": [
         {
-          "evidence_id": "77dbe5eb-3b1a-4625-bc79-0fa666952574",
+          "evidence_id": "7be3392c-6bfd-425b-bb0a-4043789d2bf7",
           "relevance_note": null
         },
         {
-          "evidence_id": "f02b9e2f-46ee-4dd2-81d0-a11224134092",
+          "evidence_id": "c70d87bf-8acb-4463-877b-30bf40e84ebb",
           "relevance_note": null
         }
       ],
@@ -314,16 +524,35 @@
       "kind": "read",
       "status": "observed",
       "clock": "action",
-      "collected": "2026-12-24T07:25:47.147116Z"
+      "collected": "2026-12-24T13:39:01.451828Z"
     },
     {
-      "event_id": "c842efa8-a206-4807-8702-b4feb3ea01b1",
-      "timestamp": "2026-12-24T07:25:47.204728Z",
-      "resource_id": "dispatch_board",
+      "event_id": "c31eaea8-9f82-4e97-b597-c307b27569ed",
+      "timestamp": "2026-12-24T13:39:01.509924Z",
+      "resource_id": "delivery-dashboard",
+      "description": "configuration succeeded",
+      "evidence_references": [
+        {
+          "evidence_id": "bdea2325-42bd-4076-acaf-45c660b2283d",
+          "relevance_note": null
+        }
+      ],
+      "timestamp_precision": "unknown",
+      "timestamp_uncertainty_note": null,
+      "source": "audit_configuration",
+      "kind": "read",
+      "status": "observed",
+      "clock": "action",
+      "collected": "2026-12-24T13:39:01.525924Z"
+    },
+    {
+      "event_id": "2238aefa-8d3b-49eb-acc5-40a32303dc94",
+      "timestamp": "2026-12-24T13:39:01.550623Z",
+      "resource_id": "notification-service",
       "description": "dependencies succeeded",
       "evidence_references": [
         {
-          "evidence_id": "43878acc-9253-4dbb-90f1-a7af881b4ccf",
+          "evidence_id": "2675261c-72ca-4804-b37b-0167c95e9d81",
           "relevance_note": null
         }
       ],
@@ -333,53 +562,31 @@
       "kind": "read",
       "status": "observed",
       "clock": "action",
-      "collected": "2026-12-24T07:25:47.204728Z"
+      "collected": "2026-12-24T13:39:01.550623Z"
     }
   ],
   "dependency_nodes": [
     {
-      "node_id": "ce9ea97f-2590-5cca-854e-8c21e7b5b963",
-      "resource_name": "coldchain",
+      "node_id": "c27e3660-828a-54ab-9aef-44e6376352c0",
+      "resource_name": "delivery-dashboard",
       "resource_type": "resource",
       "metadata": {}
     },
     {
-      "node_id": "6d059ba9-ebca-5e07-8eb4-5289045cd80c",
-      "resource_name": "dispatch_board",
-      "resource_type": "resource",
-      "metadata": {}
-    },
-    {
-      "node_id": "64564f93-ad21-5bf5-bfe7-cda8f9b29b7c",
-      "resource_name": "shipment_feed",
+      "node_id": "d137d97c-d9bc-5675-9aea-cf7dd49508b6",
+      "resource_name": "notification-service",
       "resource_type": "resource",
       "metadata": {}
     }
   ],
   "dependency_edges": [
     {
-      "source_node_id": "ce9ea97f-2590-5cca-854e-8c21e7b5b963",
-      "target_node_id": "6d059ba9-ebca-5e07-8eb4-5289045cd80c",
+      "source_node_id": "c27e3660-828a-54ab-9aef-44e6376352c0",
+      "target_node_id": "d137d97c-d9bc-5675-9aea-cf7dd49508b6",
       "relationship_type": "data_flow",
       "evidence_references": [
         {
-          "evidence_id": "43878acc-9253-4dbb-90f1-a7af881b4ccf",
-          "relevance_note": null
-        }
-      ],
-      "relationship_confidence": {
-        "level": "medium",
-        "rationale": "Recorded topology only.",
-        "uncertainty": null
-      }
-    },
-    {
-      "source_node_id": "ce9ea97f-2590-5cca-854e-8c21e7b5b963",
-      "target_node_id": "64564f93-ad21-5bf5-bfe7-cda8f9b29b7c",
-      "relationship_type": "data_flow",
-      "evidence_references": [
-        {
-          "evidence_id": "77dbe5eb-3b1a-4625-bc79-0fa666952574",
+          "evidence_id": "2675261c-72ca-4804-b37b-0167c95e9d81",
           "relevance_note": null
         }
       ],
@@ -392,86 +599,96 @@
   ],
   "evidence_references": [
     {
-      "evidence_id": "0332e99d-962d-4c63-875c-2fe72101724a",
+      "evidence_id": "00282a0b-6fda-4eba-b2cd-bfb129f08722",
       "relevance_note": null
     },
     {
-      "evidence_id": "1efdc8cd-8021-4cc0-8ea2-3e8a9e009843",
+      "evidence_id": "0ec28b36-4340-4dd0-b668-ea7f46d42698",
       "relevance_note": null
     },
     {
-      "evidence_id": "43878acc-9253-4dbb-90f1-a7af881b4ccf",
+      "evidence_id": "2675261c-72ca-4804-b37b-0167c95e9d81",
       "relevance_note": null
     },
     {
-      "evidence_id": "77dbe5eb-3b1a-4625-bc79-0fa666952574",
+      "evidence_id": "7be3392c-6bfd-425b-bb0a-4043789d2bf7",
       "relevance_note": null
     },
     {
-      "evidence_id": "f02b9e2f-46ee-4dd2-81d0-a11224134092",
+      "evidence_id": "9536362b-5e4c-45a7-af90-befea0f20284",
+      "relevance_note": null
+    },
+    {
+      "evidence_id": "bdea2325-42bd-4076-acaf-45c660b2283d",
+      "relevance_note": null
+    },
+    {
+      "evidence_id": "c70d87bf-8acb-4463-877b-30bf40e84ebb",
+      "relevance_note": null
+    },
+    {
+      "evidence_id": "e3d19425-35ca-4875-9631-8e3b391db256",
       "relevance_note": null
     }
   ],
   "missing_evidence": [
     "Downstream propagation requires direct confirmation.",
-    "Underlying initiating cause for the observed failure remains unknown."
+    "Observation gap between 2026-04-01T11:50:00+00:00 and 2026-04-01T11:54:00+00:00."
   ],
-  "investigation_summary": "confirmed on coldchain. Direct operational evidence supports an incident even if recovery followed.",
+  "investigation_summary": "confirmed on delivery-dashboard. Direct operational evidence supports an incident even if recovery followed.",
   "usage_summary": {
     "iterations": 2,
-    "tool_calls": 3,
+    "tool_calls": 5,
     "model_calls": 0,
     "token_usage": 0,
     "estimated_token_usage": 0
   },
-  "termination_reason": "insufficient_evidence",
+  "termination_reason": "completed",
   "impacts": [
     {
-      "resource": "coldchain",
+      "resource": "delivery-dashboard",
       "status": "direct",
       "evidence": [
         {
-          "evidence_id": "0332e99d-962d-4c63-875c-2fe72101724a",
+          "evidence_id": "00282a0b-6fda-4eba-b2cd-bfb129f08722",
           "relevance_note": null
         },
         {
-          "evidence_id": "1efdc8cd-8021-4cc0-8ea2-3e8a9e009843",
+          "evidence_id": "0ec28b36-4340-4dd0-b668-ea7f46d42698",
+          "relevance_note": null
+        },
+        {
+          "evidence_id": "9536362b-5e4c-45a7-af90-befea0f20284",
+          "relevance_note": null
+        },
+        {
+          "evidence_id": "e3d19425-35ca-4875-9631-8e3b391db256",
           "relevance_note": null
         }
       ]
     },
     {
-      "resource": "dispatch_board",
+      "resource": "notification-service",
       "status": "potential",
       "evidence": [
         {
-          "evidence_id": "0332e99d-962d-4c63-875c-2fe72101724a",
+          "evidence_id": "00282a0b-6fda-4eba-b2cd-bfb129f08722",
           "relevance_note": null
         },
         {
-          "evidence_id": "1efdc8cd-8021-4cc0-8ea2-3e8a9e009843",
+          "evidence_id": "0ec28b36-4340-4dd0-b668-ea7f46d42698",
           "relevance_note": null
         },
         {
-          "evidence_id": "43878acc-9253-4dbb-90f1-a7af881b4ccf",
-          "relevance_note": null
-        }
-      ]
-    },
-    {
-      "resource": "shipment_feed",
-      "status": "potential",
-      "evidence": [
-        {
-          "evidence_id": "0332e99d-962d-4c63-875c-2fe72101724a",
+          "evidence_id": "2675261c-72ca-4804-b37b-0167c95e9d81",
           "relevance_note": null
         },
         {
-          "evidence_id": "1efdc8cd-8021-4cc0-8ea2-3e8a9e009843",
+          "evidence_id": "9536362b-5e4c-45a7-af90-befea0f20284",
           "relevance_note": null
         },
         {
-          "evidence_id": "77dbe5eb-3b1a-4625-bc79-0fa666952574",
+          "evidence_id": "e3d19425-35ca-4875-9631-8e3b391db256",
           "relevance_note": null
         }
       ]
@@ -480,9 +697,19 @@
   "assessment": {
     "domains": [
       {
+        "domain": "configuration",
+        "support": [
+          "9536362b-5e4c-45a7-af90-befea0f20284"
+        ],
+        "against": [],
+        "confidence": "medium",
+        "rationale": "Explicit configuration failure"
+      },
+      {
         "domain": "data_pipeline",
         "support": [
-          "1efdc8cd-8021-4cc0-8ea2-3e8a9e009843"
+          "00282a0b-6fda-4eba-b2cd-bfb129f08722",
+          "e3d19425-35ca-4875-9631-8e3b391db256"
         ],
         "against": [],
         "confidence": "medium",
@@ -491,17 +718,17 @@
       {
         "domain": "data_pipeline",
         "support": [
-          "0332e99d-962d-4c63-875c-2fe72101724a"
+          "0ec28b36-4340-4dd0-b668-ea7f46d42698"
         ],
         "against": [],
         "confidence": "medium",
         "rationale": "Recorded pipeline failure"
       }
     ],
-    "investigation_id": "815a7bb6-9bab-4bc7-be89-42123af1048b",
-    "signal_id": "bd3247c9-669d-4078-9d06-8a8643486435",
+    "investigation_id": "bf7cf0ed-128a-4675-be36-02766173d6cb",
+    "signal_id": "6117cef6-6368-4aeb-aa18-88ef7d61f348",
     "incident_status": "confirmed",
-    "severity": "medium",
+    "severity": "high",
     "confidence": {
       "level": "medium",
       "rationale": "Direct operational evidence supports an incident even if recovery followed.",
@@ -511,7 +738,7 @@
     "findings": [
       {
         "evidence_ids": [
-          "77dbe5eb-3b1a-4625-bc79-0fa666952574"
+          "7be3392c-6bfd-425b-bb0a-4043789d2bf7"
         ],
         "symptom": "Context only. No operational effect established.",
         "role": "context",
@@ -519,7 +746,7 @@
       },
       {
         "evidence_ids": [
-          "f02b9e2f-46ee-4dd2-81d0-a11224134092"
+          "c70d87bf-8acb-4463-877b-30bf40e84ebb"
         ],
         "symptom": "Context only. No operational effect established.",
         "role": "context",
@@ -527,7 +754,32 @@
       },
       {
         "evidence_ids": [
-          "1efdc8cd-8021-4cc0-8ea2-3e8a9e009843"
+          "bdea2325-42bd-4076-acaf-45c660b2283d"
+        ],
+        "symptom": "Context only. No operational effect established.",
+        "role": "context",
+        "impact": null
+      },
+      {
+        "evidence_ids": [
+          "9536362b-5e4c-45a7-af90-befea0f20284"
+        ],
+        "symptom": "Recorded error",
+        "role": "support",
+        "impact": null
+      },
+      {
+        "evidence_ids": [
+          "9536362b-5e4c-45a7-af90-befea0f20284"
+        ],
+        "symptom": "Explicit configuration failure",
+        "role": "support",
+        "impact": "Recorded configuration failure"
+      },
+      {
+        "evidence_ids": [
+          "00282a0b-6fda-4eba-b2cd-bfb129f08722",
+          "e3d19425-35ca-4875-9631-8e3b391db256"
         ],
         "symptom": "Recorded failure",
         "role": "support",
@@ -535,7 +787,7 @@
       },
       {
         "evidence_ids": [
-          "0332e99d-962d-4c63-875c-2fe72101724a"
+          "0ec28b36-4340-4dd0-b668-ea7f46d42698"
         ],
         "symptom": "Recorded failure",
         "role": "support",
@@ -543,7 +795,8 @@
       }
     ],
     "observed_impact": [
-      "Pipeline execution failure"
+      "Pipeline execution failure",
+      "Recorded configuration failure"
     ],
     "potential_impact": [],
     "missing_evidence": [],
@@ -553,15 +806,15 @@
     ]
   },
   "execution": {
-    "investigation_id": "815a7bb6-9bab-4bc7-be89-42123af1048b",
+    "investigation_id": "bf7cf0ed-128a-4675-be36-02766173d6cb",
     "sequence": 4,
-    "plan_id": "1d14a02f-695d-47e5-a391-911dec6b15f9",
-    "plan_digest": "33e65d3e5e10d37bf65c0a5564ff58a1854e55d83fac2436b5a76ceb3b47c8c5",
-    "signal_digest": "bc1175effff0d20d04bf11322477c4b340a3a3bf3e5acbf47839dac3387d1068",
-    "scope_digest": "ed70393dba8ff4115b93956392fa54d66cab89e0a3d73a3c5d297a5dce764976",
-    "history_digest": "ff2195ec7426b3ac8bef8f7a8df01b846bd67ca892412731bec16ef5fca4cbf8",
+    "plan_id": "19e1a9e5-41dd-46ea-a5bb-d145e90bf8b6",
+    "plan_digest": "45acdb55d65bd659497b6c0194ea2abf915a216e63f4c62e6b4b102ae4794781",
+    "signal_digest": "816849aa7e905fb3c064f7242141634936ff197a25be51b2fe1ba61e1747eeb9",
+    "scope_digest": "64895a5d963f8e3eb8a12acb3f5e0642a9a4950bbd0b827a9413e2bccde30f96",
+    "history_digest": "06acf719c80a7c7d7f78060caeead9c4845bbb36355a541519bc2c6ad35016e2",
     "incomplete": false,
-    "call_count": 3,
+    "call_count": 5,
     "budget": {
       "max_iterations": 12,
       "max_tool_calls": 40,
@@ -571,7 +824,7 @@
     },
     "usage": {
       "iterations": 2,
-      "tool_calls": 3,
+      "tool_calls": 5,
       "model_calls": 0,
       "token_usage": 0,
       "estimated_token_usage": 0
@@ -583,22 +836,21 @@
       "seconds": 900,
       "records": 256
     },
-    "deadline": "2026-12-24T07:40:47.018731Z",
+    "deadline": "2026-12-24T13:54:01.393567Z",
     "steps": [
       {
         "sequence": 2,
-        "from_plan": "ed9ed42d-99a0-4b4e-8a5b-aa5789a0765d",
-        "request_id": "25c320b9-7a3f-4fc3-89ae-50832dd0a9f4",
-        "call_id": "8666e4ae-560e-4292-ade3-124c22980f96",
-        "tool": "audit_dependencies",
-        "resource": "coldchain",
+        "from_plan": "a5cff020-95ea-4aaa-b80e-ce8a40bbaf69",
+        "request_id": "e6019f9a-fc38-4d4a-9575-93a9e308442f",
+        "call_id": "c31eaea8-9f82-4e97-b597-c307b27569ed",
+        "tool": "audit_configuration",
+        "resource": "delivery-dashboard",
         "status": "succeeded",
         "evidence": [
-          "77dbe5eb-3b1a-4625-bc79-0fa666952574",
-          "f02b9e2f-46ee-4dd2-81d0-a11224134092"
+          "bdea2325-42bd-4076-acaf-45c660b2283d"
         ],
         "changed": false,
-        "to_plan": "a2d98d7b-ff5a-4450-bc84-9e7ab36385f2",
+        "to_plan": "d283d70a-6006-467d-8104-a8eeaa59bf7c",
         "selection_method": "deterministic",
         "action_id": null,
         "selection_summary": "Deterministic planner order.",
@@ -606,17 +858,17 @@
       },
       {
         "sequence": 4,
-        "from_plan": "a2d98d7b-ff5a-4450-bc84-9e7ab36385f2",
-        "request_id": "11b0e122-b88f-42b7-9abf-7f5b8184c3a3",
-        "call_id": "c842efa8-a206-4807-8702-b4feb3ea01b1",
+        "from_plan": "d283d70a-6006-467d-8104-a8eeaa59bf7c",
+        "request_id": "b97939d5-9a1f-43b2-9845-a47f18500a59",
+        "call_id": "2238aefa-8d3b-49eb-acc5-40a32303dc94",
         "tool": "audit_dependencies",
-        "resource": "dispatch_board",
+        "resource": "notification-service",
         "status": "succeeded",
         "evidence": [
-          "43878acc-9253-4dbb-90f1-a7af881b4ccf"
+          "2675261c-72ca-4804-b37b-0167c95e9d81"
         ],
         "changed": false,
-        "to_plan": "1d14a02f-695d-47e5-a391-911dec6b15f9",
+        "to_plan": "19e1a9e5-41dd-46ea-a5bb-d145e90bf8b6",
         "selection_method": "deterministic",
         "action_id": null,
         "selection_summary": "Deterministic planner order.",
@@ -645,5 +897,5 @@
     "depth": 3,
     "nodes": 24
   },
-  "execution_duration_ms": 326
+  "execution_duration_ms": 227
 }

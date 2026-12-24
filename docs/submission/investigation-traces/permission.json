@@ -1,26 +1,111 @@
 {
   "calls": [
     {
-      "request_id": "1f541204-5b52-4a4d-970f-b082eee0dcd3",
+      "request_id": "6de69566-ef55-4256-b435-9fe010a32bc1",
       "tool_version": "v1",
       "operation": "logs",
-      "resource_id": "coldchain",
+      "resource_id": "billing-etl",
       "budget_consumed": 1,
       "invalid_records": 0,
       "truncated": false,
-      "tool_call_id": "61faea0c-b473-4508-b56b-360fba4a324e",
+      "tool_call_id": "61de427d-a977-4812-a6ea-594090a1c836",
       "tool_name": "audit_logs",
-      "investigation_id": "c6309e9d-00a0-47ab-a953-1179ff93ef70",
+      "investigation_id": "fd64d48e-9761-4dbb-acf3-538c9cc99ef2",
       "sanitized_parameters": {
         "limit": 100,
         "offset": 0
       },
-      "started_at": "2026-12-24T07:25:49.735109Z",
-      "ended_at": "2026-12-24T07:25:49.735109Z",
+      "started_at": "2026-12-24T13:39:03.723883Z",
+      "ended_at": "2026-12-24T13:39:03.723883Z",
       "execution_status": "succeeded",
       "retrieved_evidence": [
         {
-          "evidence_id": "f27486ed-34c6-4a21-bc44-d5ed21fc7ecc",
+          "evidence_id": "aee3e5ae-d24c-4095-acb8-01ad2c78bf3b",
+          "relevance_note": null
+        }
+      ],
+      "sanitized_error": null,
+      "execution_duration_ms": 0
+    },
+    {
+      "request_id": "f6e5f6f9-2d83-4e36-b593-30852b870d56",
+      "tool_version": "v1",
+      "operation": "dependencies",
+      "resource_id": "billing-etl",
+      "budget_consumed": 1,
+      "invalid_records": 0,
+      "truncated": false,
+      "tool_call_id": "50e9bd88-c739-4f57-aee5-41e503002e78",
+      "tool_name": "audit_dependencies",
+      "investigation_id": "fd64d48e-9761-4dbb-acf3-538c9cc99ef2",
+      "sanitized_parameters": {
+        "limit": 100,
+        "offset": 0
+      },
+      "started_at": "2026-12-24T13:39:03.737870Z",
+      "ended_at": "2026-12-24T13:39:03.737870Z",
+      "execution_status": "succeeded",
+      "retrieved_evidence": [
+        {
+          "evidence_id": "d81e58e0-7729-4f61-8647-0be4545941e0",
+          "relevance_note": null
+        }
+      ],
+      "sanitized_error": null,
+      "execution_duration_ms": 0
+    },
+    {
+      "request_id": "0b1195ee-730b-4e63-a781-6e05ffdb5715",
+      "tool_version": "v1",
+      "operation": "configuration",
+      "resource_id": "billing-etl",
+      "budget_consumed": 1,
+      "invalid_records": 0,
+      "truncated": false,
+      "tool_call_id": "f3d9a279-c703-4cb4-9734-3635250ac32a",
+      "tool_name": "audit_configuration",
+      "investigation_id": "fd64d48e-9761-4dbb-acf3-538c9cc99ef2",
+      "sanitized_parameters": {
+        "limit": 100,
+        "offset": 0
+      },
+      "started_at": "2026-12-24T13:39:03.753667Z",
+      "ended_at": "2026-12-24T13:39:03.753667Z",
+      "execution_status": "succeeded",
+      "retrieved_evidence": [
+        {
+          "evidence_id": "72eb3bf5-023e-4644-a0d0-05d005b58643",
+          "relevance_note": null
+        },
+        {
+          "evidence_id": "afa56440-0d2f-4499-8944-06048307ff3a",
+          "relevance_note": null
+        }
+      ],
+      "sanitized_error": null,
+      "execution_duration_ms": 0
+    },
+    {
+      "request_id": "d333739f-4786-40a3-8ac4-0466999a6c75",
+      "tool_version": "v1",
+      "operation": "dependencies",
+      "resource_id": "service-identity",
+      "budget_consumed": 1,
+      "invalid_records": 0,
+      "truncated": false,
+      "tool_call_id": "b1babb21-5d5b-4e3d-a087-973594b15f9e",
+      "tool_name": "audit_dependencies",
+      "investigation_id": "fd64d48e-9761-4dbb-acf3-538c9cc99ef2",
+      "sanitized_parameters": {
+        "limit": 100,
+        "offset": 0
+      },
+      "started_at": "2026-12-24T13:39:03.810594Z",
+      "ended_at": "2026-12-24T13:39:03.810594Z",
+      "execution_status": "succeeded",
+      "retrieved_evidence": [
+        {
+          "evidence_id": "f31b0d15-fd9b-4ddf-b745-27c71376e7c9",
           "relevance_note": null
         }
       ],
@@ -30,15 +115,15 @@
   ],
   "reasoning_mode": "offline_deterministic",
   "execution": {
-    "investigation_id": "c6309e9d-00a0-47ab-a953-1179ff93ef70",
-    "sequence": 1,
-    "plan_id": "da8eed97-0d6b-4778-89f0-2d7adbe2edc5",
-    "plan_digest": "76d7832bb0f89fb95fd27dff5bff863d46f016a388c77d39aee5a39fcb851a19",
-    "signal_digest": "a19941d02f66a0306aa1860d2c1b3c1977f2b3e4966fef77a00c3643215a990e",
-    "scope_digest": "b501cac4dd04b231ade54e9dc058ff83d53cc2e2ca1df281af5efdce9efd469e",
-    "history_digest": "bff49dcc81273b060126a585c961da5232307e44f641095953f7803b964d73a0",
+    "investigation_id": "fd64d48e-9761-4dbb-acf3-538c9cc99ef2",
+    "sequence": 2,
+    "plan_id": "d58e58da-c464-4a17-8520-5087404bd847",
+    "plan_digest": "cbab499eccea53a19f050a0f4f5ea20392ef189e4044d33209d81dd87b5d9d00",
+    "signal_digest": "d28191e7b647eec165cc73360f53068d5091a7894dc6e2c95d38647743d113d1",
+    "scope_digest": "ab50822958f1355d647bb0614081a971b04963f638ebbbcd44dc16c5b5dccf10",
+    "history_digest": "f9ed89af196e0b9977793aeecba6bbfb12dd20853e988e4ab4e697ff4f61139f",
     "incomplete": false,
-    "call_count": 1,
+    "call_count": 4,
     "budget": {
       "max_iterations": 12,
       "max_tool_calls": 40,
@@ -47,8 +132,8 @@
       "max_token_usage": 50000
     },
     "usage": {
-      "iterations": 0,
-      "tool_calls": 1,
+      "iterations": 1,
+      "tool_calls": 4,
       "model_calls": 0,
       "token_usage": 0,
       "estimated_token_usage": 0
@@ -60,18 +145,38 @@
       "seconds": 900,
       "records": 256
     },
-    "deadline": "2026-12-24T07:40:49.722164Z",
-    "steps": [],
+    "deadline": "2026-12-24T13:54:03.731925Z",
+    "steps": [
+      {
+        "sequence": 2,
+        "from_plan": "d4a80b00-d14f-4b44-bbac-964690f86360",
+        "request_id": "d333739f-4786-40a3-8ac4-0466999a6c75",
+        "call_id": "b1babb21-5d5b-4e3d-a087-973594b15f9e",
+        "tool": "audit_dependencies",
+        "resource": "service-identity",
+        "status": "succeeded",
+        "evidence": [
+          "f31b0d15-fd9b-4ddf-b745-27c71376e7c9"
+        ],
+        "changed": false,
+        "to_plan": "d58e58da-c464-4a17-8520-5087404bd847",
+        "selection_method": "deterministic",
+        "action_id": null,
+        "selection_summary": "Deterministic planner order.",
+        "reasoning_evidence_ids": []
+      }
+    ],
     "pending": null,
     "model_pending": false,
     "reasoning_mode": "offline_deterministic",
     "reasoning_events": [],
     "active_hypotheses": [],
     "outcome": "uncertain",
-    "reason": "no_eligible_actions"
+    "reason": "low_value"
   },
   "decision_summaries": [
     "Direct operational evidence supports an incident even if recovery followed.",
-    "Controller stopped with no_eligible_actions. Diagnosis is inconclusive."
+    "audit_dependencies on service-identity returned 1 records.",
+    "Controller stopped with low_value. Diagnosis is supported."
   ]
 }

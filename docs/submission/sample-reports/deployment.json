@@ -1,0 +1,467 @@
+{
+  "incident_id": "5b5663fc-0b70-54ca-91fc-bfba5db0c05a",
+  "investigation_id": "02f9de52-3d7f-4b7f-ba84-6865fe453999",
+  "original_signal": {
+    "signal_id": "6168ddac-dc09-43cb-919a-ff27540eee94",
+    "source": "logistics-monitor",
+    "timestamp": "2026-04-01T16:00:00Z",
+    "resource_id": "routing-service",
+    "message": "Route estimates fail on priority shipments",
+    "severity_hint": null,
+    "correlation_id": null,
+    "observed_metrics": {},
+    "correlation_ids": {},
+    "source_metadata": {
+      "availability_service": "routing-service"
+    }
+  },
+  "incident_status": "confirmed",
+  "severity": "medium",
+  "failure_domains": [
+    "application_code"
+  ],
+  "diagnosis": {
+    "root_cause_description": "A regression record identifies the deployed revision and changed file.",
+    "proximate_cause": "An explicit application runtime failure was recorded for routing-service.",
+    "originating_resource": "routing-service",
+    "contributing_conditions": [],
+    "unresolved_cause": null,
+    "causal_claims": [
+      {
+        "claim_id": "05a70b9e-4a0b-51a0-8383-09f0aad3f4ff",
+        "description": "A runtime failure may involve a deployed change.",
+        "supporting_evidence": [
+          {
+            "evidence_id": "869911c4-129e-49f6-ade9-61e7a2c5ee3f",
+            "relevance_note": null
+          }
+        ],
+        "contradictory_evidence": [],
+        "verification_status": "unverified",
+        "role": "alternative_explanation",
+        "failure_domain": "application_code",
+        "source_resource": null,
+        "target_resource": null,
+        "relationship": "provisional hypothesis",
+        "uncertainty": "Candidate evidence does not independently verify this explanation."
+      },
+      {
+        "claim_id": "590049bd-3267-5844-b1eb-b716b781af59",
+        "description": "A regression record identifies the deployed revision and changed file.",
+        "supporting_evidence": [
+          {
+            "evidence_id": "869911c4-129e-49f6-ade9-61e7a2c5ee3f",
+            "relevance_note": null
+          },
+          {
+            "evidence_id": "f23c9ca6-d896-4e28-9ce2-599604c69379",
+            "relevance_note": null
+          }
+        ],
+        "contradictory_evidence": [],
+        "verification_status": "verified",
+        "role": "originating_root_cause",
+        "failure_domain": "application_code",
+        "source_resource": "routing-service",
+        "target_resource": "routing-service",
+        "relationship": "deployed revision -> recorded runtime regression",
+        "uncertainty": null
+      },
+      {
+        "claim_id": "9fa3f7f4-3e55-5f1a-9b07-3bdfe20fc44e",
+        "description": "An explicit application runtime failure was recorded for routing-service.",
+        "supporting_evidence": [
+          {
+            "evidence_id": "869911c4-129e-49f6-ade9-61e7a2c5ee3f",
+            "relevance_note": null
+          }
+        ],
+        "contradictory_evidence": [],
+        "verification_status": "verified",
+        "role": "proximate_failure",
+        "failure_domain": "application_code",
+        "source_resource": "routing-service",
+        "target_resource": "routing-service",
+        "relationship": "recorded operation failure",
+        "uncertainty": null
+      }
+    ],
+    "causal_chain": [
+      "590049bd-3267-5844-b1eb-b716b781af59",
+      "9fa3f7f4-3e55-5f1a-9b07-3bdfe20fc44e"
+    ],
+    "affected_resources": [
+      "routing-service"
+    ],
+    "supporting_evidence": [
+      {
+        "evidence_id": "869911c4-129e-49f6-ade9-61e7a2c5ee3f",
+        "relevance_note": null
+      },
+      {
+        "evidence_id": "f23c9ca6-d896-4e28-9ce2-599604c69379",
+        "relevance_note": null
+      }
+    ],
+    "alternative_hypotheses": [
+      {
+        "hypothesis_id": "c01ab489-1ae6-5e21-bcfc-79e6678905a7",
+        "description": "A runtime failure may involve a deployed change.",
+        "proposed_failure_domain": "application_code",
+        "supporting_evidence_ids": [
+          "869911c4-129e-49f6-ade9-61e7a2c5ee3f"
+        ],
+        "contradictory_evidence_ids": [],
+        "required_additional_evidence": [
+          "Check for an effective setting change affecting the failed step.",
+          "Confirm the mechanism independently for the affected operation."
+        ],
+        "affected_resource": null,
+        "originating_resource": null,
+        "test_sources": [
+          "repository",
+          "configuration",
+          "logs"
+        ],
+        "testable_predictions": [],
+        "contextual_evidence_ids": [],
+        "assumptions": [
+          "The observed condition affected the alerted operation.",
+          "Distinct sources may share an underlying event."
+        ],
+        "status": "supported",
+        "confidence": {
+          "level": "medium",
+          "rationale": "A scoped failure or mapped breach fits this mechanism. Only one supporting source.",
+          "uncertainty": "Independent confirmation and causal order needed."
+        },
+        "investigation_id": "02f9de52-3d7f-4b7f-ba84-6865fe453999",
+        "signal_id": "6168ddac-dc09-43cb-919a-ff27540eee94",
+        "created_at": "2026-12-24T13:39:05.117306Z",
+        "contextual_ids": [],
+        "alternatives": [],
+        "sources": [
+          "audit_logs"
+        ],
+        "priority": "first"
+      }
+    ],
+    "confidence": {
+      "level": "medium",
+      "rationale": "2 supporting observations across 2 source types, 0 counterobservations, 1 supported candidates and 1 gaps. An originating mechanism was verified.",
+      "uncertainty": "Ordinal assessment only; no calibrated probability is claimed."
+    },
+    "missing_evidence": [
+      "Observation gap between 2026-04-01T15:55:00+00:00 and 2026-04-01T15:58:00+00:00."
+    ],
+    "verification_status": "verified",
+    "prerequisite_event": null,
+    "blocked_event": null,
+    "diagnosis_id": "0699f42a-8dd0-5aca-aac6-de2a581a87fe",
+    "investigation_id": "02f9de52-3d7f-4b7f-ba84-6865fe453999",
+    "signal_id": "6168ddac-dc09-43cb-919a-ff27540eee94",
+    "created": "2026-12-24T13:39:05.150656Z",
+    "domain": "application_code",
+    "resolution": "supported",
+    "contradictory": [],
+    "context": [
+      {
+        "evidence_id": "adf2fa4f-e899-4407-aee8-1909838bcd72",
+        "relevance_note": null
+      },
+      {
+        "evidence_id": "f23c9ca6-d896-4e28-9ce2-599604c69379",
+        "relevance_note": null
+      }
+    ],
+    "assumptions": [
+      "Distinct sources may share an underlying event.",
+      "The observed condition affected the alerted operation."
+    ],
+    "unknown_stages": [],
+    "decision_summaries": [
+      "Direct operational evidence supports an incident even if recovery followed.",
+      "Controller stopped with no_eligible_actions. Diagnosis is supported."
+    ]
+  },
+  "timeline": [
+    {
+      "event_id": "f23c9ca6-d896-4e28-9ce2-599604c69379",
+      "timestamp": "2026-04-01T15:55:00Z",
+      "resource_id": "routing-service",
+      "description": "Context only. No operational effect established.",
+      "evidence_references": [
+        {
+          "evidence_id": "f23c9ca6-d896-4e28-9ce2-599604c69379",
+          "relevance_note": null
+        }
+      ],
+      "timestamp_precision": "unknown",
+      "timestamp_uncertainty_note": null,
+      "source": "audit_repository",
+      "kind": "repository",
+      "status": "observed",
+      "clock": "event",
+      "collected": "2026-12-24T13:39:05.091828Z"
+    },
+    {
+      "event_id": "adf2fa4f-e899-4407-aee8-1909838bcd72",
+      "timestamp": "2026-04-01T15:58:00Z",
+      "resource_id": "routing-service",
+      "description": "Context only. No operational effect established.",
+      "evidence_references": [
+        {
+          "evidence_id": "adf2fa4f-e899-4407-aee8-1909838bcd72",
+          "relevance_note": null
+        }
+      ],
+      "timestamp_precision": "unknown",
+      "timestamp_uncertainty_note": null,
+      "source": "audit_repository",
+      "kind": "repository",
+      "status": "observed",
+      "clock": "event",
+      "collected": "2026-12-24T13:39:05.091828Z"
+    },
+    {
+      "event_id": "869911c4-129e-49f6-ade9-61e7a2c5ee3f",
+      "timestamp": "2026-04-01T15:59:00Z",
+      "resource_id": "routing-service",
+      "description": "Explicit application runtime failure / Recorded error",
+      "evidence_references": [
+        {
+          "evidence_id": "869911c4-129e-49f6-ade9-61e7a2c5ee3f",
+          "relevance_note": null
+        }
+      ],
+      "timestamp_precision": "unknown",
+      "timestamp_uncertainty_note": null,
+      "source": "audit_logs",
+      "kind": "logs",
+      "status": "observed",
+      "clock": "event",
+      "collected": "2026-12-24T13:39:05.082887Z"
+    },
+    {
+      "event_id": "6168ddac-dc09-43cb-919a-ff27540eee94",
+      "timestamp": "2026-04-01T16:00:00Z",
+      "resource_id": "routing-service",
+      "description": "Reported anomaly",
+      "evidence_references": [],
+      "timestamp_precision": "unknown",
+      "timestamp_uncertainty_note": null,
+      "source": "intake",
+      "kind": "signal",
+      "status": "observed",
+      "clock": "signal",
+      "collected": null
+    },
+    {
+      "event_id": "3e62a9c3-5e00-4a12-9425-55877259b1b4",
+      "timestamp": "2026-12-24T13:39:05.074429Z",
+      "resource_id": "routing-service",
+      "description": "logs succeeded",
+      "evidence_references": [
+        {
+          "evidence_id": "869911c4-129e-49f6-ade9-61e7a2c5ee3f",
+          "relevance_note": null
+        }
+      ],
+      "timestamp_precision": "unknown",
+      "timestamp_uncertainty_note": null,
+      "source": "audit_logs",
+      "kind": "read",
+      "status": "observed",
+      "clock": "action",
+      "collected": "2026-12-24T13:39:05.089429Z"
+    },
+    {
+      "event_id": "192e8336-3207-4ad0-820f-7377c75ef611",
+      "timestamp": "2026-12-24T13:39:05.091828Z",
+      "resource_id": "routing-service",
+      "description": "repository succeeded",
+      "evidence_references": [
+        {
+          "evidence_id": "f23c9ca6-d896-4e28-9ce2-599604c69379",
+          "relevance_note": null
+        },
+        {
+          "evidence_id": "adf2fa4f-e899-4407-aee8-1909838bcd72",
+          "relevance_note": null
+        }
+      ],
+      "timestamp_precision": "unknown",
+      "timestamp_uncertainty_note": null,
+      "source": "audit_repository",
+      "kind": "read",
+      "status": "observed",
+      "clock": "action",
+      "collected": "2026-12-24T13:39:05.107828Z"
+    }
+  ],
+  "dependency_nodes": [
+    {
+      "node_id": "207d294a-c7cd-5bd9-8714-4a0a4e02c8f8",
+      "resource_name": "routing-service",
+      "resource_type": "resource",
+      "metadata": {}
+    }
+  ],
+  "dependency_edges": [],
+  "evidence_references": [
+    {
+      "evidence_id": "869911c4-129e-49f6-ade9-61e7a2c5ee3f",
+      "relevance_note": null
+    },
+    {
+      "evidence_id": "adf2fa4f-e899-4407-aee8-1909838bcd72",
+      "relevance_note": null
+    },
+    {
+      "evidence_id": "f23c9ca6-d896-4e28-9ce2-599604c69379",
+      "relevance_note": null
+    }
+  ],
+  "missing_evidence": [
+    "Observation gap between 2026-04-01T15:55:00+00:00 and 2026-04-01T15:58:00+00:00."
+  ],
+  "investigation_summary": "confirmed on routing-service. Direct operational evidence supports an incident even if recovery followed.",
+  "usage_summary": {
+    "iterations": 0,
+    "tool_calls": 2,
+    "model_calls": 0,
+    "token_usage": 0,
+    "estimated_token_usage": 0
+  },
+  "termination_reason": "completed",
+  "impacts": [
+    {
+      "resource": "routing-service",
+      "status": "direct",
+      "evidence": [
+        {
+          "evidence_id": "869911c4-129e-49f6-ade9-61e7a2c5ee3f",
+          "relevance_note": null
+        }
+      ]
+    }
+  ],
+  "assessment": {
+    "domains": [
+      {
+        "domain": "application_code",
+        "support": [
+          "869911c4-129e-49f6-ade9-61e7a2c5ee3f"
+        ],
+        "against": [],
+        "confidence": "medium",
+        "rationale": "Explicit application runtime failure"
+      }
+    ],
+    "investigation_id": "02f9de52-3d7f-4b7f-ba84-6865fe453999",
+    "signal_id": "6168ddac-dc09-43cb-919a-ff27540eee94",
+    "incident_status": "confirmed",
+    "severity": "medium",
+    "confidence": {
+      "level": "medium",
+      "rationale": "Direct operational evidence supports an incident even if recovery followed.",
+      "uncertainty": "Limited to observed scope"
+    },
+    "rationale": "Direct operational evidence supports an incident even if recovery followed.",
+    "findings": [
+      {
+        "evidence_ids": [
+          "f23c9ca6-d896-4e28-9ce2-599604c69379"
+        ],
+        "symptom": "Context only. No operational effect established.",
+        "role": "context",
+        "impact": null
+      },
+      {
+        "evidence_ids": [
+          "adf2fa4f-e899-4407-aee8-1909838bcd72"
+        ],
+        "symptom": "Context only. No operational effect established.",
+        "role": "context",
+        "impact": null
+      },
+      {
+        "evidence_ids": [
+          "869911c4-129e-49f6-ade9-61e7a2c5ee3f"
+        ],
+        "symptom": "Recorded error",
+        "role": "support",
+        "impact": null
+      },
+      {
+        "evidence_ids": [
+          "869911c4-129e-49f6-ade9-61e7a2c5ee3f"
+        ],
+        "symptom": "Explicit application runtime failure",
+        "role": "support",
+        "impact": "Recorded application runtime failure"
+      }
+    ],
+    "observed_impact": [
+      "Recorded application runtime failure"
+    ],
+    "potential_impact": [],
+    "missing_evidence": [],
+    "recommended_collection": [],
+    "limitations": [
+      "Single-resource assessment. No cause or downstream propagation inferred."
+    ]
+  },
+  "execution": {
+    "investigation_id": "02f9de52-3d7f-4b7f-ba84-6865fe453999",
+    "sequence": 1,
+    "plan_id": "d247fde3-e8b4-45da-8dab-d0150162ec83",
+    "plan_digest": "cb1c171d10b665e41296de86a5646a9e7230424d57a9c44eec3b38186b09aea6",
+    "signal_digest": "ebc2d389452bc41bba6719f80705991182af8808f8c1c1782a32f9ddbeb6e5cb",
+    "scope_digest": "185f3b35c38acfa29a34d32678b29e297afb13f6dfa9e13f0d773def16328349",
+    "history_digest": "b126ee37eaa991031e33057906ccc302fdffdbfd0a4cb178ec67ffb1864f46c1",
+    "incomplete": false,
+    "call_count": 2,
+    "budget": {
+      "max_iterations": 12,
+      "max_tool_calls": 40,
+      "max_model_calls": 12,
+      "max_elapsed_seconds": 900,
+      "max_token_usage": 50000
+    },
+    "usage": {
+      "iterations": 0,
+      "tool_calls": 2,
+      "model_calls": 0,
+      "token_usage": 0,
+      "estimated_token_usage": 0
+    },
+    "limits": {
+      "iterations": 12,
+      "total_calls": 40,
+      "action_cost": 1,
+      "seconds": 900,
+      "records": 256
+    },
+    "deadline": "2026-12-24T13:54:05.072709Z",
+    "steps": [],
+    "pending": null,
+    "model_pending": false,
+    "reasoning_mode": "offline_deterministic",
+    "reasoning_events": [],
+    "active_hypotheses": [],
+    "outcome": "uncertain",
+    "reason": "no_eligible_actions"
+  },
+  "next_checks": [],
+  "human_review": true,
+  "limitations": [
+    "Source clock precision and observation independence are unknown.",
+    "Temporal proximity alone does not establish causation."
+  ],
+  "traversal": {
+    "depth": 3,
+    "nodes": 24
+  },
+  "execution_duration_ms": 105
+}

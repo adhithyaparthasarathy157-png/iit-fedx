@@ -208,6 +208,12 @@ function EvidenceDetail({
 					["Event", stamp(item.event_timestamp)],
 					["Retrieved", stamp(item.retrieved_at)],
 					["Tool", `${toolName(item.retrieval_tool)} · ${item.tool_version}`],
+					...(item.ingestion ? [["Evidence origin", label(item.ingestion)]] : []),
+					...(item.source_category ? [["Uploaded category", label(item.source_category)]] : []),
+					...(item.source_file ? [["Source file", presentText(item.source_file)]] : []),
+					...(item.record_reference !== null && item.record_reference !== undefined
+						? [["Record reference", String(item.record_reference)]]
+						: []),
 				].map(([k, v]) => (
 					<div key={k}>
 						<dt>{k}</dt>

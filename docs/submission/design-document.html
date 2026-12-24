@@ -44,7 +44,7 @@ code {font-size:9.6pt}
 <h2>Implementation boundaries</h2>
 <p>React and TypeScript render reports using React Router and React Flow. Vite builds static assets served by the Python API. Pydantic validates contracts. A local SQLite store keeps reports, evidence, calls and checkpoints linked by investigation ID.</p>
 <h2>Operating model</h2>
-<p>The browser submits one signal or selects synthetic observations. Server settings determine the catalog and available provider. The same workflow accepts either entry point. A synchronous request ends with a report that can be reopened by URL.</p>
+<p>The browser submits one signal, selects synthetic observations or uploads bounded JSON, JSONL, CSV and text evidence. Server settings determine the catalog and available provider. Upload evidence is sanitized and isolated to one investigation. An administrator may configure one read-only local log file; this is not a managed telemetry connector. A synchronous request ends with a report that can be reopened by URL.</p>
 <aside><b>Advisor only.</b> The engineer decides what to do next. The registered investigation tools cannot edit a source, restart a pipeline, grant access or apply a fix.</aside>
 <footer>IITM FedEx SMART Center Hackathon <span>Level 1 &nbsp; / &nbsp; 01</span></footer>
 </section>

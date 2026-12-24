@@ -1,0 +1,108 @@
+{
+  "calls": [
+    {
+      "request_id": "7da3a72d-457e-433a-a481-f5b7e4ff5053",
+      "tool_version": "v1",
+      "operation": "logs",
+      "resource_id": "routing-service",
+      "budget_consumed": 1,
+      "invalid_records": 0,
+      "truncated": false,
+      "tool_call_id": "3e62a9c3-5e00-4a12-9425-55877259b1b4",
+      "tool_name": "audit_logs",
+      "investigation_id": "02f9de52-3d7f-4b7f-ba84-6865fe453999",
+      "sanitized_parameters": {
+        "limit": 100,
+        "offset": 0
+      },
+      "started_at": "2026-12-24T13:39:05.074429Z",
+      "ended_at": "2026-12-24T13:39:05.089429Z",
+      "execution_status": "succeeded",
+      "retrieved_evidence": [
+        {
+          "evidence_id": "869911c4-129e-49f6-ade9-61e7a2c5ee3f",
+          "relevance_note": null
+        }
+      ],
+      "sanitized_error": null,
+      "execution_duration_ms": 15
+    },
+    {
+      "request_id": "b3ff1876-b3ef-48ac-9bd1-9a1618d9e27f",
+      "tool_version": "v1",
+      "operation": "repository",
+      "resource_id": "routing-service",
+      "budget_consumed": 1,
+      "invalid_records": 0,
+      "truncated": false,
+      "tool_call_id": "192e8336-3207-4ad0-820f-7377c75ef611",
+      "tool_name": "audit_repository",
+      "investigation_id": "02f9de52-3d7f-4b7f-ba84-6865fe453999",
+      "sanitized_parameters": {
+        "limit": 100,
+        "offset": 0
+      },
+      "started_at": "2026-12-24T13:39:05.091828Z",
+      "ended_at": "2026-12-24T13:39:05.107828Z",
+      "execution_status": "succeeded",
+      "retrieved_evidence": [
+        {
+          "evidence_id": "f23c9ca6-d896-4e28-9ce2-599604c69379",
+          "relevance_note": null
+        },
+        {
+          "evidence_id": "adf2fa4f-e899-4407-aee8-1909838bcd72",
+          "relevance_note": null
+        }
+      ],
+      "sanitized_error": null,
+      "execution_duration_ms": 16
+    }
+  ],
+  "reasoning_mode": "offline_deterministic",
+  "execution": {
+    "investigation_id": "02f9de52-3d7f-4b7f-ba84-6865fe453999",
+    "sequence": 1,
+    "plan_id": "d247fde3-e8b4-45da-8dab-d0150162ec83",
+    "plan_digest": "cb1c171d10b665e41296de86a5646a9e7230424d57a9c44eec3b38186b09aea6",
+    "signal_digest": "ebc2d389452bc41bba6719f80705991182af8808f8c1c1782a32f9ddbeb6e5cb",
+    "scope_digest": "185f3b35c38acfa29a34d32678b29e297afb13f6dfa9e13f0d773def16328349",
+    "history_digest": "b126ee37eaa991031e33057906ccc302fdffdbfd0a4cb178ec67ffb1864f46c1",
+    "incomplete": false,
+    "call_count": 2,
+    "budget": {
+      "max_iterations": 12,
+      "max_tool_calls": 40,
+      "max_model_calls": 12,
+      "max_elapsed_seconds": 900,
+      "max_token_usage": 50000
+    },
+    "usage": {
+      "iterations": 0,
+      "tool_calls": 2,
+      "model_calls": 0,
+      "token_usage": 0,
+      "estimated_token_usage": 0
+    },
+    "limits": {
+      "iterations": 12,
+      "total_calls": 40,
+      "action_cost": 1,
+      "seconds": 900,
+      "records": 256
+    },
+    "deadline": "2026-12-24T13:54:05.072709Z",
+    "steps": [],
+    "pending": null,
+    "model_pending": false,
+    "reasoning_mode": "offline_deterministic",
+    "reasoning_events": [],
+    "active_hypotheses": [],
+    "outcome": "uncertain",
+    "reason": "no_eligible_actions"
+  },
+  "decision_summaries": [
+    "Direct operational evidence supports an incident even if recovery followed.",
+    "Controller stopped with no_eligible_actions. Diagnosis is supported."
+  ]
+}

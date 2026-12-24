@@ -1,16 +1,18 @@
 {
-  "incident_id": "69d3895e-5657-513e-a996-d4c17d93fe15",
-  "investigation_id": "c6309e9d-00a0-47ab-a953-1179ff93ef70",
+  "incident_id": "ed036e8a-3f8d-514b-af3e-2c93ebbe62a6",
+  "investigation_id": "fd64d48e-9761-4dbb-acf3-538c9cc99ef2",
   "original_signal": {
-    "signal_id": "bd65a3d6-5b8a-4bc1-bcbc-68753c0c4811",
-    "source": "probe",
-    "timestamp": "2026-04-01T11:00:00Z",
-    "resource_id": "coldchain",
-    "message": "Check service",
+    "signal_id": "17aeb1d9-4796-4797-bfe6-f503b83e1308",
+    "source": "logistics-monitor",
+    "timestamp": "2026-04-01T13:00:00Z",
+    "resource_id": "billing-etl",
+    "message": "Billing export stopped publishing invoices",
+    "severity_hint": null,
+    "correlation_id": null,
     "observed_metrics": {},
     "correlation_ids": {},
     "source_metadata": {
-      "availability_service": "warehouse"
+      "availability_service": "billing-etl"
     }
   },
   "incident_status": "confirmed",
@@ -19,18 +21,18 @@
     "authorization"
   ],
   "diagnosis": {
-    "root_cause_description": null,
-    "proximate_cause": "An explicit authorization failure was recorded for coldchain.",
-    "originating_resource": null,
+    "root_cause_description": "Policy iam-42 revoked invoices.write for invoice-writer. The denial names that policy.",
+    "proximate_cause": "An explicit authorization failure was recorded for billing-etl.",
+    "originating_resource": "billing-etl",
     "contributing_conditions": [],
-    "unresolved_cause": "The initiating cause is not established by retrieved evidence.",
+    "unresolved_cause": null,
     "causal_claims": [
       {
-        "claim_id": "01ef35ab-09d4-5c95-8269-9c50bc6b9f6f",
-        "description": "A authorization failure may explain the observed disruption.",
+        "claim_id": "29aae996-c463-584b-b1bb-4f7b66e389f2",
+        "description": "An access rule may have blocked the service identity.",
         "supporting_evidence": [
           {
-            "evidence_id": "f27486ed-34c6-4a21-bc44-d5ed21fc7ecc",
+            "evidence_id": "aee3e5ae-d24c-4095-acb8-01ad2c78bf3b",
             "relevance_note": null
           }
         ],
@@ -44,11 +46,37 @@
         "uncertainty": "Candidate evidence does not independently verify this explanation."
       },
       {
-        "claim_id": "b6db96fe-cdd2-5ea9-9349-42af1bcec097",
-        "description": "An explicit authorization failure was recorded for coldchain.",
+        "claim_id": "f63e47c5-c119-5630-bb34-a9723d97729a",
+        "description": "Policy iam-42 revoked invoices.write for invoice-writer. The denial names that policy.",
         "supporting_evidence": [
           {
-            "evidence_id": "f27486ed-34c6-4a21-bc44-d5ed21fc7ecc",
+            "evidence_id": "72eb3bf5-023e-4644-a0d0-05d005b58643",
+            "relevance_note": null
+          },
+          {
+            "evidence_id": "aee3e5ae-d24c-4095-acb8-01ad2c78bf3b",
+            "relevance_note": null
+          },
+          {
+            "evidence_id": "afa56440-0d2f-4499-8944-06048307ff3a",
+            "relevance_note": null
+          }
+        ],
+        "contradictory_evidence": [],
+        "verification_status": "verified",
+        "role": "originating_root_cause",
+        "failure_domain": "authorization",
+        "source_resource": "billing-etl",
+        "target_resource": "billing-etl",
+        "relationship": "policy revocation -> matching access denial",
+        "uncertainty": null
+      },
+      {
+        "claim_id": "116dd568-2b76-57a2-b756-9a68086c6067",
+        "description": "An explicit authorization failure was recorded for billing-etl.",
+        "supporting_evidence": [
+          {
+            "evidence_id": "aee3e5ae-d24c-4095-acb8-01ad2c78bf3b",
             "relevance_note": null
           }
         ],
@@ -56,45 +84,53 @@
         "verification_status": "verified",
         "role": "proximate_failure",
         "failure_domain": "authorization",
-        "source_resource": "coldchain",
-        "target_resource": "coldchain",
+        "source_resource": "billing-etl",
+        "target_resource": "billing-etl",
         "relationship": "recorded operation failure",
         "uncertainty": null
       }
     ],
     "causal_chain": [
-      "b6db96fe-cdd2-5ea9-9349-42af1bcec097"
+      "f63e47c5-c119-5630-bb34-a9723d97729a",
+      "116dd568-2b76-57a2-b756-9a68086c6067"
     ],
     "affected_resources": [
-      "coldchain"
+      "billing-etl"
     ],
     "supporting_evidence": [
       {
-        "evidence_id": "f27486ed-34c6-4a21-bc44-d5ed21fc7ecc",
+        "evidence_id": "72eb3bf5-023e-4644-a0d0-05d005b58643",
+        "relevance_note": null
+      },
+      {
+        "evidence_id": "aee3e5ae-d24c-4095-acb8-01ad2c78bf3b",
+        "relevance_note": null
+      },
+      {
+        "evidence_id": "afa56440-0d2f-4499-8944-06048307ff3a",
         "relevance_note": null
       }
     ],
     "alternative_hypotheses": [
       {
-        "hypothesis_id": "1d208adc-6c1e-567d-9d7b-3eaac1035363",
-        "description": "A authorization failure may explain the observed disruption.",
+        "hypothesis_id": "fd0c2314-9493-5eba-a9a2-c37ccef5c65d",
+        "description": "An access rule may have blocked the service identity.",
         "proposed_failure_domain": "authorization",
         "supporting_evidence_ids": [
-          "f27486ed-34c6-4a21-bc44-d5ed21fc7ecc"
+          "aee3e5ae-d24c-4095-acb8-01ad2c78bf3b"
         ],
         "contradictory_evidence_ids": [],
         "required_additional_evidence": [
-          "Compare degradation and recovery times with the recorded failure window.",
-          "Check for an effective setting change affecting the failed step.",
           "Check independent service availability during the failed operation.",
-          "Confirm the mechanism independently for the affected operation."
+          "Confirm the mechanism independently for the affected operation.",
+          "Verify actual use of the observed dependency during the failure."
         ],
         "affected_resource": null,
         "originating_resource": null,
         "test_sources": [
-          "metrics",
-          "logs",
           "configuration",
+          "logs",
+          "dependencies",
           "cloud"
         ],
         "testable_predictions": [],
@@ -109,9 +145,9 @@
           "rationale": "A scoped failure or mapped breach fits this mechanism. Only one supporting source.",
           "uncertainty": "Independent confirmation and causal order needed."
         },
-        "investigation_id": "c6309e9d-00a0-47ab-a953-1179ff93ef70",
-        "signal_id": "bd65a3d6-5b8a-4bc1-bcbc-68753c0c4811",
-        "created_at": "2026-12-24T07:25:49.764009Z",
+        "investigation_id": "fd64d48e-9761-4dbb-acf3-538c9cc99ef2",
+        "signal_id": "17aeb1d9-4796-4797-bfe6-f503b83e1308",
+        "created_at": "2026-12-24T13:39:03.826304Z",
         "contextual_ids": [],
         "alternatives": [],
         "sources": [
@@ -121,41 +157,133 @@
       }
     ],
     "confidence": {
-      "level": "low",
-      "rationale": "1 supporting observations across 1 source types, 0 counterobservations, 1 supported candidates and 1 gaps. Only a proximate condition was verified.",
+      "level": "medium",
+      "rationale": "3 supporting observations across 2 source types, 0 counterobservations, 1 supported candidates and 1 gaps. An originating mechanism was verified.",
       "uncertainty": "Ordinal assessment only; no calibrated probability is claimed."
     },
     "missing_evidence": [
-      "Underlying initiating cause for the observed failure remains unknown."
+      "Observation gap between 2026-04-01T12:52:00+00:00 and 2026-04-01T12:58:00+00:00."
     ],
-    "verification_status": "inconclusive",
+    "verification_status": "verified",
     "prerequisite_event": null,
     "blocked_event": null,
-    "diagnosis_id": "d7a67b06-0914-58b3-be1f-8e6b8a28a785",
-    "investigation_id": "c6309e9d-00a0-47ab-a953-1179ff93ef70",
-    "signal_id": "bd65a3d6-5b8a-4bc1-bcbc-68753c0c4811",
-    "created": "2026-12-24T07:25:49.819325Z",
+    "diagnosis_id": "3ceb09b3-489a-5024-a7c3-2cf9e5c8a377",
+    "investigation_id": "fd64d48e-9761-4dbb-acf3-538c9cc99ef2",
+    "signal_id": "17aeb1d9-4796-4797-bfe6-f503b83e1308",
+    "created": "2026-12-24T13:39:03.856178Z",
     "domain": "authorization",
-    "resolution": "inconclusive",
+    "resolution": "supported",
     "contradictory": [],
-    "context": [],
+    "context": [
+      {
+        "evidence_id": "72eb3bf5-023e-4644-a0d0-05d005b58643",
+        "relevance_note": null
+      },
+      {
+        "evidence_id": "afa56440-0d2f-4499-8944-06048307ff3a",
+        "relevance_note": null
+      },
+      {
+        "evidence_id": "d81e58e0-7729-4f61-8647-0be4545941e0",
+        "relevance_note": null
+      }
+    ],
     "assumptions": [
       "Distinct sources may share an underlying event.",
       "The observed condition affected the alerted operation."
     ],
-    "unknown_stages": [
-      "initiating defect"
-    ],
+    "unknown_stages": [],
     "decision_summaries": [
       "Direct operational evidence supports an incident even if recovery followed.",
-      "Controller stopped with no_eligible_actions. Diagnosis is inconclusive."
+      "audit_dependencies on service-identity returned 1 records.",
+      "Controller stopped with low_value. Diagnosis is supported."
     ]
   },
   "timeline": [
     {
-      "event_id": "bd65a3d6-5b8a-4bc1-bcbc-68753c0c4811",
-      "timestamp": "2026-04-01T11:00:00Z",
-      "resource_id": "coldchain",
+      "event_id": "d81e58e0-7729-4f61-8647-0be4545941e0",
+      "timestamp": "2026-04-01T12:50:00Z",
+      "resource_id": "service-identity",
+      "description": "Context only. No operational effect established.",
+      "evidence_references": [
+        {
+          "evidence_id": "d81e58e0-7729-4f61-8647-0be4545941e0",
+          "relevance_note": null
+        },
+        {
+          "evidence_id": "f31b0d15-fd9b-4ddf-b745-27c71376e7c9",
+          "relevance_note": null
+        }
+      ],
+      "timestamp_precision": "unknown",
+      "timestamp_uncertainty_note": null,
+      "source": "audit_dependencies",
+      "kind": "dependencies",
+      "status": "observed",
+      "clock": "event",
+      "collected": "2026-12-24T13:39:03.737870Z"
+    },
+    {
+      "event_id": "72eb3bf5-023e-4644-a0d0-05d005b58643",
+      "timestamp": "2026-04-01T12:52:00Z",
+      "resource_id": "billing-etl",
+      "description": "Context only. No operational effect established.",
+      "evidence_references": [
+        {
+          "evidence_id": "72eb3bf5-023e-4644-a0d0-05d005b58643",
+          "relevance_note": null
+        }
+      ],
+      "timestamp_precision": "unknown",
+      "timestamp_uncertainty_note": null,
+      "source": "audit_configuration",
+      "kind": "configuration",
+      "status": "observed",
+      "clock": "event",
+      "collected": "2026-12-24T13:39:03.755948Z"
+    },
+    {
+      "event_id": "afa56440-0d2f-4499-8944-06048307ff3a",
+      "timestamp": "2026-04-01T12:58:00Z",
+      "resource_id": "billing-etl",
+      "description": "Context only. No operational effect established.",
+      "evidence_references": [
+        {
+          "evidence_id": "afa56440-0d2f-4499-8944-06048307ff3a",
+          "relevance_note": null
+        }
+      ],
+      "timestamp_precision": "unknown",
+      "timestamp_uncertainty_note": null,
+      "source": "audit_configuration",
+      "kind": "configuration",
+      "status": "observed",
+      "clock": "event",
+      "collected": "2026-12-24T13:39:03.755948Z"
+    },
+    {
+      "event_id": "aee3e5ae-d24c-4095-acb8-01ad2c78bf3b",
+      "timestamp": "2026-04-01T12:59:00Z",
+      "resource_id": "billing-etl",
+      "description": "Explicit authorization failure / Recorded error",
+      "evidence_references": [
+        {
+          "evidence_id": "aee3e5ae-d24c-4095-acb8-01ad2c78bf3b",
+          "relevance_note": null
+        }
+      ],
+      "timestamp_precision": "unknown",
+      "timestamp_uncertainty_note": null,
+      "source": "audit_logs",
+      "kind": "logs",
+      "status": "observed",
+      "clock": "event",
+      "collected": "2026-12-24T13:39:03.730836Z"
+    },
+    {
+      "event_id": "17aeb1d9-4796-4797-bfe6-f503b83e1308",
+      "timestamp": "2026-04-01T13:00:00Z",
+      "resource_id": "billing-etl",
       "description": "Reported anomaly",
       "evidence_references": [],
       "timestamp_precision": "unknown",
@@ -167,32 +295,13 @@
       "collected": null
     },
     {
-      "event_id": "f27486ed-34c6-4a21-bc44-d5ed21fc7ecc",
-      "timestamp": "2026-04-01T11:01:00Z",
-      "resource_id": "coldchain",
-      "description": "Explicit authorization failure / Recorded error",
-      "evidence_references": [
-        {
-          "evidence_id": "f27486ed-34c6-4a21-bc44-d5ed21fc7ecc",
-          "relevance_note": null
-        }
-      ],
-      "timestamp_precision": "unknown",
-      "timestamp_uncertainty_note": null,
-      "source": "audit_logs",
-      "kind": "logs",
-      "status": "observed",
-      "clock": "event",
-      "collected": "2026-12-24T07:25:49.739169Z"
-    },
-    {
-      "event_id": "61faea0c-b473-4508-b56b-360fba4a324e",
-      "timestamp": "2026-12-24T07:25:49.735109Z",
-      "resource_id": "coldchain",
+      "event_id": "61de427d-a977-4812-a6ea-594090a1c836",
+      "timestamp": "2026-12-24T13:39:03.723883Z",
+      "resource_id": "billing-etl",
       "description": "logs succeeded",
       "evidence_references": [
         {
-          "evidence_id": "f27486ed-34c6-4a21-bc44-d5ed21fc7ecc",
+          "evidence_id": "aee3e5ae-d24c-4095-acb8-01ad2c78bf3b",
           "relevance_note": null
         }
       ],
@@ -202,13 +311,74 @@
       "kind": "read",
       "status": "observed",
       "clock": "action",
-      "collected": "2026-12-24T07:25:49.735109Z"
+      "collected": "2026-12-24T13:39:03.723883Z"
+    },
+    {
+      "event_id": "50e9bd88-c739-4f57-aee5-41e503002e78",
+      "timestamp": "2026-12-24T13:39:03.737870Z",
+      "resource_id": "billing-etl",
+      "description": "dependencies succeeded",
+      "evidence_references": [
+        {
+          "evidence_id": "d81e58e0-7729-4f61-8647-0be4545941e0",
+          "relevance_note": null
+        }
+      ],
+      "timestamp_precision": "unknown",
+      "timestamp_uncertainty_note": null,
+      "source": "audit_dependencies",
+      "kind": "read",
+      "status": "observed",
+      "clock": "action",
+      "collected": "2026-12-24T13:39:03.737870Z"
+    },
+    {
+      "event_id": "f3d9a279-c703-4cb4-9734-3635250ac32a",
+      "timestamp": "2026-12-24T13:39:03.753667Z",
+      "resource_id": "billing-etl",
+      "description": "configuration succeeded",
+      "evidence_references": [
+        {
+          "evidence_id": "72eb3bf5-023e-4644-a0d0-05d005b58643",
+          "relevance_note": null
+        },
+        {
+          "evidence_id": "afa56440-0d2f-4499-8944-06048307ff3a",
+          "relevance_note": null
+        }
+      ],
+      "timestamp_precision": "unknown",
+      "timestamp_uncertainty_note": null,
+      "source": "audit_configuration",
+      "kind": "read",
+      "status": "observed",
+      "clock": "action",
+      "collected": "2026-12-24T13:39:03.753667Z"
+    },
+    {
+      "event_id": "b1babb21-5d5b-4e3d-a087-973594b15f9e",
+      "timestamp": "2026-12-24T13:39:03.810594Z",
+      "resource_id": "service-identity",
+      "description": "dependencies succeeded",
+      "evidence_references": [
+        {
+          "evidence_id": "f31b0d15-fd9b-4ddf-b745-27c71376e7c9",
+          "relevance_note": null
+        }
+      ],
+      "timestamp_precision": "unknown",
+      "timestamp_uncertainty_note": null,
+      "source": "audit_dependencies",
+      "kind": "read",
+      "status": "observed",
+      "clock": "action",
+      "collected": "2026-12-24T13:39:03.810594Z"
     }
   ],
   "dependency_nodes": [
     {
-      "node_id": "fe4fe115-4d26-5578-ae9d-bdead6e65f22",
-      "resource_name": "coldchain",
+      "node_id": "7194a4ea-cf61-51fb-9cf8-c36ae4f9ab16",
+      "resource_name": "billing-etl",
       "resource_type": "resource",
       "metadata": {}
     }
@@ -216,29 +386,45 @@
   "dependency_edges": [],
   "evidence_references": [
     {
-      "evidence_id": "f27486ed-34c6-4a21-bc44-d5ed21fc7ecc",
+      "evidence_id": "72eb3bf5-023e-4644-a0d0-05d005b58643",
+      "relevance_note": null
+    },
+    {
+      "evidence_id": "aee3e5ae-d24c-4095-acb8-01ad2c78bf3b",
+      "relevance_note": null
+    },
+    {
+      "evidence_id": "afa56440-0d2f-4499-8944-06048307ff3a",
+      "relevance_note": null
+    },
+    {
+      "evidence_id": "d81e58e0-7729-4f61-8647-0be4545941e0",
+      "relevance_note": null
+    },
+    {
+      "evidence_id": "f31b0d15-fd9b-4ddf-b745-27c71376e7c9",
       "relevance_note": null
     }
   ],
   "missing_evidence": [
-    "Underlying initiating cause for the observed failure remains unknown."
+    "Observation gap between 2026-04-01T12:52:00+00:00 and 2026-04-01T12:58:00+00:00."
   ],
-  "investigation_summary": "confirmed on coldchain. Direct operational evidence supports an incident even if recovery followed.",
+  "investigation_summary": "confirmed on billing-etl. Direct operational evidence supports an incident even if recovery followed.",
   "usage_summary": {
-    "iterations": 0,
-    "tool_calls": 1,
+    "iterations": 1,
+    "tool_calls": 4,
     "model_calls": 0,
     "token_usage": 0,
     "estimated_token_usage": 0
   },
-  "termination_reason": "insufficient_evidence",
+  "termination_reason": "completed",
   "impacts": [
     {
-      "resource": "coldchain",
+      "resource": "billing-etl",
       "status": "direct",
       "evidence": [
         {
-          "evidence_id": "f27486ed-34c6-4a21-bc44-d5ed21fc7ecc",
+          "evidence_id": "aee3e5ae-d24c-4095-acb8-01ad2c78bf3b",
           "relevance_note": null
         }
       ]
@@ -249,15 +435,15 @@
       {
         "domain": "authorization",
         "support": [
-          "f27486ed-34c6-4a21-bc44-d5ed21fc7ecc"
+          "aee3e5ae-d24c-4095-acb8-01ad2c78bf3b"
         ],
         "against": [],
         "confidence": "medium",
         "rationale": "Explicit authorization failure"
       }
     ],
-    "investigation_id": "c6309e9d-00a0-47ab-a953-1179ff93ef70",
-    "signal_id": "bd65a3d6-5b8a-4bc1-bcbc-68753c0c4811",
+    "investigation_id": "fd64d48e-9761-4dbb-acf3-538c9cc99ef2",
+    "signal_id": "17aeb1d9-4796-4797-bfe6-f503b83e1308",
     "incident_status": "confirmed",
     "severity": "medium",
     "confidence": {
@@ -269,7 +455,31 @@
     "findings": [
       {
         "evidence_ids": [
-          "f27486ed-34c6-4a21-bc44-d5ed21fc7ecc"
+          "d81e58e0-7729-4f61-8647-0be4545941e0"
+        ],
+        "symptom": "Context only. No operational effect established.",
+        "role": "context",
+        "impact": null
+      },
+      {
+        "evidence_ids": [
+          "72eb3bf5-023e-4644-a0d0-05d005b58643"
+        ],
+        "symptom": "Context only. No operational effect established.",
+        "role": "context",
+        "impact": null
+      },
+      {
+        "evidence_ids": [
+          "afa56440-0d2f-4499-8944-06048307ff3a"
+        ],
+        "symptom": "Context only. No operational effect established.",
+        "role": "context",
+        "impact": null
+      },
+      {
+        "evidence_ids": [
+          "aee3e5ae-d24c-4095-acb8-01ad2c78bf3b"
         ],
         "symptom": "Recorded error",
         "role": "support",
@@ -277,7 +487,7 @@
       },
       {
         "evidence_ids": [
-          "f27486ed-34c6-4a21-bc44-d5ed21fc7ecc"
+          "aee3e5ae-d24c-4095-acb8-01ad2c78bf3b"
         ],
         "symptom": "Explicit authorization failure",
         "role": "support",
@@ -295,15 +505,15 @@
     ]
   },
   "execution": {
-    "investigation_id": "c6309e9d-00a0-47ab-a953-1179ff93ef70",
-    "sequence": 1,
-    "plan_id": "da8eed97-0d6b-4778-89f0-2d7adbe2edc5",
-    "plan_digest": "76d7832bb0f89fb95fd27dff5bff863d46f016a388c77d39aee5a39fcb851a19",
-    "signal_digest": "a19941d02f66a0306aa1860d2c1b3c1977f2b3e4966fef77a00c3643215a990e",
-    "scope_digest": "b501cac4dd04b231ade54e9dc058ff83d53cc2e2ca1df281af5efdce9efd469e",
-    "history_digest": "bff49dcc81273b060126a585c961da5232307e44f641095953f7803b964d73a0",
+    "investigation_id": "fd64d48e-9761-4dbb-acf3-538c9cc99ef2",
+    "sequence": 2,
+    "plan_id": "d58e58da-c464-4a17-8520-5087404bd847",
+    "plan_digest": "cbab499eccea53a19f050a0f4f5ea20392ef189e4044d33209d81dd87b5d9d00",
+    "signal_digest": "d28191e7b647eec165cc73360f53068d5091a7894dc6e2c95d38647743d113d1",
+    "scope_digest": "ab50822958f1355d647bb0614081a971b04963f638ebbbcd44dc16c5b5dccf10",
+    "history_digest": "f9ed89af196e0b9977793aeecba6bbfb12dd20853e988e4ab4e697ff4f61139f",
     "incomplete": false,
-    "call_count": 1,
+    "call_count": 4,
     "budget": {
       "max_iterations": 12,
       "max_tool_calls": 40,
@@ -312,8 +522,8 @@
       "max_token_usage": 50000
     },
     "usage": {
-      "iterations": 0,
-      "tool_calls": 1,
+      "iterations": 1,
+      "tool_calls": 4,
       "model_calls": 0,
       "token_usage": 0,
       "estimated_token_usage": 0
@@ -325,15 +535,34 @@
       "seconds": 900,
       "records": 256
     },
-    "deadline": "2026-12-24T07:40:49.722164Z",
-    "steps": [],
+    "deadline": "2026-12-24T13:54:03.731925Z",
+    "steps": [
+      {
+        "sequence": 2,
+        "from_plan": "d4a80b00-d14f-4b44-bbac-964690f86360",
+        "request_id": "d333739f-4786-40a3-8ac4-0466999a6c75",
+        "call_id": "b1babb21-5d5b-4e3d-a087-973594b15f9e",
+        "tool": "audit_dependencies",
+        "resource": "service-identity",
+        "status": "succeeded",
+        "evidence": [
+          "f31b0d15-fd9b-4ddf-b745-27c71376e7c9"
+        ],
+        "changed": false,
+        "to_plan": "d58e58da-c464-4a17-8520-5087404bd847",
+        "selection_method": "deterministic",
+        "action_id": null,
+        "selection_summary": "Deterministic planner order.",
+        "reasoning_evidence_ids": []
+      }
+    ],
     "pending": null,
     "model_pending": false,
     "reasoning_mode": "offline_deterministic",
     "reasoning_events": [],
     "active_hypotheses": [],
     "outcome": "uncertain",
-    "reason": "no_eligible_actions"
+    "reason": "low_value"
   },
   "next_checks": [],
   "human_review": true,
@@ -345,5 +574,5 @@
     "depth": 3,
     "nodes": 24
   },
-  "execution_duration_ms": 116
+  "execution_duration_ms": 146
 }

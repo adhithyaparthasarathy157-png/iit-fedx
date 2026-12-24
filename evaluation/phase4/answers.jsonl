@@ -1,0 +1,17 @@
+{"id":"fresh_schema_type_change","status":"confirmed","domains":["schema_contract"],"severity":"medium","primary":"schema_contract","root":"schema_contract","links":[["originating_root_cause","schema_contract","manifestor","manifestor",["log_a","schema_a","schema_b"]]]}
+{"id":"fresh_task_cascade","status":"confirmed","domains":["data_pipeline"],"severity":"medium","primary":"data_pipeline","root":null,"links":[["proximate_failure","data_pipeline","routeflow","routeflow",["pipe_a","pipe_b"]]]}
+{"id":"fresh_identity_denial","status":"confirmed","domains":["authorization"],"severity":"medium","primary":"authorization","root":null,"links":[["proximate_failure","authorization","access-gateway","access-gateway",["log_a"]]]}
+{"id":"fresh_quota_limit","status":"confirmed","domains":["rate_limit"],"severity":"medium","primary":"rate_limit","root":null,"links":[["proximate_failure","rate_limit","webhook-relay","webhook-relay",["log_a"]]]}
+{"id":"fresh_upstream_health","status":"confirmed","domains":["cloud_service"],"severity":"medium","primary":"cloud_service","root":"cloud_service","links":[["originating_root_cause","cloud_service","warehouse-east","parcel-reader",["cloud_a","edge_a","log_a"]]]}
+{"id":"fresh_null_increase","status":"confirmed","domains":["data_quality"],"severity":"low","primary":"data_quality","root":null,"links":[["proximate_failure","data_quality","quality-runner","quality-runner",["quality_a"]]]}
+{"id":"fresh_release_without_causal_diff","status":"confirmed","domains":["connectivity"],"severity":"medium","primary":"connectivity","root":null,"links":[["proximate_failure","connectivity","dispatch-api","dispatch-api",["log_a"]]]}
+{"id":"fresh_healthy_counterevidence","status":"false_alarm","domains":[],"severity":"low","primary":null,"root":null,"links":[]}
+{"id":"fresh_missing_records","status":"inconclusive","domains":[],"severity":"unknown","primary":null,"root":null,"links":[]}
+{"id":"fresh_schema_and_sql","status":"confirmed","domains":["sql_transformation"],"severity":"medium","primary":"sql_transformation","root":null,"links":[["proximate_failure","sql_transformation","transform-v2","transform-v2",["log_a"]]]}
+{"id":"fresh_pipeline_recovered","status":"false_alarm","domains":[],"severity":"low","primary":null,"root":null,"links":[]}
+{"id":"fresh_possible_service_outage","status":"confirmed","domains":["cloud_service"],"severity":"medium","primary":"cloud_service","root":null,"links":[["proximate_failure","cloud_service","billing-reader","billing-reader",["health_a","log_a"]]]}
+{"id":"fresh_access_configuration_change","status":"confirmed","domains":["authorization"],"severity":"medium","primary":"authorization","root":null,"links":[["proximate_failure","authorization","iam-sync","iam-sync",["log_a"]]]}
+{"id":"fresh_unknown_failure","status":"confirmed","domains":[],"severity":"low","primary":null,"root":null,"links":[]}
+{"id":"fresh_expired_authentication","status":"confirmed","domains":["authentication"],"severity":"medium","primary":"authentication","root":null,"links":[["proximate_failure","authentication","token-bridge","token-bridge",["log_a"]]]}
+{"id":"fresh_conflicting_health","status":"inconclusive","domains":["cloud_service"],"severity":"unknown","primary":"cloud_service","root":null,"links":[]}
+{"id":"fresh_deployment_failure","status":"confirmed","domains":["application_code"],"severity":"medium","primary":"application_code","root":null,"links":[["proximate_failure","application_code","label-renderer","label-renderer",["log_a"]]]}

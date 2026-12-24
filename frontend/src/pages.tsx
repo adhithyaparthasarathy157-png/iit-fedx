@@ -1,4 +1,4 @@
-import { useState, useEffect, type FormEvent } from "react";
+import { useState, useEffect, useRef, useCallback, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import {
 	Activity,
@@ -21,7 +21,6 @@ import {
 	Search,
 	ShieldCheck,
 	Siren,
-	Terminal,
 	TriangleAlert,
 } from "lucide-react";
 import {
@@ -38,6 +37,8 @@ import {
 	type Summary,
 	type Runtime,
 	type Signal,
+	type EvidenceUpload,
+	type UploadCategory,
 } from "./api";
 const scenarios = [
 	[
@@ -518,229 +519,307 @@ type Props = {
 	setMode: (m: Mode) => void;
 	refresh: () => void;
 };
+type SelectedEvidence = EvidenceUpload & { localKey: string; fields: string[] };
+const uploadCategories: [UploadCategory, string][] = [
+	["application_logs", "Application logs"],
+	["infrastructure_logs", "Infrastructure logs"],
+	["metrics", "Metrics"],
+	["pipeline_history", "Pipeline execution history"],
+	["schema_snapshots", "Schema snapshots"],
+	["database_errors", "Database errors"],
+	["configuration_history", "Configuration history"],
+	["deployment_history", "Deployment history"],
+	["permission_observations", "Permission observations"],
+	["dependency_relationships", "Dependency relationships"],
+	["api_responses", "API responses"],
+	["data_quality", "Data quality"],
+	["cloud_services", "Cloud service observations"],
+	["historical_incidents", "Historical incidents"],
+];
+const categoryLabel = (value?: UploadCategory | null) =>
+	uploadCategories.find(([category]) => category === value)?.[1] || "Select category";
+
+function fileFields(filename: string, content: string) {
+	try {
+		const suffix = filename.toLowerCase().split(".").pop();
+		if (suffix === "csv") {
+			const header = content.split(/\r?\n/, 1)[0] || "";
+			const fields: string[] = [];
+			let field = "";
+			let quoted = false;
+			for (let index = 0; index < header.length; index++) {
+				const character = header[index];
+				if (character === '"') {
+					if (quoted && header[index + 1] === '"') {
+						field += '"';
+						index++;
+					} else quoted = !quoted;
+				} else if (character === "," && !quoted) {
+					fields.push(field.trim());
+					field = "";
+				} else field += character;
+			}
+			fields.push(field.trim());
+			return fields.filter(Boolean);
+		}
+		const candidate = suffix === "json"
+			? content
+			: content.split(/\r?\n/).find((entry) => entry.trim());
+		if (!candidate) return [];
+		const parsed: unknown = JSON.parse(candidate);
+		const row = Array.isArray(parsed) ? parsed.find((value) => value && typeof value === "object") : parsed;
+		return row && typeof row === "object" && !Array.isArray(row) ? Object.keys(row) : [];
+	} catch {
+		return [];
+	}
+}
+
+function suggestedCategory(
+	filename: string,
+	content: string,
+): UploadCategory | null {
+	const extension = filename.toLowerCase().split(".").pop();
+	if (extension === "log" || extension === "txt") return "application_logs";
+	const keys = new Set(fileFields(filename, content).map((field) => field.toLowerCase()));
+	const signatures: [string[], UploadCategory][] = [
+		[["dataset", "table", "columns"], "schema_snapshots"],
+		[["pipeline", "run", "status"], "pipeline_history"],
+		[["metric", "value"], "metrics"],
+		[["target", "relationship"], "dependency_relationships"],
+		[["environment", "settings"], "configuration_history"],
+		[["commit", "files"], "deployment_history"],
+		[["check", "observed"], "data_quality"],
+		[["incident", "affected"], "historical_incidents"],
+		[["service", "kind", "status"], "cloud_services"],
+		[["message"], "application_logs"],
+	];
+	const matches = signatures.filter(([required]) => required.every((key) => keys.has(key)));
+	return matches.length === 1 ? matches[0][1] : null;
+}
+
+function signalFrom(form: HTMLFormElement): Signal {
+	const fields = new FormData(form);
+	const val = (key: string) => String(fields.get(key) || "").trim();
+	if (!val("message") || !val("source") || !val("timestamp") || !val("resource_id"))
+		throw Error("Enter a source, resource, alert message and UTC time.");
+	if (
+		!/^[\w.-]+$/.test(val("source")) ||
+		/https?:\/\/|[\\/]|[;$|^\x60<>]|\b(select|delete|insert|update|drop|alter|exec|powershell|cmd|bash|curl|sudo|bearer|password|secret|token|api.key|chmod|wget|rm|sh|invoke-expression)\b/i.test(
+			val("message"),
+		)
+	)
+		throw Error("Use plain alert text without commands, paths, URLs or credentials.");
+	const timestamp = new Date(`${val("timestamp")}Z`);
+	if (Number.isNaN(timestamp.valueOf())) throw Error("Enter a valid UTC time.");
+	return {
+		source: val("source"),
+		resource_id: val("resource_id"),
+		timestamp: timestamp.toISOString(),
+		message: val("message"),
+		...(val("severity_hint") ? { severity_hint: val("severity_hint") } : {}),
+		...(val("correlation_id") ? { correlation_id: val("correlation_id") } : {}),
+	};
+}
+
 export function Start({ runtime, mode, setMode, refresh }: Props) {
 	const nav = useNavigate(),
-		[params, change] = useSearchParams();
-	const custom = params.get("signal") === "custom";
-	const [busy, set] = useState(false),
+		[params, change] = useSearchParams(),
+		form = useRef<HTMLFormElement>(null),
+		processed = useRef(new Set<string>());
+	const view = params.get("view") || (params.get("signal") === "custom" ? "custom" : "demo");
+	const [busy, setBusy] = useState(false),
 		[error, fail] = useState(""),
-		[seconds, elapsed] = useState(0);
+		[seconds, elapsed] = useState(0),
+		[evidence, setEvidence] = useState<SelectedEvidence[]>([]),
+		[preview, setPreview] = useState<Awaited<ReturnType<typeof api.previewUpload>>>(),
+		[validating, setValidating] = useState(false),
+		[monitoring, setMonitoring] = useState(false),
+		[liveState, setLiveState] = useState("not_configured"),
+		[liveResource, setLiveResource] = useState<string | null>(null);
 	useEffect(() => {
 		if (!busy) return;
 		const start = Date.now();
-		const interval = setInterval(
-			() => elapsed(Math.floor((Date.now() - start) / 1000)),
-			500,
-		);
+		const interval = setInterval(() => elapsed(Math.floor((Date.now() - start) / 1000)), 500);
 		return () => clearInterval(interval);
 	}, [busy]);
-	async function run(scenario?: string, signal?: Signal) {
+	useEffect(() => {
+		if (view !== "live") return;
+		let active = true;
+		api.liveStatus().then((result) => {
+			if (active) {
+				setLiveState(result.status);
+				setLiveResource(result.resource);
+			}
+		}).catch(() => active && setLiveState("source_unavailable"));
+		return () => { active = false; };
+	}, [view]);
+	async function run(scenario?: string, signal?: Signal, files?: EvidenceUpload[], live = false) {
 		if (busy) return;
-		set(true);
+		setBusy(true);
 		elapsed(0);
 		fail("");
 		try {
-			const r = await api.start(mode, scenario, signal);
+			const result = live && signal
+				? await api.startLive(mode, signal)
+				: files && signal
+					? (await api.startUpload(mode, signal, files)).report
+					: await api.start(mode, scenario, signal);
 			refresh();
-			nav(path(r.investigation_id));
-		} catch (e) {
-			fail((e as Error).message);
-			set(false);
+			nav(path(result.investigation_id));
+		} catch (cause) {
+			fail((cause as Error).message);
+			setBusy(false);
 		}
 	}
-	function submit(e: FormEvent<HTMLFormElement>) {
-		e.preventDefault();
-		const fields = new FormData(e.currentTarget);
-		const val = (k: string) => String(fields.get(k) || "").trim();
-		if (
-			!val("message") ||
-			!val("source") ||
-			!val("timestamp") ||
-			!val("resource_id")
-		)
-			return fail(
-				"Enter a source, authorized resource, alert message and UTC time.",
-			);
-		if (
-			!/^[\w.-]+$/.test(val("source")) ||
-			/https?:\/\/|[\\/]|[;$|^\x60<>]|\b(select|delete|insert|update|drop|alter|exec|powershell|cmd|bash|curl|sudo|bearer|password|secret|token|api.key|chmod|wget|rm|sh|invoke-expression)\b/i.test(
-				val("message"),
-			)
-		)
-			return fail(
-				"Use a short source name and plain alert text without commands, paths, URLs or credentials.",
-			);
-		const date = new Date(`${val("timestamp")}Z`);
-		if (Number.isNaN(date.valueOf())) return fail("Enter a valid UTC time.");
-		run(undefined, {
-			source: val("source"),
-			resource_id: val("resource_id"),
-			message: val("message"),
-			timestamp: date.toISOString(),
-		});
+	async function addFiles(incoming: FileList | File[]) {
+		const next = [...evidence];
+		for (const file of Array.from(incoming)) {
+			if (next.length >= 10) { fail("Choose no more than 10 evidence files."); break; }
+			if (file.size > 512 * 1024) { fail(`${file.name}: file exceeds 512 KiB.`); continue; }
+			if (next.reduce((total, item) => total + new TextEncoder().encode(item.content).length, 0) + file.size > 2 * 1024 * 1024) {
+				fail("Combined evidence files must be 2 MiB or smaller.");
+				break;
+			}
+			if (!/\.(json|jsonl|ndjson|csv|log|txt)$/i.test(file.name)) {
+				fail(`${file.name}: choose JSON, JSONL, CSV or a text log file.`);
+				continue;
+			}
+			const content = await file.text();
+					next.push({
+					localKey: `${file.name}-${file.size}-${file.lastModified}-${next.length}`,
+				filename: file.name,
+				content,
+				category: suggestedCategory(file.name, content),
+				field_mapping: {},
+				fields: fileFields(file.name, content),
+			});
+		}
+		setEvidence(next);
+		setPreview(undefined);
 	}
+	function updateEvidence(index: number, update: Partial<SelectedEvidence>) {
+		setEvidence((current) => current.map((item, itemIndex) => {
+			if (itemIndex !== index) return item;
+			if (update.field_mapping) {
+				const field_mapping = { ...update.field_mapping };
+				for (const [key, value] of Object.entries(field_mapping))
+					if (!value) delete field_mapping[key];
+				return { ...item, ...update, field_mapping };
+			}
+			return { ...item, ...update };
+		}));
+		setPreview(undefined);
+	}
+	async function validateEvidence() {
+		try {
+			if (!form.current) throw Error("Signal form is unavailable.");
+			const signal = signalFrom(form.current);
+			if (!evidence.length) throw Error("Add at least one evidence file.");
+			setValidating(true);
+			const result = await api.previewUpload(
+				signal,
+				evidence.map(({ localKey, fields, ...file }) => file),
+			);
+			setPreview(result);
+		} catch (cause) {
+			fail((cause as Error).message);
+		} finally {
+			setValidating(false);
+		}
+	}
+	function downloadTemplate() {
+		const content = `timestamp,resource,level,message,status,metric,value,unit\\n${new Date().toISOString()},service-a,error,Example failure,failed,request_error_rate,0.12,ratio\\n`;
+		const url = URL.createObjectURL(new Blob([content], { type: "text/csv;charset=utf-8" }));
+		const link = document.createElement("a");
+		link.href = url;
+		link.download = "nexus-evidence-template.csv";
+		link.click();
+		window.setTimeout(() => URL.revokeObjectURL(url), 0);
+	}
+	async function submit(e: FormEvent<HTMLFormElement>) {
+		e.preventDefault();
+		try {
+			const signal = signalFrom(e.currentTarget);
+			if (view === "live") {
+				await run(undefined, signal, undefined, true);
+				return;
+			}
+			if (evidence.length && !preview?.usable)
+				throw Error("Validate the selected evidence files before starting.");
+			const files = evidence.map(({ localKey, fields, ...file }) => file);
+			await run(undefined, signal, files.length ? files : undefined);
+		} catch (cause) {
+			fail((cause as Error).message);
+		}
+	}
+	const pollLive = useCallback(async () => {
+		try {
+			const snapshot = await api.liveObservations();
+			setLiveState(snapshot.status);
+			setLiveResource(snapshot.resource);
+			for (const event of snapshot.observations) {
+				const key = `${event.resource}|${event.timestamp}|${event.message}`;
+				if (processed.current.has(key)) continue;
+				processed.current.add(key);
+				if (processed.current.size > 500) processed.current.delete(processed.current.values().next().value as string);
+				if (!/\b(error|critical|fatal|failed|failure|exception|unavailable)\b/i.test(`${event.severity || ""} ${event.message}`)) continue;
+				setLiveState("investigating");
+				const result = await api.startLive(mode, {
+					source: event.source,
+					resource_id: event.resource,
+					timestamp: event.timestamp,
+					message: event.message,
+					severity_hint: /critical|fatal/i.test(event.severity || "") ? "critical" : "high",
+					...(event.correlation_id ? { correlation_id: event.correlation_id } : {}),
+				});
+				setLiveState("investigation_completed");
+				refresh();
+				nav(path(result.investigation_id));
+				return;
+			}
+		} catch {
+			setLiveState("source_unavailable");
+		}
+	}, [mode, nav, refresh]);
+	useEffect(() => {
+		if (view !== "live" || !monitoring) return;
+		void pollLive();
+		const timer = window.setInterval(() => void pollLive(), 5_000);
+		return () => window.clearInterval(timer);
+	}, [view, monitoring, pollLive]);
+	const visibleState = liveState === "not_configured" ? "Not configured"
+		: liveState === "source_unavailable" ? "Source unavailable"
+		: liveState === "paused" ? "Paused"
+		: liveState === "investigating" ? "Investigating"
+		: liveState === "investigation_completed" ? "Investigation completed"
+		: liveState === "no_recent_observations" ? "No recent observations"
+		: monitoring ? "Monitoring" : "Connected";
 	return (
 		<>
-			<div className="heading">
-				<div>
-					<h1>New investigation</h1>
-					<p>Choose a synthetic environment or submit one abnormal signal.</p>
-				</div>
-			</div>
-			{busy ? (
-				<section className="panel running" role="status">
-					<LoaderCircle className="spin" />
-					<h2>Investigation running · {seconds}s</h2>
-					<p>
-						Waiting for the backend to return the completed report. Leaving this
-						page won’t cancel the request.
-					</p>
-				</section>
-			) : (
-				<>
-					<div className="between actions">
-						<div className="segments">
-							<button
-								type="button"
-								aria-pressed={!custom}
-								onClick={() => change({})}
-							>
-								<Boxes />
-								Demo scenarios
-							</button>
-							<button
-								type="button"
-								aria-pressed={custom}
-								onClick={() => change({ signal: "custom" })}
-							>
-								<Terminal />
-								Custom signal
-							</button>
-						</div>
-						<label className="row">
-							Execution mode
-							<select
-								value={mode}
-								onChange={(e) => setMode(e.target.value as Mode)}
-							>
-								{(Object.keys(modes) as Mode[]).map((k) => (
-									<option
-										key={k}
-										value={k}
-										disabled={k === "ai_assisted" && !runtime.ai_configured}
-									>
-										{modes[k]}
-										{k === "ai_assisted" && !runtime.ai_configured
-											? " · configuration required"
-											: ""}
-									</option>
-								))}
-							</select>
-						</label>
-					</div>
-					<p className="hint">
-						<ShieldCheck />
-						{mode === "ai_assisted"
-							? "Configured provider may receive masked context and incur charges."
-							: mode === "simulated_ai"
-								? "Local policy simulation. No external model calls."
-								: "Local rules only. No model calls or external credentials."}
-					</p>
-					{error && (
-						<div className="warning" role="alert">
-							<TriangleAlert />
-							{error}
-						</div>
-					)}
-					{custom ? (
-						<form noValidate className="panel stack" onSubmit={submit}>
-							<h2>Abnormal signal</h2>
-							<p>
-								Only authorized catalog resources are available. Text cannot
-								grant access to external systems. Use the sample timestamp for
-								local exports.
-							</p>
-							<div className="split">
-								<label>
-									Source
-									<input
-										name="source"
-										defaultValue="local-monitor"
-										maxLength={128}
-										required
-									/>
-								</label>
-								<label>
-									Resource
-									<select name="resource_id" defaultValue="transform" required>
-										{runtime.resources.map((r) => (
-											<option key={r} value={r}>
-												{resourceName(r)}
-											</option>
-										))}
-									</select>
-								</label>
-							</div>
-							<label>
-								Alert message
-								<textarea
-									required
-									name="message"
-									maxLength={1000}
-									placeholder="Describe the unexpected behavior you observed."
-								/>
-							</label>
-							<label>
-								Signal time · UTC
-								<input
-									name="timestamp"
-									type="datetime-local"
-									defaultValue="2026-05-04T08:03"
-									required
-								/>
-							</label>
-							<button
-								className="primary"
-								disabled={!runtime.catalog_available}
-								type="submit"
-							>
-								{runtime.catalog_available
-									? "Start investigation"
-									: "Source catalog unavailable"}
-								<ArrowRight />
-							</button>
-						</form>
-					) : (
-						<div className="cards">
-							{scenarios
-								.filter(([id]) => runtime.demos.includes(id))
-								.map(([id, title, desc, type, Icon, color]) => (
-									<section
-										className={
-											"panel scenario " +
-											(params.get("case") === id ? "chosen" : "")
-										}
-										key={id}
-									>
-										<div className="between">
-											<span className={`tile ${color}`}>
-												<Icon />
-											</span>
-											<code>{type}</code>
-										</div>
-										<h2>{title}</h2>
-										<p>{desc}</p>
-										<small>Synthetic · coldchain</small>
-										<button type="button" onClick={() => run(id)}>
-											Start investigation
-											<ArrowRight />
-										</button>
-									</section>
-								))}
-						</div>
-					)}
-				</>
-			)}
+			<div className="heading"><div><h1>New investigation</h1><p>Choose a predefined case, upload evidence or connect to the configured live log.</p></div></div>
+			{busy ? <section className="panel running" role="status"><LoaderCircle className="spin" /><h2>Investigation running · {seconds}s</h2><p>Waiting for the backend to return the completed report. Leaving this page won’t cancel the request.</p></section> : <>
+				<div className="between actions"><div className="segments" role="tablist" aria-label="Investigation source">
+					<button type="button" role="tab" aria-selected={view === "demo"} onClick={() => change({ view: "demo" })}><Boxes />Demo scenarios</button>
+					<button type="button" role="tab" aria-selected={view === "custom"} onClick={() => change({ view: "custom" })}><FileSearch />Custom investigation</button>
+					<button type="button" role="tab" aria-selected={view === "live"} onClick={() => change({ view: "live" })}><Activity />Live investigation</button>
+				</div><label className="row">Execution mode <select value={mode} onChange={(event) => setMode(event.target.value as Mode)}>{(Object.keys(modes) as Mode[]).map((key) => <option key={key} value={key} disabled={key === "ai_assisted" && !runtime.ai_configured}>{modes[key]}{key === "ai_assisted" && !runtime.ai_configured ? " · configuration required" : ""}</option>)}</select></label></div>
+				<p className="hint"><ShieldCheck />{mode === "ai_assisted" ? "Configured provider may receive masked context and incur charges." : mode === "simulated_ai" ? "Local policy simulation. No external model calls." : "Local rules only. No model calls or external credentials."}</p>
+				{error && <div className="warning" role="alert"><TriangleAlert />{error}</div>}
+				{view === "demo" ? <div className="cards">{scenarios.filter(([id]) => runtime.demos.includes(id)).map(([id, title, desc, type, Icon, color]) => <section className={`panel scenario ${params.get("case") === id ? "chosen" : ""}`} key={id}><div className="between"><span className={`tile ${color}`}><Icon /></span><code>{type}</code></div><h2>{title}</h2><p>{desc}</p><small>Synthetic · coldchain</small><button type="button" onClick={() => void run(id)}>Start investigation<ArrowRight /></button></section>)}</div> : <form ref={form} noValidate className="panel stack" onSubmit={submit}>
+					<h2>{view === "live" ? "Live signal" : "Incident signal"}</h2>
+					<p>{view === "live" ? "Reads only the administrator-configured local log file. The file is never changed." : "Submit a signal and optional evidence files. Uploaded evidence is isolated from demo and live sources."}</p>
+					{view === "live" && <section className="live-status panel"><div className="between"><b>Source status</b><span className={`badge ${liveState === "connected" ? "blue" : ""}`}>{visibleState}</span></div><p>{liveState === "not_configured" ? "Set INCIDENT_INTELLIGENCE_LIVE_LOG_PATH and INCIDENT_INTELLIGENCE_LIVE_LOG_RESOURCE, then restart NEXUS." : liveState === "source_unavailable" ? "The configured log source cannot be read. Check its local file and permission." : `Configured resource: ${liveResource ? resourceName(liveResource) : "Unavailable"}`}{liveState === "connected" ? " · Recent observations are available." : liveState === "no_recent_observations" ? " · No recent timestamped observations were found." : ""}</p><button type="button" disabled={liveState === "not_configured" || liveState === "source_unavailable"} onClick={() => { if (monitoring) { setMonitoring(false); setLiveState("paused"); } else { processed.current.clear(); setMonitoring(true); } }}>{monitoring ? "Pause monitoring" : "Start monitoring"}</button><small>Monitoring is opt-in. Repeated matching alerts are deduplicated for five minutes within this process.</small></section>}
+					<div className="split"><label>Source<input name="source" defaultValue={view === "live" ? "configured-live-log" : "operator"} maxLength={128} required /></label><label>Resource<input name="resource_id" list="known-resources" value={view === "live" ? liveResource || "" : undefined} defaultValue={view === "live" ? undefined : runtime.resources[0] || ""} maxLength={64} required readOnly={view === "live"} /><datalist id="known-resources">{runtime.resources.map((resource) => <option key={resource} value={resource} />)}</datalist></label></div>
+					<label>Alert message<textarea name="message" required maxLength={1000} placeholder="Describe the unexpected behavior you observed." /></label>
+					<div className="split"><label>Signal time · UTC<input name="timestamp" type="datetime-local" defaultValue={new Date().toISOString().slice(0, 16)} required /></label><label>Severity hint (optional)<select name="severity_hint" defaultValue=""><option value="">No hint</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="critical">Critical</option></select></label></div>
+					<label>Correlation ID (optional)<input name="correlation_id" maxLength={256} /></label>
+					{view === "custom" && <section className="upload-area stack"><div className="between"><div><h3>Supporting evidence files</h3><p>JSON, JSONL, CSV and plain-text logs · 10 files maximum · 512 KiB each · 2 MiB total.</p></div><button type="button" onClick={downloadTemplate}>Download CSV template</button></div><label className="dropzone" onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); void addFiles(event.dataTransfer.files); }}>Drop files here or select files<input aria-label="Select evidence files" type="file" multiple accept=".json,.jsonl,.ndjson,.csv,.log,.txt" onChange={(event) => { if (event.target.files) void addFiles(event.target.files); event.target.value = ""; }} /></label>
+						{evidence.map((item, index) => <article className="panel upload-file" key={item.localKey}><div className="between"><div><b>{item.filename}</b><small>{item.fields.length ? `${item.fields.length} fields detected` : "Plain-text records"}</small></div><button type="button" aria-label={`Remove ${item.filename}`} onClick={() => { setEvidence((current) => current.filter((_, i) => i !== index)); setPreview(undefined); }}>Remove</button></div><label>Detected evidence category<select value={item.category || ""} onChange={(event) => updateEvidence(index, { category: event.target.value as UploadCategory || null })}><option value="">Choose a category</option>{uploadCategories.map(([category, title]) => <option value={category} key={category}>{title}</option>)}</select></label><div className="split">{(["resource", "timestamp", "message", "status"] as const).map((key) => <label key={key}>{key === "resource" ? "Resource field" : key === "timestamp" ? "Timestamp field" : key === "message" ? "Message field" : "Status field"}<select value={item.field_mapping[key] || ""} onChange={(event) => updateEvidence(index, { field_mapping: { ...item.field_mapping, [key]: event.target.value } })}><option value="">Automatic / not mapped</option>{key === "resource" && <option value="__signal_resource__">Use the signal resource</option>}{item.fields.map((field) => <option key={field} value={field}>{field}</option>)}</select></label>)}</div></article>)}
+						{evidence.length > 0 && <div className="row"><button type="button" disabled={validating} onClick={() => void validateEvidence()}>{validating ? "Validating files…" : "Validate evidence"}</button>{preview && <span>{preview.accepted_records} accepted · {preview.rejected_records} rejected</span>}</div>}
+						{preview?.files.map((item) => <div className="upload-validation" key={item.filename}><b>{item.filename} · {categoryLabel(item.category)}</b><small>{item.accepted_records} accepted · {item.rejected_records} rejected</small>{item.messages.map((message) => <small key={message}>{message}</small>)}</div>)}</section>}
+					<button className="primary" type="submit" disabled={view === "live" && (liveState === "not_configured" || liveState === "source_unavailable")}>{view === "live" ? "Investigate current live evidence" : evidence.length ? "Start uploaded investigation" : "Start investigation"}<ArrowRight /></button>
+				</form>}
+			</>}
 		</>
 	);
 }

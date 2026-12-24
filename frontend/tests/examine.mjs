@@ -241,9 +241,11 @@ try {
 			await shot("trace");
 			await tab("dependencies");
 			await p.waitForFunction(
-				() =>
-					!!document.querySelector(".react-flow") ||
-					document.body.innerText.includes("No dependency edges recorded"),
+				(expected) =>
+					(document.querySelectorAll(".react-flow__edge").length === expected &&
+						(expected > 0 ||
+							document.body.innerText.includes("No dependency edges recorded"))),
+				report.dependency_edges.length,
 			);
 			assert.equal(
 				await el(".react-flow__edge").count(),
@@ -298,7 +300,7 @@ try {
 	await el(".finding").waitFor();
 	assert.equal(id(), ids.at(-1));
 	await clickNew();
-	await button("Custom signal").click();
+	await p.getByRole("tab", { name: "Custom investigation" }).click();
 	await el("form textarea").waitFor();
 	await button("Start investigation").click();
 	await el("[role=alert]").waitFor();
@@ -308,6 +310,23 @@ try {
 		(await api(`/investigations/${id()}`)).original_signal.message,
 		"Transformation stopped updating",
 	);
+	await clickNew();
+	await p.getByRole("tab", { name: "Custom investigation" }).click();
+	await el("form textarea").fill("Uploaded log indicates a failed request");
+	await el('input[name="resource_id"]').fill("hub");
+	await el('input[name="timestamp"]').fill("2026-04-01T11:00");
+	await p.getByLabel("Select evidence files").setInputFiles({
+		name: "application-errors.csv",
+		mimeType: "text/csv",
+		buffer: Buffer.from(
+			"timestamp,resource,level,message\n2026-04-01T11:01:00Z,hub,ERROR,request failed\n",
+		),
+	});
+	await button("Validate evidence").click();
+	await el(".upload-validation").getByText("1 accepted · 0 rejected", { exact: true }).waitFor();
+	await start(button("Start uploaded investigation"));
+	const uploadedEvidence = await api(`/investigations/${id()}/evidence`);
+	assert(uploadedEvidence.some((item) => item.ingestion === "uploaded"));
 	await clickNew();
 	await el(".actions select").selectOption("simulated_ai");
 	await start(el(".scenario button").first());

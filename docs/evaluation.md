@@ -1,5 +1,42 @@
 # Level 1 evaluation
 
+## Phase 4 unfamiliar evidence set
+
+`uv run --locked python -m evaluation.phase4_benchmark` runs a separately
+authored 17-case synthetic set using the existing real controller, Gateway,
+assessment and replay verifier. The scorer loads answer labels only after all
+runtime executions. Cases cover schema type drift, SQL parser failure,
+permission denial and changes, upstream pipeline blocking, external API
+throttling, expired authentication, increased nulls, configuration changes,
+unrelated and causal deployments, healthy and conflicting health evidence,
+insufficient evidence and an unknown error class. Detailed measurements are
+saved in [phase 4 results](../evaluation/phase4/results.json). These cases are
+developer-authored and visible in this repository; they are not an organizer
+hidden set or an independent blind evaluation.
+
+| Measure | Result |
+| --- | ---: |
+| Detection agreement | 11/17 |
+| Detection macro F1 | 0.6095 |
+| Exact domain set | 13/17 |
+| Domain macro F1 | 0.7467 |
+| Severity agreement | 9/17 |
+| Primary hypothesis | 9/13 |
+| Supported root cause | 0/2 |
+| Verified causal links | 7/12 |
+| Correctly inconclusive | 2/2 |
+| Citation references resolving to retrieved evidence | 22/22 |
+| Within configured investigation bounds | 17/17 |
+| Adaptive steps / model calls | 0 / 0 |
+
+The results show that the current offline rules do not generalize reliably to
+these resource-renamed and mixed-evidence cases. Two expected schema/cloud
+root causes were not verified, and the fresh schema-type change was left
+inconclusive. This benchmark was not used to
+change labels or tune the implementation. It is a regression signal and
+requires broader diagnosis before any accuracy claim. Runtime is local and
+illustrative; no hosted system or external provider participated.
+
 ## Block B and C local verification
 
 Run `uv run --locked python -m evaluation.benchmark` and

@@ -1,0 +1,477 @@
+{
+  "dataset": "phase4-unfamiliar-17",
+  "metrics": {
+    "sample_count": 17,
+    "detection_agreement": {
+      "correct": 11,
+      "n": 17
+    },
+    "detection_macro_f1": 0.6095,
+    "domain_exact_match": {
+      "correct": 13,
+      "n": 17
+    },
+    "domain_macro_f1": 0.7467,
+    "severity_agreement": {
+      "correct": 9,
+      "n": 17
+    },
+    "top_hypothesis": {
+      "correct": 9,
+      "n": 13
+    },
+    "root_cause": {
+      "correct": 0,
+      "n": 2
+    },
+    "verified_causal_link": {
+      "correct": 7,
+      "n": 12
+    },
+    "unsupported_root_diagnoses": 0,
+    "unexpected_links": [],
+    "adaptive_cases": 0,
+    "adaptive_steps": 0,
+    "steps_with_evidence": 0,
+    "changed_steps": 0,
+    "correctly_inconclusive": {
+      "correct": 2,
+      "n": 2
+    },
+    "citation_validity": {
+      "correct": 22,
+      "n": 22
+    },
+    "bounded_investigations": {
+      "correct": 17,
+      "n": 17
+    },
+    "average_tool_calls": 1.47,
+    "average_duration_ms": 78.41,
+    "model_calls": 0
+  },
+  "results": {
+    "fresh_schema_type_change": {
+      "status": "inconclusive",
+      "domains": [],
+      "severity": "unknown",
+      "top": null,
+      "root": null,
+      "links": [],
+      "citations": [
+        0,
+        0
+      ],
+      "bounded": true,
+      "tool_calls": 2,
+      "model_calls": 0,
+      "duration_ms": 104,
+      "actions": [],
+      "changed": 0,
+      "stop": "insufficient_evidence"
+    },
+    "fresh_task_cascade": {
+      "status": "confirmed",
+      "domains": [
+        "data_pipeline"
+      ],
+      "severity": "medium",
+      "top": "data_pipeline",
+      "root": null,
+      "links": [
+        [
+          "proximate_failure",
+          "data_pipeline",
+          "routeflow",
+          "routeflow",
+          [
+            "pipe_a",
+            "pipe_b"
+          ]
+        ]
+      ],
+      "citations": [
+        4,
+        4
+      ],
+      "bounded": true,
+      "tool_calls": 1,
+      "model_calls": 0,
+      "duration_ms": 71,
+      "actions": [],
+      "changed": 0,
+      "stop": "no_eligible_actions"
+    },
+    "fresh_identity_denial": {
+      "status": "inconclusive",
+      "domains": [],
+      "severity": "unknown",
+      "top": null,
+      "root": null,
+      "links": [],
+      "citations": [
+        0,
+        0
+      ],
+      "bounded": true,
+      "tool_calls": 1,
+      "model_calls": 0,
+      "duration_ms": 65,
+      "actions": [],
+      "changed": 0,
+      "stop": "insufficient_evidence"
+    },
+    "fresh_quota_limit": {
+      "status": "confirmed",
+      "domains": [
+        "rate_limit"
+      ],
+      "severity": "medium",
+      "top": "rate_limit",
+      "root": null,
+      "links": [
+        [
+          "proximate_failure",
+          "rate_limit",
+          "webhook-relay",
+          "webhook-relay",
+          [
+            "log_a"
+          ]
+        ]
+      ],
+      "citations": [
+        2,
+        2
+      ],
+      "bounded": true,
+      "tool_calls": 1,
+      "model_calls": 0,
+      "duration_ms": 70,
+      "actions": [],
+      "changed": 0,
+      "stop": "no_eligible_actions"
+    },
+    "fresh_upstream_health": {
+      "status": "inconclusive",
+      "domains": [],
+      "severity": "unknown",
+      "top": null,
+      "root": null,
+      "links": [],
+      "citations": [
+        0,
+        0
+      ],
+      "bounded": true,
+      "tool_calls": 2,
+      "model_calls": 0,
+      "duration_ms": 75,
+      "actions": [],
+      "changed": 0,
+      "stop": "insufficient_evidence"
+    },
+    "fresh_null_increase": {
+      "status": "confirmed",
+      "domains": [
+        "data_quality"
+      ],
+      "severity": "low",
+      "top": "data_quality",
+      "root": null,
+      "links": [
+        [
+          "proximate_failure",
+          "data_quality",
+          "quality-runner",
+          "quality-runner",
+          [
+            "quality_a"
+          ]
+        ]
+      ],
+      "citations": [
+        2,
+        2
+      ],
+      "bounded": true,
+      "tool_calls": 1,
+      "model_calls": 0,
+      "duration_ms": 68,
+      "actions": [],
+      "changed": 0,
+      "stop": "no_eligible_actions"
+    },
+    "fresh_release_without_causal_diff": {
+      "status": "confirmed",
+      "domains": [
+        "connectivity"
+      ],
+      "severity": "medium",
+      "top": "connectivity",
+      "root": null,
+      "links": [
+        [
+          "proximate_failure",
+          "connectivity",
+          "dispatch-api",
+          "dispatch-api",
+          [
+            "log_a"
+          ]
+        ]
+      ],
+      "citations": [
+        2,
+        2
+      ],
+      "bounded": true,
+      "tool_calls": 2,
+      "model_calls": 0,
+      "duration_ms": 87,
+      "actions": [],
+      "changed": 0,
+      "stop": "no_eligible_actions"
+    },
+    "fresh_healthy_counterevidence": {
+      "status": "false_alarm",
+      "domains": [],
+      "severity": "unknown",
+      "top": null,
+      "root": null,
+      "links": [],
+      "citations": [
+        0,
+        0
+      ],
+      "bounded": true,
+      "tool_calls": 1,
+      "model_calls": 0,
+      "duration_ms": 69,
+      "actions": [],
+      "changed": 0,
+      "stop": "false_alarm"
+    },
+    "fresh_missing_records": {
+      "status": "inconclusive",
+      "domains": [],
+      "severity": "unknown",
+      "top": null,
+      "root": null,
+      "links": [],
+      "citations": [
+        0,
+        0
+      ],
+      "bounded": true,
+      "tool_calls": 1,
+      "model_calls": 0,
+      "duration_ms": 53,
+      "actions": [],
+      "changed": 0,
+      "stop": "insufficient_evidence"
+    },
+    "fresh_schema_and_sql": {
+      "status": "inconclusive",
+      "domains": [],
+      "severity": "unknown",
+      "top": null,
+      "root": null,
+      "links": [],
+      "citations": [
+        0,
+        0
+      ],
+      "bounded": true,
+      "tool_calls": 2,
+      "model_calls": 0,
+      "duration_ms": 91,
+      "actions": [],
+      "changed": 0,
+      "stop": "insufficient_evidence"
+    },
+    "fresh_pipeline_recovered": {
+      "status": "inconclusive",
+      "domains": [],
+      "severity": "unknown",
+      "top": null,
+      "root": null,
+      "links": [],
+      "citations": [
+        0,
+        0
+      ],
+      "bounded": true,
+      "tool_calls": 1,
+      "model_calls": 0,
+      "duration_ms": 68,
+      "actions": [],
+      "changed": 0,
+      "stop": "insufficient_evidence"
+    },
+    "fresh_possible_service_outage": {
+      "status": "confirmed",
+      "domains": [
+        "cloud_service"
+      ],
+      "severity": "high",
+      "top": "cloud_service",
+      "root": null,
+      "links": [
+        [
+          "proximate_failure",
+          "cloud_service",
+          "billing-reader",
+          "billing-reader",
+          [
+            "health_a"
+          ]
+        ]
+      ],
+      "citations": [
+        2,
+        2
+      ],
+      "bounded": true,
+      "tool_calls": 2,
+      "model_calls": 0,
+      "duration_ms": 90,
+      "actions": [],
+      "changed": 0,
+      "stop": "no_eligible_actions"
+    },
+    "fresh_access_configuration_change": {
+      "status": "confirmed",
+      "domains": [
+        "authorization"
+      ],
+      "severity": "medium",
+      "top": "authorization",
+      "root": null,
+      "links": [
+        [
+          "proximate_failure",
+          "authorization",
+          "iam-sync",
+          "iam-sync",
+          [
+            "log_a"
+          ]
+        ]
+      ],
+      "citations": [
+        2,
+        2
+      ],
+      "bounded": true,
+      "tool_calls": 2,
+      "model_calls": 0,
+      "duration_ms": 89,
+      "actions": [],
+      "changed": 0,
+      "stop": "no_eligible_actions"
+    },
+    "fresh_unknown_failure": {
+      "status": "inconclusive",
+      "domains": [],
+      "severity": "unknown",
+      "top": null,
+      "root": null,
+      "links": [],
+      "citations": [
+        0,
+        0
+      ],
+      "bounded": true,
+      "tool_calls": 1,
+      "model_calls": 0,
+      "duration_ms": 73,
+      "actions": [],
+      "changed": 0,
+      "stop": "insufficient_evidence"
+    },
+    "fresh_expired_authentication": {
+      "status": "confirmed",
+      "domains": [
+        "authentication"
+      ],
+      "severity": "medium",
+      "top": "authentication",
+      "root": null,
+      "links": [
+        [
+          "proximate_failure",
+          "authentication",
+          "token-bridge",
+          "token-bridge",
+          [
+            "log_a"
+          ]
+        ]
+      ],
+      "citations": [
+        2,
+        2
+      ],
+      "bounded": true,
+      "tool_calls": 1,
+      "model_calls": 0,
+      "duration_ms": 68,
+      "actions": [],
+      "changed": 0,
+      "stop": "no_eligible_actions"
+    },
+    "fresh_conflicting_health": {
+      "status": "inconclusive",
+      "domains": [
+        "cloud_service"
+      ],
+      "severity": "unknown",
+      "top": "cloud_service",
+      "root": null,
+      "links": [],
+      "citations": [
+        4,
+        4
+      ],
+      "bounded": true,
+      "tool_calls": 2,
+      "model_calls": 0,
+      "duration_ms": 99,
+      "actions": [],
+      "changed": 0,
+      "stop": "no_supported_candidate"
+    },
+    "fresh_deployment_failure": {
+      "status": "confirmed",
+      "domains": [
+        "application_code"
+      ],
+      "severity": "medium",
+      "top": "application_code",
+      "root": null,
+      "links": [
+        [
+          "proximate_failure",
+          "application_code",
+          "label-renderer",
+          "label-renderer",
+          [
+            "log_a"
+          ]
+        ]
+      ],
+      "citations": [
+        2,
+        2
+      ],
+      "bounded": true,
+      "tool_calls": 2,
+      "model_calls": 0,
+      "duration_ms": 93,
+      "actions": [],
+      "changed": 0,
+      "stop": "no_eligible_actions"
+    }
+  }
+}

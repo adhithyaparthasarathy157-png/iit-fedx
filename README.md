@@ -29,9 +29,11 @@ Production mode disables Swagger UI. Use `/openapi.json` there.
 
 Choose **New investigation** and keep **Offline deterministic** selected.
 The cards select synthetic observations. Each run starts from the same probe.
-No expected answers go to the planner. **Custom signal** uses the server's
-authorized local catalog. Try resource `transform`, the prefilled UTC time and
-message `Transformation stopped updating`. Never submit secrets.
+No expected answers go to the planner. **Custom investigation** accepts one
+signal and optional JSON, JSONL, CSV or plain-text evidence files. Map fields
+when automatic detection is ambiguous, preview accepted and rejected rows,
+then run against that upload only. A downloadable CSV template is available.
+Never upload credentials or other secrets.
 
 | Demo | What to inspect |
 | --- | --- |
@@ -67,10 +69,10 @@ and trace are replayed from recorded events. No remediation endpoints exist.
 
 ## Review and reproduce
 
-- [Design PDF](docs/submission/design-document.pdf) and [editable HTML](docs/submission/design-document.html)
-- [Four-minute walkthrough](docs/submission/demo-guide.md), [usage and attribution](docs/submission/usage-declaration.md), [examination checklist](docs/submission/submission-checklist.md)
+- [Design document](docs/design-document.md), [four-page PDF](docs/submission/design-document.pdf) and [editable HTML](docs/submission/design-document.html)
+- [Four-minute walkthrough](docs/demo-script.md), [usage and attribution](docs/usage-declaration.md), [eight-slide outline](docs/presentation-outline.md) and [examination checklist](docs/submission/submission-checklist.md)
 - [Screenshots](docs/submission/screenshots/), [sample reports](docs/submission/sample-reports/) and [tool traces](docs/submission/investigation-traces/)
-- [Evaluation](docs/evaluation.md) records offline detection agreement of 24/24 and 18/18. Exact domain agreement was 20/24 and 16/18. Both sets were visible during development.
+- [Evaluation](docs/evaluation.md) records historical results and the new 17-case synthetic unfamiliar-evidence run. That run scored 11/17 on detection and 0/2 on supported root cause; it is visible developer-authored data, not a blind set.
 
 `app/` contains the API, adapters, gateway, controller, persistence and diagnosis.
 `frontend/src/` holds the console and `frontend/tests/` the browser journeys.
@@ -131,6 +133,35 @@ The [sample report](examples/sample-level1-report.json) includes the sanitized
 signal, observations by ID, controller decisions, confidence and usage.
 Run `uv run --locked python -m app.demo_live_service` for an actual loopback
 HTTP read of synthetic scheduler events. Both demonstrations use temporary stores.
+
+## Local evidence intake
+
+Uploaded evidence is validated, bounded, sanitized and scoped to the submitted
+investigation. Supported exports are JSON arrays/objects, JSONL, CSV and
+plain-text logs. Intake does not connect to a cloud account or grant NEXUS
+source-system credentials. An administrator may configure one local JSONL,
+`.log` or `.txt` file as a read-only live source. Set both variables before
+launching the server:
+
+```powershell
+$env:INCIDENT_INTELLIGENCE_LIVE_LOG_PATH = Join-Path $env:TEMP 'nexus-live-demo.jsonl'
+$env:INCIDENT_INTELLIGENCE_LIVE_LOG_RESOURCE = 'hub'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\start.ps1
+```
+
+In a second terminal, an optional producer appends clearly synthetic events:
+
+```powershell
+uv run --locked python scripts/live-log-producer.py --output (Join-Path $env:TEMP 'nexus-live-demo.jsonl') --resource hub --interval 5 --count 12
+```
+
+The live page is opt-in and reads the configured file; it cannot choose an
+arbitrary browser path. Monitoring recognizes a small set of common error
+terms and deduplicates matching signals for five minutes within this process.
+This is a local-file connector, not a managed GCP, OpenTelemetry or production
+streaming integration. Use a fresh disposable database for demonstrations.
+
+On macOS or Linux, start with `./scripts/start.sh`.
 
 ## Local API
 

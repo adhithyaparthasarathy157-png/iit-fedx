@@ -1,57 +1,56 @@
-# NEXUS investigation ab1e5ad7-3771-406e-bdf9-a7a4819e4ebf
+# NEXUS incident report
+
+Created: 24 Dec 2026, 01:39 PM UTC
 
 ## Signal
 
-    {
-      "signal_id": "c2233ebc-1f7e-453a-bfc9-80fd96e445ab",
-      "source": "probe",
-      "timestamp": "2026-04-01T11:00:00Z",
-      "resource_id": "coldchain",
-      "message": "Check service",
-      "observed_metrics": {},
-      "correlation_ids": {},
-      "source_metadata": {
-        "availability_service": "warehouse"
-      }
-    }
+- **Source:** Logistics Monitor
+- **Resource:** Analytics Warehouse
+- **Reported at:** 01 Apr 2026, 05:00 PM UTC
+- **Alert:** Warehouse availability probe missed a heartbeat
 
-## Outcome
+## Assessment
 
-    false_alarm / unknown
-    false_alarm on coldchain. Relevant healthy observations counter the alert without demonstrated disruption.
+- **Outcome:** False alarm
+- **Severity:** Unknown
+- **Failure areas:** None confirmed
+- **Summary:** The available evidence did not confirm an incident involving Analytics Warehouse.
 
 ## Diagnosis
 
-    No root cause established.
-    No proximate failure established.
-    Origin: Unverified
-    Affected:
-    insufficient · 0 supporting observations across 0 source types, 1 counterobservations, 0 supported candidates and 0 gaps. No initiating mechanism was verified.
-    Ordinal assessment only; no calibrated probability is claimed.
+- **Root cause:** Not applicable; no incident was established.
+- **Immediate cause:** No immediate cause was verified.
+- **Originating resource:** Resource not identified
+- **Affected resources:** None confirmed
+- **Root cause confidence:** Not applicable
 
-## Claims and citations
+## Causal claims and evidence
 
-    None recorded.
+- No additional information was recorded.
 
-## Missing evidence
+## Evidence gaps
 
-    None recorded.
+- No additional evidence gaps were identified.
 
-## Timeline
+## Investigation timeline
 
-    2026-04-01 11:00:00 UTC · event · audit_cloud · Recorded successful or healthy state · b7450cb3-38aa-4f22-ac3e-2a2b471fa3c0
-    2026-04-01 11:00:00 UTC · signal · intake · Reported anomaly ·
-    2026-12-24 07:25:51 UTC · action · audit_cloud · cloud succeeded · b7450cb3-38aa-4f22-ac3e-2a2b471fa3c0
+- 01 Apr 2026, 04:59 PM UTC — Cloud for Analytics Warehouse. Successful observation outside the failed episode (Event time; Observed). Evidence: Evidence 01 — Cloud Audit · Analytics Warehouse
+- 01 Apr 2026, 05:00 PM UTC — Cloud for Analytics Warehouse. Recorded successful or healthy state (Event time; Observed). Evidence: Evidence 02 — Cloud Audit · Analytics Warehouse
+- 01 Apr 2026, 05:00 PM UTC — Signal for Analytics Warehouse. Reported anomaly (Signal time; Observed). Evidence: None linked
+- 01 Apr 2026, 05:01 PM UTC — Cloud for Analytics Warehouse. Recorded successful or healthy state (Event time; Observed). Evidence: Evidence 03 — Cloud Audit · Analytics Warehouse
+- 24 Dec 2026, 01:39 PM UTC — Read for Analytics Warehouse. cloud succeeded (Action time; Observed). Evidence: Evidence 01 — Cloud Audit · Analytics Warehouse; Evidence 02 — Cloud Audit · Analytics Warehouse; Evidence 03 — Cloud Audit · Analytics Warehouse
 
-## Recorded decisions and calls
+## Investigation activity
 
-    Relevant healthy observations counter the alert without demonstrated disruption.
-    Controller stopped with false_alarm. Diagnosis is none.
-    audit_cloud · succeeded · 0 ms · b7450cb3-38aa-4f22-ac3e-2a2b471fa3c0
+- Relevant healthy observations counter the alert without demonstrated disruption.
+- The investigation ended because false alarm. Diagnosis status: none.
+- Cloud Audit for Analytics Warehouse — Completed in 0 ms.  Evidence: Evidence 01 — Cloud Audit · Analytics Warehouse; Evidence 02 — Cloud Audit · Analytics Warehouse; Evidence 03 — Cloud Audit · Analytics Warehouse
+- The investigation stopped because: False alarm.
 
-## Usage
+## Execution and usage
 
-    offline_deterministic
-    116 ms
-    {"iterations":0,"tool_calls":1,"model_calls":0,"token_usage":0,"estimated_token_usage":0}
-    false_alarm
+- **Mode:** Rules-Based Analysis
+- **Duration:** 94 ms
+- **Tool calls:** 1
+- **Model requests:** 0
+- **Tokens:** 0 reported and 0 estimated

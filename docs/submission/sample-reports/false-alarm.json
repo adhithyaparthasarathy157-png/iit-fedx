@@ -1,16 +1,18 @@
 {
-  "incident_id": "6ed32b94-bdc6-5e14-abdd-a5cbf3b7f264",
-  "investigation_id": "ab1e5ad7-3771-406e-bdf9-a7a4819e4ebf",
+  "incident_id": "0aa02188-a16a-5fb9-bc88-207a1932c4fa",
+  "investigation_id": "69a37bc9-a931-4179-aa00-8af78c065e37",
   "original_signal": {
-    "signal_id": "c2233ebc-1f7e-453a-bfc9-80fd96e445ab",
-    "source": "probe",
-    "timestamp": "2026-04-01T11:00:00Z",
-    "resource_id": "coldchain",
-    "message": "Check service",
+    "signal_id": "9bff5a27-09c3-423b-9aec-fdcb6d1ec186",
+    "source": "logistics-monitor",
+    "timestamp": "2026-04-01T17:00:00Z",
+    "resource_id": "analytics-warehouse",
+    "message": "Warehouse availability probe missed a heartbeat",
+    "severity_hint": null,
+    "correlation_id": null,
     "observed_metrics": {},
     "correlation_ids": {},
     "source_metadata": {
-      "availability_service": "warehouse"
+      "availability_service": "analytics-warehouse"
     }
   },
   "incident_status": "false_alarm",
@@ -29,26 +31,35 @@
     "alternative_hypotheses": [],
     "confidence": {
       "level": "insufficient",
-      "rationale": "0 supporting observations across 0 source types, 1 counterobservations, 0 supported candidates and 0 gaps. No initiating mechanism was verified.",
+      "rationale": "0 supporting observations across 0 source types, 2 counterobservations, 0 supported candidates and 0 gaps. No initiating mechanism was verified.",
       "uncertainty": "Ordinal assessment only; no calibrated probability is claimed."
     },
     "missing_evidence": [],
     "verification_status": "inconclusive",
     "prerequisite_event": null,
     "blocked_event": null,
-    "diagnosis_id": "782ba371-320f-579d-9151-8ac79b3fdbb5",
-    "investigation_id": "ab1e5ad7-3771-406e-bdf9-a7a4819e4ebf",
-    "signal_id": "c2233ebc-1f7e-453a-bfc9-80fd96e445ab",
-    "created": "2026-12-24T07:25:51.353262Z",
+    "diagnosis_id": "46cb4b26-659c-56a3-87df-8f117734b643",
+    "investigation_id": "69a37bc9-a931-4179-aa00-8af78c065e37",
+    "signal_id": "9bff5a27-09c3-423b-9aec-fdcb6d1ec186",
+    "created": "2026-12-24T13:39:06.355510Z",
     "domain": "unknown",
     "resolution": "none",
     "contradictory": [
       {
-        "evidence_id": "b7450cb3-38aa-4f22-ac3e-2a2b471fa3c0",
+        "evidence_id": "54e549e2-370c-464a-a496-4cdd1d07b353",
+        "relevance_note": null
+      },
+      {
+        "evidence_id": "67659ad8-ee83-416c-bd3b-b2998fa2413b",
         "relevance_note": null
       }
     ],
-    "context": [],
+    "context": [
+      {
+        "evidence_id": "4c008888-8ce9-43b3-93b1-edfa492b36c9",
+        "relevance_note": null
+      }
+    ],
     "assumptions": [],
     "unknown_stages": [],
     "decision_summaries": [
@@ -58,13 +69,13 @@
   },
   "timeline": [
     {
-      "event_id": "b7450cb3-38aa-4f22-ac3e-2a2b471fa3c0",
-      "timestamp": "2026-04-01T11:00:00Z",
-      "resource_id": "coldchain",
-      "description": "Recorded successful or healthy state",
+      "event_id": "4c008888-8ce9-43b3-93b1-edfa492b36c9",
+      "timestamp": "2026-04-01T16:59:00Z",
+      "resource_id": "analytics-warehouse",
+      "description": "Successful observation outside the failed episode",
       "evidence_references": [
         {
-          "evidence_id": "b7450cb3-38aa-4f22-ac3e-2a2b471fa3c0",
+          "evidence_id": "4c008888-8ce9-43b3-93b1-edfa492b36c9",
           "relevance_note": null
         }
       ],
@@ -74,12 +85,31 @@
       "kind": "cloud",
       "status": "observed",
       "clock": "event",
-      "collected": "2026-12-24T07:25:51.276151Z"
+      "collected": "2026-12-24T13:39:06.290141Z"
     },
     {
-      "event_id": "c2233ebc-1f7e-453a-bfc9-80fd96e445ab",
-      "timestamp": "2026-04-01T11:00:00Z",
-      "resource_id": "coldchain",
+      "event_id": "54e549e2-370c-464a-a496-4cdd1d07b353",
+      "timestamp": "2026-04-01T17:00:00Z",
+      "resource_id": "analytics-warehouse",
+      "description": "Recorded successful or healthy state",
+      "evidence_references": [
+        {
+          "evidence_id": "54e549e2-370c-464a-a496-4cdd1d07b353",
+          "relevance_note": null
+        }
+      ],
+      "timestamp_precision": "unknown",
+      "timestamp_uncertainty_note": null,
+      "source": "audit_cloud",
+      "kind": "cloud",
+      "status": "observed",
+      "clock": "event",
+      "collected": "2026-12-24T13:39:06.290141Z"
+    },
+    {
+      "event_id": "9bff5a27-09c3-423b-9aec-fdcb6d1ec186",
+      "timestamp": "2026-04-01T17:00:00Z",
+      "resource_id": "analytics-warehouse",
       "description": "Reported anomaly",
       "evidence_references": [],
       "timestamp_precision": "unknown",
@@ -91,13 +121,40 @@
       "collected": null
     },
     {
-      "event_id": "eba431f4-ab08-431a-ad80-1b06f107678a",
-      "timestamp": "2026-12-24T07:25:51.270089Z",
-      "resource_id": "coldchain",
+      "event_id": "67659ad8-ee83-416c-bd3b-b2998fa2413b",
+      "timestamp": "2026-04-01T17:01:00Z",
+      "resource_id": "analytics-warehouse",
+      "description": "Recorded successful or healthy state",
+      "evidence_references": [
+        {
+          "evidence_id": "67659ad8-ee83-416c-bd3b-b2998fa2413b",
+          "relevance_note": null
+        }
+      ],
+      "timestamp_precision": "unknown",
+      "timestamp_uncertainty_note": null,
+      "source": "audit_cloud",
+      "kind": "cloud",
+      "status": "observed",
+      "clock": "event",
+      "collected": "2026-12-24T13:39:06.290141Z"
+    },
+    {
+      "event_id": "7c5b7d52-4bca-426d-bfcf-a32be5330678",
+      "timestamp": "2026-12-24T13:39:06.281646Z",
+      "resource_id": "analytics-warehouse",
       "description": "cloud succeeded",
       "evidence_references": [
         {
-          "evidence_id": "b7450cb3-38aa-4f22-ac3e-2a2b471fa3c0",
+          "evidence_id": "4c008888-8ce9-43b3-93b1-edfa492b36c9",
+          "relevance_note": null
+        },
+        {
+          "evidence_id": "54e549e2-370c-464a-a496-4cdd1d07b353",
+          "relevance_note": null
+        },
+        {
+          "evidence_id": "67659ad8-ee83-416c-bd3b-b2998fa2413b",
           "relevance_note": null
         }
       ],
@@ -107,13 +164,13 @@
       "kind": "read",
       "status": "observed",
       "clock": "action",
-      "collected": "2026-12-24T07:25:51.270089Z"
+      "collected": "2026-12-24T13:39:06.281646Z"
     }
   ],
   "dependency_nodes": [
     {
-      "node_id": "d50d8b62-501b-5f74-b089-e63f8bc2ff14",
-      "resource_name": "coldchain",
+      "node_id": "4ff44ae5-d876-523f-8285-36d82fec091d",
+      "resource_name": "analytics-warehouse",
       "resource_type": "resource",
       "metadata": {}
     }
@@ -121,12 +178,20 @@
   "dependency_edges": [],
   "evidence_references": [
     {
-      "evidence_id": "b7450cb3-38aa-4f22-ac3e-2a2b471fa3c0",
+      "evidence_id": "4c008888-8ce9-43b3-93b1-edfa492b36c9",
+      "relevance_note": null
+    },
+    {
+      "evidence_id": "54e549e2-370c-464a-a496-4cdd1d07b353",
+      "relevance_note": null
+    },
+    {
+      "evidence_id": "67659ad8-ee83-416c-bd3b-b2998fa2413b",
       "relevance_note": null
     }
   ],
   "missing_evidence": [],
-  "investigation_summary": "false_alarm on coldchain. Relevant healthy observations counter the alert without demonstrated disruption.",
+  "investigation_summary": "false_alarm on analytics-warehouse. Relevant healthy observations counter the alert without demonstrated disruption.",
   "usage_summary": {
     "iterations": 0,
     "tool_calls": 1,
@@ -138,8 +203,8 @@
   "impacts": [],
   "assessment": {
     "domains": [],
-    "investigation_id": "ab1e5ad7-3771-406e-bdf9-a7a4819e4ebf",
-    "signal_id": "c2233ebc-1f7e-453a-bfc9-80fd96e445ab",
+    "investigation_id": "69a37bc9-a931-4179-aa00-8af78c065e37",
+    "signal_id": "9bff5a27-09c3-423b-9aec-fdcb6d1ec186",
     "incident_status": "false_alarm",
     "severity": "unknown",
     "confidence": {
@@ -151,7 +216,16 @@
     "findings": [
       {
         "evidence_ids": [
-          "b7450cb3-38aa-4f22-ac3e-2a2b471fa3c0"
+          "4c008888-8ce9-43b3-93b1-edfa492b36c9"
+        ],
+        "symptom": "Successful observation outside the failed episode",
+        "role": "context",
+        "impact": null
+      },
+      {
+        "evidence_ids": [
+          "54e549e2-370c-464a-a496-4cdd1d07b353",
+          "67659ad8-ee83-416c-bd3b-b2998fa2413b"
         ],
         "symptom": "Recorded successful or healthy state",
         "role": "against",
@@ -167,13 +241,13 @@
     ]
   },
   "execution": {
-    "investigation_id": "ab1e5ad7-3771-406e-bdf9-a7a4819e4ebf",
+    "investigation_id": "69a37bc9-a931-4179-aa00-8af78c065e37",
     "sequence": 1,
-    "plan_id": "599e4e31-1083-4a38-8455-53acb713f103",
-    "plan_digest": "d20df1ffed1256ffaa09d39e2a2d4001be60a066b1130fc757ce78e1f9be26c0",
-    "signal_digest": "27e717ca53f529e8bd242e8f757947afc22026a368ac43c1e5b79fc7206647a1",
-    "scope_digest": "516c29b075bd9bf6a9259e0db42d435f5aeaa48dd487aad30a28a3fffc49af8c",
-    "history_digest": "c6e96f724075a3f62100e2bb244c57f0a203f4dd07c8c50a4837fed1941998de",
+    "plan_id": "85d0f324-3dae-4ede-b190-b3328879aa72",
+    "plan_digest": "243e8e75d04e5f8c13c9c6d0d586da2886cbd7f72235a54699e4c1cf86d84d9b",
+    "signal_digest": "6701493f933bf57d90776238975f6e3dde9bbbf300a964752cd104867f4c2a03",
+    "scope_digest": "39c99fdf345c2076a5a42ad214fa63904a6b3a09cf5811fd5cf21465fe702464",
+    "history_digest": "2c20af4074a29cfc2340b0fa618fa2f1e4f40380995e03c69bf9313a65a9d06f",
     "incomplete": false,
     "call_count": 1,
     "budget": {
@@ -197,7 +271,7 @@
       "seconds": 900,
       "records": 256
     },
-    "deadline": "2026-12-24T07:40:51.258371Z",
+    "deadline": "2026-12-24T13:54:06.268543Z",
     "steps": [],
     "pending": null,
     "model_pending": false,
@@ -217,5 +291,5 @@
     "depth": 3,
     "nodes": 24
   },
-  "execution_duration_ms": 116
+  "execution_duration_ms": 94
 }

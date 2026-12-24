@@ -16,9 +16,9 @@ POLICY = Policy(as_of="2026-04-01T11:03:00Z", authoritative_health_sources=["aud
 BOUNDS = Limits(iterations=4, total_calls=8, seconds=60, records=32)
 
 
-def _load(filename):
+def _load(filename, root=ROOT):
     records = [
-        json.loads(line) for line in (ROOT / filename).read_text(encoding="utf-8-sig").splitlines()
+        json.loads(line) for line in (root / filename).read_text(encoding="utf-8-sig").splitlines()
     ]
     ids = [record["id"] for record in records]
     if not records or len(ids) != len(set(ids)):
@@ -101,10 +101,10 @@ def _macro_f1(predicted, expected, labels):
     return round(sum(values) / len(values), 4) if values else 0.0
 
 
-def run():
-    cases = _load("observations.jsonl")
+def run(root=ROOT, dataset="level1-expanded"):
+    cases = _load("observations.jsonl", root)
     results = {key: _execute(case) for key, case in cases.items()}
-    labels = _load("answers.jsonl")  # Labels are read only after every runtime execution.
+    labels = _load("answers.jsonl", root)  # Labels are read only after every runtime execution.
     if cases.keys() != labels.keys():
         raise ValueError("observation and answer IDs differ")
     ids = list(cases)
@@ -185,7 +185,7 @@ def run():
         ),
         "model_calls": sum(result["model_calls"] for result in results.values()),
     }
-    return {"dataset": "level1-expanded", "metrics": metrics, "results": results}
+    return {"dataset": dataset, "metrics": metrics, "results": results}
 
 
 if __name__ == "__main__":

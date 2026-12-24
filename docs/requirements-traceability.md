@@ -180,8 +180,8 @@ The project roadmap is the owner's sequence. It is separate from organizer stage
 
 ## Official Level 1 requirement check
 
-Based on the public IITM FedEx SMART Center listing, checked 24 December 2026.
-Level 1 is Observe, Detect and Diagnose; the listing calls for a working
+Based on the [IIT Madras listing on Unstop](https://unstop.com/hackathons/shaastra-fedex-hackathon-2027-iit-madras-1866058),
+checked 24 December 2026. Level 1 is Observe, Detect and Diagnose; the listing calls for a working
 read-only reusable agent, evidence-backed root cause and confidence, hidden
 incident generalization, masked sensitive data, uncertainty reporting, and a
 live demonstration. The public deliverable list also includes setup/docs,
@@ -239,8 +239,31 @@ limits and scenario details.
 | Requirement | Implementation | Verification |
 | --- | --- | --- |
 | Single-signal interactive review | `app/api/routes.py`, `frontend/src/` and local SQLite history | `tests/unit/test_console.py` and `frontend/tests/examine.mjs` |
-| Evidence, decision replay and causal review | Evidence drawer, graph, timeline, hypotheses, trace and exports | Five [sample reports](submission/sample-reports/) and matching [traces](submission/investigation-traces/) |
+| Evidence, decision replay and causal review | Evidence drawer, graph, timeline, hypotheses, trace and exports | Six [sample reports](submission/sample-reports/) and matching [traces](submission/investigation-traces/) |
 | Reproducible demonstration | `scripts/start.ps1`, [guide](submission/demo-guide.md), [design](submission/design-document.pdf) | [Product examination](submission/submission-checklist.md) |
-| Model, prompt, seed and usage reporting | [Usage declaration](submission/usage-declaration.md) | Offline samples and separate simulated check. No live provider claim. |
+| Model, prompt, seed and usage reporting | [Usage declaration](usage-declaration.md) | Offline samples and separate simulated check. No live provider claim. |
+
+## Phase 4 and Phase 5 finalization
+
+| Requirement | Implementation | Verification | Status and boundary |
+| --- | --- | --- | --- |
+| Upload real-world evidence exports | `app/ingestion.py`, `/investigations/upload`, custom investigation UI | Ingestion API/unit tests; browser upload journey | PASS for bounded JSON, JSONL, CSV and plain-text files. Intake is operator-provided evidence, not direct source-system access. |
+| Preview, map and report provenance | Upload preview, safe filename and record reference metadata, evidence view | Upload preview and persisted evidence tests | PASS for implemented mappings, masking, accepted/rejected counts and per-investigation isolation. Unsupported shapes are rejected or require mapping. |
+| Live incident source | `app/live_source.py`, `/live/*`, live investigation UI | Configured and missing-file unit cases; synthetic producer | PARTIAL: administrator-configured local file only; no cloud, OpenTelemetry or production streaming connector. |
+| Live alert intake and duplicate handling | Structured signal schema, live API and bounded backend duplicate cache | API tests, configured synthetic file and end-to-end live browser journey | PARTIAL: common error-word heuristic and five-minute in-process dedupe; no sustained production alert engine. |
+| Discovered resources, source coverage and impact review | Per-request registry, tool records, report evidence, dependency graph and missing-evidence view | Upload journey, live journey and report/graph browser checks | PARTIAL: uploaded/live scope is isolated and visualized; the system does not provide a fleet-wide source inventory or authenticated cloud discovery. |
+| Workflow and recorded replay | Existing recorded controller events plus UI replay controls | Browser tests exercise step, speed, play/pause and report navigation | PASS for replay of completed recorded events; it is not live execution progress. |
+| New unfamiliar-case evaluation | `evaluation/phase4/`, `evaluation/phase4_benchmark.py` | 17-case deterministic offline run; labels read after execution | PARTIAL: 11/17 detection, 13/17 domains, 9/13 top hypothesis, 0/2 root causes. This visible synthetic set is not organizer-hidden or independently blind. |
+| Genuine AI reasoning on live platform evidence | Existing optional provider abstraction; current runtime status | `/runtime` reports unconfigured; all sample and evaluation traces show 0 genuine model calls | UNVERIFIED: no eligible provider was configured or tested, and local synthetic rules are not genuine AI participation. |
+| Reasoning traces and exports | Stored trace API plus JSON, Markdown and print views | Six fresh sample pairs; browser export equality and timeline/replay checks | PARTIAL: runtime generates per-run traces, while saved submission samples cover six synthetic cases rather than every evaluation case. |
+| Launch and user-facing docs | `scripts/start.sh`, `scripts/start.ps1`, README, demo script and design source | Windows launcher; frontend build/lint; POSIX shell syntax; four-page PDF regenerated | PASS for documented local launch and evidence workflow. |
+| Submission artifacts and usage declaration | Sanitized browser-captured report/trace files and `docs/usage-declaration.md` | Fresh disposable database; six reports/traces; upload and live journeys passed; zero external model calls | PASS for local reproducibility artifacts. These are synthetic data and do not establish blind competition performance. |
+
+The phase 4 benchmark uses no model: adaptive steps and model calls are both
+zero. The new cases are visible developer-authored fixtures, so they measure
+regression on unfamiliar evidence arrangements but do not establish blind
+generalization. The local live-file path and the uploaded-file path are
+read-only from the investigated-system perspective; only the separate
+synthetic producer writes its explicitly named demo file.
 
 External evaluation, presentation delivery and publication remain outstanding.

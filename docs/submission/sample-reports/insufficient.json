@@ -1,16 +1,18 @@
 {
-  "incident_id": "cd5228e1-023d-511e-8967-6b2b554a7b67",
-  "investigation_id": "17d3126a-4cc6-4bf6-8b38-bc6804abe4b2",
+  "incident_id": "4891e9ef-b7f0-5d54-a356-be443474aafd",
+  "investigation_id": "bd432f2c-be0b-41ee-9f97-f3ece122cdb9",
   "original_signal": {
-    "signal_id": "50debddf-d55d-4e36-9564-d2a1b48a1014",
-    "source": "probe",
-    "timestamp": "2026-04-01T11:00:00Z",
-    "resource_id": "coldchain",
-    "message": "Check service",
+    "signal_id": "b68b116d-f3d0-4a35-a055-3285b7012679",
+    "source": "logistics-monitor",
+    "timestamp": "2026-04-01T18:00:00Z",
+    "resource_id": "inventory-sync",
+    "message": "Inventory updates have slowed unexpectedly",
+    "severity_hint": null,
+    "correlation_id": null,
     "observed_metrics": {},
     "correlation_ids": {},
     "source_metadata": {
-      "availability_service": "warehouse"
+      "availability_service": "inventory-sync"
     }
   },
   "incident_status": "inconclusive",
@@ -40,10 +42,10 @@
     "verification_status": "inconclusive",
     "prerequisite_event": null,
     "blocked_event": null,
-    "diagnosis_id": "d35e30b0-52f6-55c0-8ef5-54c2ae726d28",
-    "investigation_id": "17d3126a-4cc6-4bf6-8b38-bc6804abe4b2",
-    "signal_id": "50debddf-d55d-4e36-9564-d2a1b48a1014",
-    "created": "2026-12-24T07:25:52.759176Z",
+    "diagnosis_id": "000a8012-35fc-51dc-8564-42992740cb48",
+    "investigation_id": "bd432f2c-be0b-41ee-9f97-f3ece122cdb9",
+    "signal_id": "b68b116d-f3d0-4a35-a055-3285b7012679",
+    "created": "2026-12-24T13:39:07.768857Z",
     "domain": "unknown",
     "resolution": "none",
     "contradictory": [],
@@ -59,9 +61,9 @@
   },
   "timeline": [
     {
-      "event_id": "50debddf-d55d-4e36-9564-d2a1b48a1014",
-      "timestamp": "2026-04-01T11:00:00Z",
-      "resource_id": "coldchain",
+      "event_id": "b68b116d-f3d0-4a35-a055-3285b7012679",
+      "timestamp": "2026-04-01T18:00:00Z",
+      "resource_id": "inventory-sync",
       "description": "Reported anomaly",
       "evidence_references": [],
       "timestamp_precision": "unknown",
@@ -73,9 +75,9 @@
       "collected": null
     },
     {
-      "event_id": "1b2d0aa0-db35-428d-9346-d34c0f4c6389",
-      "timestamp": "2026-12-24T07:25:52.679384Z",
-      "resource_id": "coldchain",
+      "event_id": "0054c677-17d3-419a-b5c5-a41f0d51bf73",
+      "timestamp": "2026-12-24T13:39:07.729792Z",
+      "resource_id": "inventory-sync",
       "description": "logs succeeded",
       "evidence_references": [],
       "timestamp_precision": "unknown",
@@ -84,13 +86,13 @@
       "kind": "read",
       "status": "context",
       "clock": "action",
-      "collected": "2026-12-24T07:25:52.679384Z"
+      "collected": "2026-12-24T13:39:07.745792Z"
     }
   ],
   "dependency_nodes": [
     {
-      "node_id": "e766b959-d252-528d-85dd-754c79936fc2",
-      "resource_name": "coldchain",
+      "node_id": "7e33bb1e-8a2c-5b11-9f9e-6ee7b47fd234",
+      "resource_name": "inventory-sync",
       "resource_type": "resource",
       "metadata": {}
     }
@@ -102,7 +104,7 @@
     "No causal relationship passed application verification.",
     "No usable, recent observations for the signal."
   ],
-  "investigation_summary": "inconclusive on coldchain. Incomplete or conflicting observations prevent a reliable decision.",
+  "investigation_summary": "inconclusive on inventory-sync. Incomplete or conflicting observations prevent a reliable decision.",
   "usage_summary": {
     "iterations": 0,
     "tool_calls": 1,
@@ -114,8 +116,8 @@
   "impacts": [],
   "assessment": {
     "domains": [],
-    "investigation_id": "17d3126a-4cc6-4bf6-8b38-bc6804abe4b2",
-    "signal_id": "50debddf-d55d-4e36-9564-d2a1b48a1014",
+    "investigation_id": "bd432f2c-be0b-41ee-9f97-f3ece122cdb9",
+    "signal_id": "b68b116d-f3d0-4a35-a055-3285b7012679",
     "incident_status": "inconclusive",
     "severity": "unknown",
     "confidence": {
@@ -139,13 +141,13 @@
     ]
   },
   "execution": {
-    "investigation_id": "17d3126a-4cc6-4bf6-8b38-bc6804abe4b2",
+    "investigation_id": "bd432f2c-be0b-41ee-9f97-f3ece122cdb9",
     "sequence": 1,
-    "plan_id": "e6e7d16e-da05-4cf6-890e-14df2bf02433",
-    "plan_digest": "cd06a4471279a6b56f5a46a07ea43376ca21631bce48da2daab52bc9f7c8f071",
-    "signal_digest": "81315a7d379561c4586fc6108b54b0e4dab8815230b1529e2c3d4b5b6bac02df",
-    "scope_digest": "b501cac4dd04b231ade54e9dc058ff83d53cc2e2ca1df281af5efdce9efd469e",
-    "history_digest": "b7927a561fc103791280444118b8c195fe6c4574218f8762779c8efe09306820",
+    "plan_id": "f90f4621-ac3e-44b3-b1b2-e0fabfe9317e",
+    "plan_digest": "f98821be64fa5c0f29818d33ce942523eaad79c3e4f353507d62ca76711384f8",
+    "signal_digest": "a9954a1319f4c7a02c3b2e13f2cca6724a01a5cb3061a0a9ba715be3f49b9fa2",
+    "scope_digest": "63a2f696ff839b06f7d6ac35ced718180ce2f5e17d943d83c8a81205534b667a",
+    "history_digest": "cb6996f28a8c66492027e26f7a0f22610756f1eacfeac53d833395f43e04c537",
     "incomplete": false,
     "call_count": 1,
     "budget": {
@@ -169,7 +171,7 @@
       "seconds": 900,
       "records": 256
     },
-    "deadline": "2026-12-24T07:40:52.662595Z",
+    "deadline": "2026-12-24T13:54:07.726719Z",
     "steps": [],
     "pending": null,
     "model_pending": false,
@@ -191,5 +193,5 @@
     "depth": 3,
     "nodes": 24
   },
-  "execution_duration_ms": 109
+  "execution_duration_ms": 70
 }

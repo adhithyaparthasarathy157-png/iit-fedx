@@ -1,26 +1,34 @@
 {
   "calls": [
     {
-      "request_id": "9defeb59-2e59-4b95-af64-9f82fbc7aa39",
+      "request_id": "e3cb108a-c3cd-478f-8ef1-b54baca8c226",
       "tool_version": "v1",
       "operation": "cloud",
-      "resource_id": "coldchain",
+      "resource_id": "analytics-warehouse",
       "budget_consumed": 1,
       "invalid_records": 0,
       "truncated": false,
-      "tool_call_id": "eba431f4-ab08-431a-ad80-1b06f107678a",
+      "tool_call_id": "7c5b7d52-4bca-426d-bfcf-a32be5330678",
       "tool_name": "audit_cloud",
-      "investigation_id": "ab1e5ad7-3771-406e-bdf9-a7a4819e4ebf",
+      "investigation_id": "69a37bc9-a931-4179-aa00-8af78c065e37",
       "sanitized_parameters": {
         "limit": 100,
         "offset": 0
       },
-      "started_at": "2026-12-24T07:25:51.270089Z",
-      "ended_at": "2026-12-24T07:25:51.270089Z",
+      "started_at": "2026-12-24T13:39:06.281646Z",
+      "ended_at": "2026-12-24T13:39:06.281646Z",
       "execution_status": "succeeded",
       "retrieved_evidence": [
         {
-          "evidence_id": "b7450cb3-38aa-4f22-ac3e-2a2b471fa3c0",
+          "evidence_id": "4c008888-8ce9-43b3-93b1-edfa492b36c9",
+          "relevance_note": null
+        },
+        {
+          "evidence_id": "54e549e2-370c-464a-a496-4cdd1d07b353",
+          "relevance_note": null
+        },
+        {
+          "evidence_id": "67659ad8-ee83-416c-bd3b-b2998fa2413b",
           "relevance_note": null
         }
       ],
@@ -30,13 +38,13 @@
   ],
   "reasoning_mode": "offline_deterministic",
   "execution": {
-    "investigation_id": "ab1e5ad7-3771-406e-bdf9-a7a4819e4ebf",
+    "investigation_id": "69a37bc9-a931-4179-aa00-8af78c065e37",
     "sequence": 1,
-    "plan_id": "599e4e31-1083-4a38-8455-53acb713f103",
-    "plan_digest": "d20df1ffed1256ffaa09d39e2a2d4001be60a066b1130fc757ce78e1f9be26c0",
-    "signal_digest": "27e717ca53f529e8bd242e8f757947afc22026a368ac43c1e5b79fc7206647a1",
-    "scope_digest": "516c29b075bd9bf6a9259e0db42d435f5aeaa48dd487aad30a28a3fffc49af8c",
-    "history_digest": "c6e96f724075a3f62100e2bb244c57f0a203f4dd07c8c50a4837fed1941998de",
+    "plan_id": "85d0f324-3dae-4ede-b190-b3328879aa72",
+    "plan_digest": "243e8e75d04e5f8c13c9c6d0d586da2886cbd7f72235a54699e4c1cf86d84d9b",
+    "signal_digest": "6701493f933bf57d90776238975f6e3dde9bbbf300a964752cd104867f4c2a03",
+    "scope_digest": "39c99fdf345c2076a5a42ad214fa63904a6b3a09cf5811fd5cf21465fe702464",
+    "history_digest": "2c20af4074a29cfc2340b0fa618fa2f1e4f40380995e03c69bf9313a65a9d06f",
     "incomplete": false,
     "call_count": 1,
     "budget": {
@@ -60,7 +68,7 @@
       "seconds": 900,
       "records": 256
     },
-    "deadline": "2026-12-24T07:40:51.258371Z",
+    "deadline": "2026-12-24T13:54:06.268543Z",
     "steps": [],
     "pending": null,
     "model_pending": false,

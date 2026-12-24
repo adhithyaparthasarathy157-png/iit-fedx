@@ -124,6 +124,36 @@ class LocalInvestigationApplication:
         store.save_report(report)
         return report
 
+    def investigate_isolated(
+        self, signal: AbnormalSignal, registry: Registry, resources: frozenset[str]
+    ) -> Report:
+        """Run against only the trusted readers registered for this request."""
+        if not resources:
+            raise ValueError("isolated source scope is empty")
+        store = SQLiteStore(self.settings.database_path)
+        scope = resources | {signal.resource_id}
+        cloud_sources = tuple(
+            name
+            for name, (definition, _) in registry.snapshot().items()
+            if definition.operation == "cloud"
+        )
+        report = investigate_incident(
+            signal,
+            InvestigationConfiguration(
+                settings=self.settings,
+                store=store,
+                registry=registry,
+                authorized_resources=frozenset(scope),
+                policy=Policy(
+                    as_of=signal.timestamp + timedelta(minutes=3),
+                    authoritative_health_sources=cloud_sources,
+                ),
+                initial_reads=10,
+            ),
+        )
+        store.save_report(report)
+        return report
+
     def get(self, investigation_id: UUID) -> Report | None:
         return SQLiteStore(self.settings.database_path).get_report(investigation_id)
 

@@ -1,37 +1,37 @@
 {
   "calls": [
     {
-      "request_id": "f2fe1e25-f594-460b-a9fc-cb34140f185e",
+      "request_id": "a9caeff3-0e80-42ed-8373-263593a0588d",
       "tool_version": "v1",
       "operation": "logs",
-      "resource_id": "coldchain",
+      "resource_id": "inventory-sync",
       "budget_consumed": 1,
       "invalid_records": 0,
       "truncated": false,
-      "tool_call_id": "1b2d0aa0-db35-428d-9346-d34c0f4c6389",
+      "tool_call_id": "0054c677-17d3-419a-b5c5-a41f0d51bf73",
       "tool_name": "audit_logs",
-      "investigation_id": "17d3126a-4cc6-4bf6-8b38-bc6804abe4b2",
+      "investigation_id": "bd432f2c-be0b-41ee-9f97-f3ece122cdb9",
       "sanitized_parameters": {
         "limit": 100,
         "offset": 0
       },
-      "started_at": "2026-12-24T07:25:52.679384Z",
-      "ended_at": "2026-12-24T07:25:52.679384Z",
+      "started_at": "2026-12-24T13:39:07.729792Z",
+      "ended_at": "2026-12-24T13:39:07.745792Z",
       "execution_status": "succeeded",
       "retrieved_evidence": [],
       "sanitized_error": null,
-      "execution_duration_ms": 0
+      "execution_duration_ms": 16
     }
   ],
   "reasoning_mode": "offline_deterministic",
   "execution": {
-    "investigation_id": "17d3126a-4cc6-4bf6-8b38-bc6804abe4b2",
+    "investigation_id": "bd432f2c-be0b-41ee-9f97-f3ece122cdb9",
     "sequence": 1,
-    "plan_id": "e6e7d16e-da05-4cf6-890e-14df2bf02433",
-    "plan_digest": "cd06a4471279a6b56f5a46a07ea43376ca21631bce48da2daab52bc9f7c8f071",
-    "signal_digest": "81315a7d379561c4586fc6108b54b0e4dab8815230b1529e2c3d4b5b6bac02df",
-    "scope_digest": "b501cac4dd04b231ade54e9dc058ff83d53cc2e2ca1df281af5efdce9efd469e",
-    "history_digest": "b7927a561fc103791280444118b8c195fe6c4574218f8762779c8efe09306820",
+    "plan_id": "f90f4621-ac3e-44b3-b1b2-e0fabfe9317e",
+    "plan_digest": "f98821be64fa5c0f29818d33ce942523eaad79c3e4f353507d62ca76711384f8",
+    "signal_digest": "a9954a1319f4c7a02c3b2e13f2cca6724a01a5cb3061a0a9ba715be3f49b9fa2",
+    "scope_digest": "63a2f696ff839b06f7d6ac35ced718180ce2f5e17d943d83c8a81205534b667a",
+    "history_digest": "cb6996f28a8c66492027e26f7a0f22610756f1eacfeac53d833395f43e04c537",
     "incomplete": false,
     "call_count": 1,
     "budget": {
@@ -55,7 +55,7 @@
       "seconds": 900,
       "records": 256
     },
-    "deadline": "2026-12-24T07:40:52.662595Z",
+    "deadline": "2026-12-24T13:54:07.726719Z",
     "steps": [],
     "pending": null,
     "model_pending": false,

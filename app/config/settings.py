@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, NonNegativeInt, PositiveInt, SecretStr
+from pydantic import Field, NonNegativeInt, PositiveInt, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.workflow.state import InvestigationBudget
@@ -25,6 +26,8 @@ class Settings(BaseSettings):
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     database_path: Path = Path("data/incident-intelligence.db")
     source_catalog_path: Path = Path("evaluation/datasets/sample_platform")
+    live_log_path: Path | None = None
+    live_log_resource: str | None = Field(default=None, max_length=64)
     investigation_max_iterations: PositiveInt = Field(default=12, le=100)
     investigation_max_tool_calls: PositiveInt = Field(default=40, le=1_000)
     investigation_max_model_calls: PositiveInt = Field(default=12, le=500)
@@ -47,6 +50,16 @@ class Settings(BaseSettings):
     redaction_enabled: bool = True
     max_records: PositiveInt = Field(default=100, le=1000)
     max_response_bytes: PositiveInt = Field(default=262144, le=4194304)
+
+    @model_validator(mode="after")
+    def live_source_pair(self):
+        if (self.live_log_path is None) != (self.live_log_resource is None):
+            raise ValueError("live log path and resource must be configured together")
+        if self.live_log_resource and not re.fullmatch(
+            r"[A-Za-z][A-Za-z0-9_-]{0,63}", self.live_log_resource
+        ):
+            raise ValueError("invalid live log resource")
+        return self
 
     @property
     def investigation_budget(self) -> InvestigationBudget:

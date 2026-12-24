@@ -1,72 +1,81 @@
-# NEXUS investigation 815a7bb6-9bab-4bc7-be89-42123af1048b
+# NEXUS incident report
+
+Created: 24 Dec 2026, 01:39 PM UTC
 
 ## Signal
 
-    {
-      "signal_id": "bd3247c9-669d-4078-9d06-8a8643486435",
-      "source": "probe",
-      "timestamp": "2026-04-01T11:00:00Z",
-      "resource_id": "coldchain",
-      "message": "Check service",
-      "observed_metrics": {},
-      "correlation_ids": {},
-      "source_metadata": {
-        "availability_service": "warehouse"
-      }
-    }
+- **Source:** Logistics Monitor
+- **Resource:** Delivery Dashboard
+- **Reported at:** 01 Apr 2026, 12:00 PM UTC
+- **Alert:** Delivery dashboard has missed three refresh windows
 
-## Outcome
+## Assessment
 
-    confirmed / medium / data_pipeline
-    confirmed on coldchain. Direct operational evidence supports an incident even if recovery followed.
+- **Outcome:** Confirmed incident
+- **Severity:** High
+- **Failure areas:** Configuration, Data pipeline
+- **Summary:** The evidence verified the root cause: The changed setting refresh_window was explicitly rejected.
 
 ## Diagnosis
 
-    The initiating cause is not established by retrieved evidence.
-    A failed prerequisite blocked its dependent task in the same execution.
-    Origin: Unverified
-    Affected: coldchain
-    medium · 2 supporting observations across 1 source types, 0 counterobservations, 1 supported candidates and 2 gaps. Only a proximate condition was verified.
-    Ordinal assessment only; no calibrated probability is claimed.
+- **Root cause:** The changed setting Refresh Window was explicitly rejected.
+- **Immediate cause:** The configuration failure preceded the same job's task failure.
+- **Originating resource:** Delivery Dashboard
+- **Affected resources:** Delivery Dashboard
+- **Root cause confidence:** Medium. 4 observations from 3 source categories support this assessment. No contradictory evidence was found. 2 evidence gaps remain. An originating mechanism was verified.
+- **Confidence note:** Confidence reflects the strength of available evidence.
 
-## Claims and citations
+## Causal claims and evidence
 
-    alternative_explanation / unverified / Execution or retry failure may have interrupted processing.
-    provisional hypothesis · 0332e99d-962d-4c63-875c-2fe72101724a, 1efdc8cd-8021-4cc0-8ea2-3e8a9e009843
-    Counterevidence:
-    proximate_failure / verified / A failed prerequisite blocked its dependent task in the same execution.
-    failed task -> declared blocked prerequisite · 0332e99d-962d-4c63-875c-2fe72101724a, 1efdc8cd-8021-4cc0-8ea2-3e8a9e009843
-    Counterevidence:
+- Alternative Explanation — Unverified: An invalid setting may have interrupted processing.
+- Supporting evidence: Evidence 05 — Log Analysis · Delivery Dashboard
+- Alternative Explanation — Unverified: Execution or retry failure may have interrupted processing.
+- Supporting evidence: Evidence 06 — Pipeline Run · Delivery Dashboard; Evidence 08 — Pipeline Run · Delivery Dashboard; Evidence 07 — Pipeline Run · Delivery Dashboard
+- Originating Root Cause — Verified: The changed setting Refresh Window was explicitly rejected.
+- Supporting evidence: Evidence 05 — Log Analysis · Delivery Dashboard; Evidence 04 — Configuration Record · Delivery Dashboard
+- Proximate Failure — Verified: The configuration failure preceded the same job's task failure.
+- Supporting evidence: Evidence 05 — Log Analysis · Delivery Dashboard; Evidence 07 — Pipeline Run · Delivery Dashboard
+- Proximate Failure — Verified: A failed prerequisite blocked its dependent task in the same execution.
+- Supporting evidence: Evidence 08 — Pipeline Run · Delivery Dashboard; Evidence 07 — Pipeline Run · Delivery Dashboard
 
-## Missing evidence
+## Evidence gaps
 
-    Downstream propagation requires direct confirmation.
-    Underlying initiating cause for the observed failure remains unknown.
+- Downstream propagation requires direct confirmation.
+- Observation gap between 2026-04-01T11:50:00+00:00 and 2026-04-01T11:54:00+00:00.
 
-## Timeline
+## Investigation timeline
 
-    2026-04-01 11:00:00 UTC · event · audit_pipelines · Recorded failure · 1efdc8cd-8021-4cc0-8ea2-3e8a9e009843
-    2026-04-01 11:00:00 UTC · event · audit_dependencies · Retrieved dependencies observation · 43878acc-9253-4dbb-90f1-a7af881b4ccf, f02b9e2f-46ee-4dd2-81d0-a11224134092
-    2026-04-01 11:00:00 UTC · event · audit_dependencies · Context only. No operational effect established. · 77dbe5eb-3b1a-4625-bc79-0fa666952574
-    2026-04-01 11:00:00 UTC · signal · intake · Reported anomaly ·
-    2026-04-01 11:01:00 UTC · event · audit_pipelines · Recorded failure · 0332e99d-962d-4c63-875c-2fe72101724a
-    2026-12-24 07:25:47 UTC · action · audit_pipelines · pipelines succeeded · 1efdc8cd-8021-4cc0-8ea2-3e8a9e009843, 0332e99d-962d-4c63-875c-2fe72101724a
-    2026-12-24 07:25:47 UTC · action · audit_dependencies · dependencies succeeded · 77dbe5eb-3b1a-4625-bc79-0fa666952574, f02b9e2f-46ee-4dd2-81d0-a11224134092
-    2026-12-24 07:25:47 UTC · action · audit_dependencies · dependencies succeeded · 43878acc-9253-4dbb-90f1-a7af881b4ccf
+- 01 Apr 2026, 11:50 AM UTC — Dependencies for Delivery Dashboard. Retrieved dependencies observation (Event time; Context only). Evidence: Evidence 01 — Dependency Analysis · Notification Service; Evidence 03 — Dependency Analysis · Delivery Dashboard
+- 01 Apr 2026, 11:50 AM UTC — Dependencies for Shipment Transformation. Context only. No operational effect established. (Event time; Observed). Evidence: Evidence 02 — Dependency Analysis · Delivery Dashboard
+- 01 Apr 2026, 11:54 AM UTC — Configuration for Delivery Dashboard. Context only. No operational effect established. (Event time; Observed). Evidence: Evidence 04 — Configuration Record · Delivery Dashboard
+- 01 Apr 2026, 11:56 AM UTC — Logs for Delivery Dashboard. Explicit configuration failure / Recorded error (Event time; Observed). Evidence: Evidence 05 — Log Analysis · Delivery Dashboard
+- 01 Apr 2026, 11:57 AM UTC — Pipelines for Delivery Dashboard. Recorded failure (Event time; Observed). Evidence: Evidence 06 — Pipeline Run · Delivery Dashboard
+- 01 Apr 2026, 11:58 AM UTC — Pipelines for Delivery Dashboard. Recorded failure (Event time; Observed). Evidence: Evidence 07 — Pipeline Run · Delivery Dashboard
+- 01 Apr 2026, 11:59 AM UTC — Pipelines for Delivery Dashboard. Recorded failure (Event time; Observed). Evidence: Evidence 08 — Pipeline Run · Delivery Dashboard
+- 01 Apr 2026, 12:00 PM UTC — Signal for Delivery Dashboard. Reported anomaly (Signal time; Observed). Evidence: None linked
+- 24 Dec 2026, 01:39 PM UTC — Read for Delivery Dashboard. logs succeeded (Action time; Observed). Evidence: Evidence 05 — Log Analysis · Delivery Dashboard
+- 24 Dec 2026, 01:39 PM UTC — Read for Delivery Dashboard. pipelines succeeded (Action time; Observed). Evidence: Evidence 06 — Pipeline Run · Delivery Dashboard; Evidence 07 — Pipeline Run · Delivery Dashboard; Evidence 08 — Pipeline Run · Delivery Dashboard
+- 24 Dec 2026, 01:39 PM UTC — Read for Delivery Dashboard. dependencies succeeded (Action time; Observed). Evidence: Evidence 02 — Dependency Analysis · Delivery Dashboard; Evidence 03 — Dependency Analysis · Delivery Dashboard
+- 24 Dec 2026, 01:39 PM UTC — Read for Delivery Dashboard. configuration succeeded (Action time; Observed). Evidence: Evidence 04 — Configuration Record · Delivery Dashboard
+- 24 Dec 2026, 01:39 PM UTC — Read for Notification Service. dependencies succeeded (Action time; Observed). Evidence: Evidence 01 — Dependency Analysis · Notification Service
 
-## Recorded decisions and calls
+## Investigation activity
 
-    Direct operational evidence supports an incident even if recovery followed.
-    audit_dependencies on coldchain returned 2 records.
-    audit_dependencies on dispatch_board returned 1 records.
-    Controller stopped with low_value. Diagnosis is inconclusive.
-    audit_pipelines · succeeded · 0 ms · 1efdc8cd-8021-4cc0-8ea2-3e8a9e009843,0332e99d-962d-4c63-875c-2fe72101724a
-    audit_dependencies · succeeded · 15 ms · 77dbe5eb-3b1a-4625-bc79-0fa666952574,f02b9e2f-46ee-4dd2-81d0-a11224134092
-    audit_dependencies · succeeded · 0 ms · 43878acc-9253-4dbb-90f1-a7af881b4ccf
+- Direct operational evidence supports an incident even if recovery followed.
+- Retrieved 1 record using Configuration Review for Delivery Dashboard.
+- Retrieved 1 record using Dependency Analysis for Notification Service.
+- The investigation ended because further investigation was unlikely to add useful evidence. Diagnosis status: supported.
+- Log Analysis for Delivery Dashboard — Completed in 0 ms.  Evidence: Evidence 05 — Log Analysis · Delivery Dashboard
+- Pipeline Review for Delivery Dashboard — Completed in 16 ms.  Evidence: Evidence 06 — Pipeline Run · Delivery Dashboard; Evidence 07 — Pipeline Run · Delivery Dashboard; Evidence 08 — Pipeline Run · Delivery Dashboard
+- Dependency Analysis for Delivery Dashboard — Completed in 0 ms.  Evidence: Evidence 02 — Dependency Analysis · Delivery Dashboard; Evidence 03 — Dependency Analysis · Delivery Dashboard
+- Configuration Review for Delivery Dashboard — Completed in 16 ms.  Evidence: Evidence 04 — Configuration Record · Delivery Dashboard
+- Dependency Analysis for Notification Service — Completed in 0 ms.  Evidence: Evidence 01 — Dependency Analysis · Notification Service
+- The investigation stopped because: Further investigation was unlikely to add useful evidence.
 
-## Usage
+## Execution and usage
 
-    offline_deterministic
-    326 ms
-    {"iterations":2,"tool_calls":3,"model_calls":0,"token_usage":0,"estimated_token_usage":0}
-    low_value
+- **Mode:** Rules-Based Analysis
+- **Duration:** 227 ms
+- **Tool calls:** 5
+- **Model requests:** 0
+- **Tokens:** 0 reported and 0 estimated

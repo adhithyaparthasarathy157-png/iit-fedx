@@ -45,6 +45,10 @@ export interface Evidence extends Ref {
 	redaction_applied: boolean;
 	sanitized_content: string;
 	content_truncated: boolean;
+	source_category?: string | null;
+	ingestion?: string | null;
+	source_file?: string | null;
+	record_reference?: string | number | null;
 }
 type Confidence = {
 	level: string;
@@ -112,6 +116,62 @@ export type Signal = {
 	resource_id: string;
 	timestamp: string;
 	message: string;
+	severity_hint?: string;
+	correlation_id?: string;
+};
+export type UploadCategory =
+	| "application_logs"
+	| "infrastructure_logs"
+	| "metrics"
+	| "pipeline_history"
+	| "schema_snapshots"
+	| "database_errors"
+	| "configuration_history"
+	| "deployment_history"
+	| "permission_observations"
+	| "dependency_relationships"
+	| "api_responses"
+	| "data_quality"
+	| "cloud_services"
+	| "historical_incidents";
+export type EvidenceUpload = {
+	filename: string;
+	category?: UploadCategory | null;
+	content: string;
+	field_mapping: Record<string, string>;
+};
+export type UploadPreview = {
+	files: {
+		filename: string;
+		category: UploadCategory | null;
+		accepted_records: number;
+		rejected_records: number;
+		messages: string[];
+	}[];
+	accepted_records: number;
+	rejected_records: number;
+	usable: boolean;
+};
+export type LiveStatus = {
+	configured: boolean;
+	status: string;
+	resource: string | null;
+	recent_observations: number;
+	rejected_records: number;
+};
+export type LiveObservation = {
+	source: string;
+	resource: string;
+	timestamp: string;
+	message: string;
+	severity: string | null;
+	correlation_id: string | null;
+};
+export type LiveSnapshot = {
+	status: string;
+	resource: string | null;
+	rejected_records: number;
+	observations: LiveObservation[];
 };
 export interface Report {
 	investigation_id: string;
@@ -555,6 +615,29 @@ export const api = {
 				body: signal ? JSON.stringify(signal) : undefined,
 			},
 		),
+	previewUpload: (signal: Signal, files: EvidenceUpload[]) =>
+		request<UploadPreview>("/investigations/upload/preview", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ signal, files }),
+		}),
+	startUpload: (mode: Mode, signal: Signal, files: EvidenceUpload[]) =>
+		request<{ report: Report; ingestion: UploadPreview }>(
+			`/investigations/upload?mode=${mode}`,
+			{
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ signal, files }),
+			},
+		),
+	liveStatus: () => request<LiveStatus>("/live/status"),
+	liveObservations: () => request<LiveSnapshot>("/live/observations"),
+	startLive: (mode: Mode, signal: Signal) =>
+		request<Report>(`/live/investigations?mode=${mode}`, {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(signal),
+		}),
 	workspace: async (id: string) => {
 		if (!/^[a-f0-9-]{36}$/i.test(id))
 			throw new Error("Investigation not found.");

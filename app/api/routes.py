@@ -2,14 +2,17 @@
 
 import json
 import re
+from collections import OrderedDict
 from datetime import datetime
+from hashlib import sha256
+from time import monotonic
 from typing import Literal, get_args
 from urllib.error import URLError
 from urllib.request import Request as URLRequest
 from urllib.request import urlopen
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Query, Request, status
+from fastapi import APIRouter, HTTPException, Query, Request, Response, status
 from pydantic import Field
 
 from app.adapters.catalog import Catalog
@@ -17,11 +20,14 @@ from app.config import Settings
 from app.demo_level1 import run_demo
 from app.evidence.models import EvidenceSourceType
 from app.evidence.store import SQLiteStore
+from app.ingestion import UploadPreview, UploadRequest, normalize_upload, register_uploaded
+from app.live_source import LiveLogSource
 from app.providers.base import ProviderError
 from app.providers.openai_compatible import configured_provider
 from app.schemas.base import StrictModel
 from app.schemas.signal import AbnormalSignal
 from app.tools.records import ToolCallRecord
+from app.tools.registry import Registry
 from app.workflow.application import LocalInvestigationApplication
 from app.workflow.diagnose import Report
 from app.workflow.execution import Checkpoint
@@ -84,6 +90,10 @@ class EvidenceView(StrictModel):
     retrieval_tool: str
     tool_version: str
     content_integrity_hash: str
+    source_category: str | None = None
+    ingestion: str | None = None
+    source_file: str | None = None
+    record_reference: str | int | None = None
 
 
 class TraceView(StrictModel):
@@ -91,6 +101,28 @@ class TraceView(StrictModel):
     reasoning_mode: str
     execution: Checkpoint
     decision_summaries: list[str]
+
+
+class UploadedReport(StrictModel):
+    report: Report
+    ingestion: UploadPreview
+
+
+class LiveObservation(StrictModel):
+    source: str
+    resource: str
+    timestamp: datetime
+    message: str
+    severity: str | None = None
+    correlation_id: str | None = None
+
+
+class LiveStatus(StrictModel):
+    configured: bool
+    status: str
+    resource: str | None = None
+    recent_observations: int
+    rejected_records: int
 
 
 def build_router(version: str, investigations) -> APIRouter:
@@ -102,6 +134,7 @@ def build_router(version: str, investigations) -> APIRouter:
         return HealthResponse(status="ok", version=version)
 
     settings = investigations.settings
+    recent_alerts: OrderedDict[str, tuple[float, UUID]] = OrderedDict()
 
     def configured():
         try:
@@ -116,6 +149,59 @@ def build_router(version: str, investigations) -> APIRouter:
         if mode == "ai_assisted" and not configured():
             raise HTTPException(status_code=409, detail="AI provider configuration required")
         return settings.model_copy(update={"reasoning_mode": mode})
+
+    def alert_key(signal: AbnormalSignal, evidence_digest: str | None = None) -> str:
+        identity = json.dumps(
+            [
+                signal.source,
+                signal.resource_id,
+                signal.timestamp.isoformat(),
+                signal.message,
+                signal.severity_hint.value if signal.severity_hint else None,
+                signal.correlation_id,
+                signal.correlation_ids,
+                evidence_digest,
+            ],
+            sort_keys=True,
+            separators=(",", ":"),
+        )
+        return sha256(identity.encode()).hexdigest()
+
+    def duplicate(signal: AbnormalSignal, evidence_digest: str | None = None) -> Report | None:
+        now = monotonic()
+        for key, (created, _) in list(recent_alerts.items()):
+            if now - created > 300:
+                recent_alerts.pop(key, None)
+        key = alert_key(signal, evidence_digest)
+        existing = recent_alerts.get(key)
+        if existing:
+            report = investigations.get(existing[1])
+            if report is not None:
+                recent_alerts.move_to_end(key)
+                return report
+            recent_alerts.pop(key, None)
+
+        return None
+
+    def remember(
+        signal: AbnormalSignal, report: Report, evidence_digest: str | None = None
+    ) -> None:
+        key = alert_key(signal, evidence_digest)
+        recent_alerts[key] = (monotonic(), report.investigation_id)
+        while len(recent_alerts) > 512:
+            recent_alerts.popitem(last=False)
+
+    def live_source() -> LiveLogSource:
+        return LiveLogSource(settings)
+
+    def valid_signal(signal: AbnormalSignal) -> bool:
+        return bool(re.fullmatch(r"[\w.-]+", signal.source)) and not re.search(
+            r"[\\/;$|^\x60<>]|https?:|(?:^|\s)(?:select|delete|insert|update|drop|alter|exec|"
+            r"powershell|cmd|bash|curl|sudo|bearer|password|secret|token|api.key|"
+            r"chmod|wget|rm|sh|invoke-expression)\b",
+            signal.message,
+            re.IGNORECASE,
+        )
 
     @router.get("/runtime")
     def runtime() -> Runtime:
@@ -180,18 +266,21 @@ def build_router(version: str, investigations) -> APIRouter:
 
     @router.post("/investigations", response_model=Report, status_code=status.HTTP_201_CREATED)
     def create_investigation(
-        request: Request, signal: AbnormalSignal, mode: Mode = "offline_deterministic"
+        request: Request,
+        signal: AbnormalSignal,
+        response: Response,
+        mode: Mode = "offline_deterministic",
     ) -> Report:
-        if not re.fullmatch(r"[\w.-]+", signal.source) or re.search(
-            r"[\\/;$|^\x60<>]|https?:|(?:^|\s)(?:select|delete|insert|update|drop|alter|exec|"
-            r"powershell|cmd|bash|curl|sudo|bearer|password|secret|token|api.key|"
-            r"chmod|wget|rm|sh|invoke-expression)\b",
-            signal.message,
-            re.IGNORECASE,
-        ):
+        if not valid_signal(signal):
             raise HTTPException(status_code=422, detail="Use plain alert text")
+        existing = duplicate(signal)
+        if existing:
+            response.status_code = status.HTTP_200_OK
+            return existing
         try:
-            return LocalInvestigationApplication(options(mode, request)).investigate(signal)
+            report = LocalInvestigationApplication(options(mode, request)).investigate(signal)
+            remember(signal, report)
+            return report
         except ValueError:
             raise HTTPException(
                 status_code=422, detail="Signal or configured source scope is invalid"
@@ -200,6 +289,156 @@ def build_router(version: str, investigations) -> APIRouter:
             raise HTTPException(
                 status_code=503, detail="Configured investigation sources are unavailable"
             ) from None
+
+    @router.post("/investigations/upload/preview", response_model=UploadPreview)
+    def preview_upload(request: Request, evidence: UploadRequest) -> UploadPreview:
+        options("offline_deterministic", request)
+        try:
+            return normalize_upload(evidence).summary
+        except (ValueError, TypeError, RecursionError, OverflowError):
+            raise HTTPException(status_code=422, detail="Evidence could not be validated") from None
+
+    @router.post("/investigations/upload", response_model=UploadedReport, status_code=201)
+    def upload_investigation(
+        request: Request,
+        evidence: UploadRequest,
+        response: Response,
+        mode: Mode = "offline_deterministic",
+    ) -> UploadedReport:
+        configuration = options(mode, request)
+        if evidence.signal is None:
+            raise HTTPException(status_code=422, detail="An abnormal signal is required")
+        if not valid_signal(evidence.signal):
+            raise HTTPException(status_code=422, detail="Use plain alert text")
+        normalized = normalize_upload(evidence)
+        if not normalized.summary.usable:
+            raise HTTPException(status_code=422, detail="No valid evidence records were found")
+        evidence_digest = sha256(
+            json.dumps(
+                [item.model_dump(mode="json") for item in evidence.files],
+                sort_keys=True,
+                separators=(",", ":"),
+            ).encode()
+        ).hexdigest()
+        existing = duplicate(evidence.signal, evidence_digest)
+        if existing:
+            response.status_code = status.HTTP_200_OK
+            return UploadedReport(report=existing, ingestion=normalized.summary)
+        try:
+            registry = Registry()
+            register_uploaded(registry, normalized.records)
+            resources = frozenset(
+                resource for by_resource in normalized.records.values() for resource in by_resource
+            )
+            report = LocalInvestigationApplication(configuration).investigate_isolated(
+                evidence.signal, registry, resources
+            )
+            remember(evidence.signal, report, evidence_digest)
+            return UploadedReport(report=report, ingestion=normalized.summary)
+        except (OSError, RuntimeError, ProviderError, ValueError, OverflowError):
+            raise HTTPException(
+                status_code=503, detail="Uploaded evidence investigation failed"
+            ) from None
+
+    @router.get("/live/status", response_model=LiveStatus)
+    def get_live_status() -> LiveStatus:
+        source = live_source()
+        if not source.configured:
+            return LiveStatus(
+                configured=False,
+                status="not_configured",
+                recent_observations=0,
+                rejected_records=0,
+            )
+        records, rejected, connected = source.snapshot()
+        if not connected:
+            return LiveStatus(
+                configured=True,
+                status="source_unavailable",
+                resource=source.resource,
+                recent_observations=0,
+                rejected_records=rejected,
+            )
+        recent = [item for item in records if source.recent(item)]
+        return LiveStatus(
+            configured=True,
+            status="connected" if recent else "no_recent_observations",
+            resource=source.resource,
+            recent_observations=len(recent),
+            rejected_records=rejected,
+        )
+
+    @router.get("/live/observations")
+    def get_live_observations() -> dict:
+        source = live_source()
+        records, rejected, connected = source.snapshot()
+        recent = [item for item in records if source.recent(item)] if connected else []
+        events = []
+        for item in recent:
+            try:
+                content = json.loads(item.content)
+            except (ValueError, TypeError):
+                continue
+            events.append(
+                LiveObservation(
+                    source="configured-live-log",
+                    resource=source.resource,
+                    timestamp=item.timestamp,
+                    message=content.get("message", ""),
+                    severity=content.get("severity") or content.get("status"),
+                    correlation_id=(content.get("correlations") or {}).get("event"),
+                )
+            )
+        state = (
+            "not_configured"
+            if not source.configured
+            else "source_unavailable"
+            if not connected
+            else "connected"
+            if events
+            else "no_recent_observations"
+        )
+        return {
+            "status": state,
+            "resource": source.resource,
+            "rejected_records": rejected,
+            "observations": events,
+        }
+
+    @router.post("/live/investigations", response_model=Report, status_code=201)
+    def investigate_live(
+        request: Request,
+        signal: AbnormalSignal,
+        response: Response,
+        mode: Mode = "offline_deterministic",
+    ) -> Report:
+        configuration = options(mode, request)
+        if not valid_signal(signal):
+            raise HTTPException(status_code=422, detail="Use plain alert text")
+        source = live_source()
+        if not source.configured or signal.resource_id != source.resource:
+            raise HTTPException(
+                status_code=422, detail="Signal is outside the configured live source scope"
+            )
+        existing = duplicate(signal)
+        if existing:
+            response.status_code = status.HTTP_200_OK
+            return existing
+        records, _, connected = source.snapshot()
+        if not connected or not records:
+            raise HTTPException(
+                status_code=503, detail="Configured live source is unavailable or empty"
+            )
+        registry = Registry()
+        register_uploaded(registry, {"logs": {source.resource: records}}, prefix="live")
+        try:
+            report = LocalInvestigationApplication(configuration).investigate_isolated(
+                signal, registry, frozenset({source.resource})
+            )
+            remember(signal, report)
+            return report
+        except (OSError, RuntimeError, ProviderError, ValueError, OverflowError):
+            raise HTTPException(status_code=503, detail="Live investigation failed") from None
 
     @router.get("/investigations/{investigation_id}", response_model=Report)
     def get_investigation(investigation_id: UUID) -> Report:
@@ -223,6 +462,10 @@ def build_router(version: str, investigations) -> APIRouter:
                 retrieval_tool=item.retrieval_tool,
                 tool_version=item.tool_version,
                 content_integrity_hash=item.content_integrity_hash,
+                source_category=item.provenance_metadata.get("category"),
+                ingestion=item.provenance_metadata.get("ingestion"),
+                source_file=item.provenance_metadata.get("filename"),
+                record_reference=item.provenance_metadata.get("record_reference"),
                 evidence_id=item.evidence_id,
                 source_type=item.source_type,
                 resource_id=item.resource_id,

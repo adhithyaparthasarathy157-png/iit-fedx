@@ -29,6 +29,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         description="Read-only evidence-driven incident investigation foundation.",
         version=APP_VERSION,
         docs_url="/docs" if active_settings.app_environment != "production" else None,
+        max_body_size=5 * 1024 * 1024,
     )
 
     @application.exception_handler(RequestValidationError)
