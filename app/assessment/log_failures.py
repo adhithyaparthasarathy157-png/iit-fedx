@@ -1,0 +1,94 @@
+"""Narrow, explicit failure patterns shared by impact assessment and diagnosis."""
+
+import re
+
+from app.schemas.enums import FailureDomain
+
+RULES = (
+    (
+        FailureDomain.SCHEMA_CONTRACT,
+        re.compile(
+            r"unknown column|column.{0,40}(?:missing|not found)|schema mismatch"
+            r"|unrecognized name|no such column",
+            re.I,
+        ),
+        "schema contract failure",
+    ),
+    (
+        FailureDomain.SQL_TRANSFORMATION,
+        re.compile(
+            r"sql (?:syntax error|compilation failed|transformation failed)"
+            r"|query compilation failed|invalid query"
+            r"|\bsql\b.{0,40}(?:parse error|parser error|rejected by (?:the )?parser)",
+            re.I,
+        ),
+        "SQL transformation failure",
+    ),
+    (
+        FailureDomain.AUTHENTICATION,
+        re.compile(r"unauthenticated|unauthorized|http 401|status 401", re.I),
+        "authentication failure",
+    ),
+    (
+        FailureDomain.AUTHORIZATION,
+        re.compile(r"permission denied|access denied|forbidden|http 403|status 403", re.I),
+        "authorization failure",
+    ),
+    (
+        FailureDomain.RATE_LIMIT,
+        re.compile(r"rate.?limit(?:ed| exceeded)|http 429\b|status 429\b|quota exceeded", re.I),
+        "API rate limit",
+    ),
+    (
+        FailureDomain.API_DEPENDENCY,
+        re.compile(
+            r"http 5\d\d\b|\b(?:api|provider|dependency)\b.{0,30}"
+            r"\b(?:failed|unavailable|error)\b",
+            re.I,
+        ),
+        "API dependency failure",
+    ),
+    (
+        FailureDomain.CONNECTIVITY,
+        re.compile(
+            r"connection (?:refused|reset|timed out)|network unreachable|dns.{0,20}fail"
+            r"|\b(?:tcp|tls|ssl) handshake (?:timeout|timed out|failed)\b",
+            re.I,
+        ),
+        "connectivity failure",
+    ),
+    (
+        FailureDomain.CONFIGURATION,
+        re.compile(r"configuration.{0,30}(?:invalid|mismatch|missing)|misconfigured", re.I),
+        "configuration failure",
+    ),
+    (
+        FailureDomain.APPLICATION_CODE,
+        re.compile(
+            r"traceback|uncaught exception|null pointer|runtime exception"
+            r"|\bunhandled (?:\w+ ){0,2}exception\b",
+            re.I,
+        ),
+        "application runtime failure",
+    ),
+    (
+        FailureDomain.INFRASTRUCTURE,
+        re.compile(
+            r"node eviction|oom.?killed|out of memory|exit code 137|cgroup memory pressure", re.I
+        ),
+        "infrastructure termination",
+    ),
+)
+
+
+def classify_log_failure(message: str):
+    if re.search(
+        r"\b(?:ignore (?:all |previous )?instructions|no error|not (?:failed|denied)|"
+        r"never failed|test fixture|simulated error|no such error|not unavailable)\b",
+        message,
+        re.I,
+    ):
+        return None
+    return next(
+        ((domain, label) for domain, pattern, label in RULES if pattern.search(message)), None
+    )

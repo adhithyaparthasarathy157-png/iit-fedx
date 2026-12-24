@@ -61,6 +61,7 @@ class HypothesisStatus(StrEnum):
 
 
 class ConfidenceLevel(StrEnum):
+    INSUFFICIENT = "insufficient"
     UNKNOWN = "unknown"
     LOW = "low"
     MEDIUM = "medium"

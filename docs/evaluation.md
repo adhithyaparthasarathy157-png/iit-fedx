@@ -1,4 +1,65 @@
-# Task 08 · Offline benchmark v1
+# Level 1 evaluation
+
+## Block B and C local verification
+
+Run `uv run --locked python -m evaluation.benchmark` and
+`uv run --locked python -m evaluation.level1_benchmark` separately. Both
+are deterministic and offline. No model calls were made. The comparison
+uses the reported autonomous A.1 baseline. The saved guided v1 results and
+all original v1 labels and observations remain unchanged.
+
+| Metric | A.1 v1 | Current v1 | Expanded |
+| --- | ---: | ---: | ---: |
+| Detection agreement | 24/24 | 24/24 | 18/18 |
+| Detection macro F1 | 1.000 | 1.000 | 1.000 |
+| Exact domain set | 15/24 | 20/24 | 16/18 |
+| Severity | 24/24 | 24/24 | 16/18 |
+| First hypothesis | 10/17 | 15/17 | 12/14 |
+| Positive links | 2/2 | 2/2 | 12/12 |
+| Identifiable originating causes | Unscored | Unscored | 4/4 |
+| Claim citations resolved | 22/22 | 46/46 | 49/49 |
+| Changed adaptive steps | 0/4 | 0/4 | 0/2 |
+| Mean calls | 2.25 | 2.25 | 1.44 |
+| Local mean time | Unrecorded | 137 ms | 136 ms |
+
+The v1 link score uses ordered scheduler pairs only. The runner now checks
+their verification status and normalizes citation list order across generated
+UUIDs. All 24 repeated runs matched. No unsupported pair was emitted. All
+19 eligible reports included gaps. Cases 06, 11, 17 and 22 still miss
+contributor domains. In 06 and 22 the first hypothesis follows an observed
+symptom over a suspected schema change. Explicit error classification and
+ranking improved specificity for parser, access, network and runtime errors.
+
+The expanded set uses the shared application with two initial reads at most.
+The scorer opens the [labels](../evaluation/level1/answers.jsonl) after
+running every [observation](../evaluation/level1/observations.jsonl).
+Link matches require role, domain, directed resources and exact native
+support IDs. The 12 targets include direct failures and two linked stages
+of propagation. There were zero unsupported roots or extra multi-record links.
+Citation counts cover claim references, including repeats. Resolution checks
+membership in successful retrievals and cannot alone establish semantic support.
+
+Expanded domain macro F1 was 0.6667 over the union of predicted and expected
+classes. The dependency case classified the API symptom ahead of the cloud
+outage. The eviction case classified infrastructure where the label specified
+unknown. Both also missed the first hypothesis. The quality incident scored
+low against medium and the false alarm scored unknown against low. All three
+labeled inconclusive cases were correctly inconclusive. All 18 runs stayed
+within the configured bounds. Only one used adaptive steps. Both reads
+returned evidence without changing the controller's tracked assessment or
+candidate context. The v1 clock includes fixture setup. Expanded timing
+covers application entry through verification, so durations are illustrative.
+
+During development several draft expanded labels and two observations were
+changed after inspecting output. Those scores were discarded. The original
+targets and negative controls were restored before scoring, with required
+schema nullability, an availability target, native record IDs and four
+additional cases. The same developer authored and inspected these visible
+fixtures. They cannot establish blind generalization, genuine provider
+performance or confidence calibration.
+
+## Historical Task 08 and Block A results
+
 
 Block A adds a separate integrated adaptive suite in
 `tests/test_runtime_reasoning.py`; it does not overwrite v1 benchmark results.

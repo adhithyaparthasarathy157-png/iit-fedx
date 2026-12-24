@@ -1,60 +1,95 @@
 # Incident Intelligence
 
-Level 1 incident investigation framework. The verified offline foundation,
-evidence gateway, assessment, planning, recovery and diagnosis demonstrations
-remain available. The single-signal autonomous source selection demo is
-`uv run --locked python -m app.demo_autonomous`; it uses synthetic catalog
-files and deterministic rules. The live loopback HTTP demo is
-`uv run --locked python -m app.demo_live_service`; it exposes only synthetic
-pipeline events over GET and reads them through the Gateway. See
-[Level 1 readiness](docs/level1-readiness.md) for current limits.
+An evidence-grounded, read-only Level 1 incident investigation framework for
+the IITM FedEx SMART Center Hackathon. A single abnormal signal drives bounded
+evidence discovery, incident assessment, competing hypotheses, adaptive reads,
+timeline and dependency reconstruction, causal diagnosis, and a replay-verified
+incident report. It has no remediation tools.
 
-Incident Intelligence is a read-only, evidence-driven framework for Level 1 of
-the IITM FedEx SMART Center Hackathon: **observe → detect → investigate →
-diagnose**. It is an advisor, never a remediation operator.
+## Run locally
 
-The current local checkpoint includes offline data adapters, investigation
-planning and recovery, plus Block A runtime reasoning integration. The HTTP
-service still exposes only liveness and framework documentation.
-
-## Architecture
-
-```text
-AbnormalSignal -> validated shared state -> scoped gateway -> SQLite
-                         |                         |
-             evidence-aware context      read-only tool policy
-                         |                         |
-          structured provider advice -> bounded controller -> Gateway reads
-```
-
-The runtime agent is deliberately distinct from the development environment:
-the runtime tool policy permits only declared reads of logs, metrics, traces,
-tickets, source, and metadata. It rejects mutation, shell/Python execution,
-unrestricted network access, and writes to cloud, databases, filesystems, or
-investigated repositories.
-
-## Prerequisites
-
-- CPython 3.11 (the requested 3.12 was unavailable in the verified environment)
-- [uv](https://docs.astral.sh/uv/)
-- Docker Compose is optional. Its configuration passed validation. Container startup remains unverified.
-
-## Setup and verification
-
-From this project directory:
+Requires Python 3.11 or 3.12 and `uv`.
 
 ```powershell
-uv --cache-dir .uv-cache sync --locked --all-groups --python 3.11
-uv run pytest
-uv run ruff check .
-uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
+uv sync --locked
+uv run --locked pytest -ra
+uv run --locked ruff check .
+uv run --locked ruff format --check .
 ```
 
-The service starts without cloud credentials or an API key. Check it with:
+The five synthetic scenarios use the same application and Gateway.
 
 ```powershell
-Invoke-WebRequest http://127.0.0.1:8000/health | Select-Object -Expand Content
+uv run --locked python -m app.demo_level1
+uv run --locked python -m app.demo_level1 --case upstream
+uv run --locked python -m app.demo_level1 --case permission
+uv run --locked python -m app.demo_level1 --case false-alarm
+uv run --locked python -m app.demo_level1 --case insufficient
+uv run --locked python -m app.demo_level1 --mode simulated_ai --case schema
+uv run --locked python -m app.demo_level1 --case schema --json examples/sample-level1-report.json
 ```
+
+The default mode is offline deterministic and needs no key or network access.
+`simulated_ai` is a local simulation. `ai_assisted` uses the configured
+OpenAI-compatible provider when credentials and endpoint settings are present.
+No genuine external model call was made for this checkpoint.
+
+The [sample report](examples/sample-level1-report.json) includes the sanitized
+signal, observations by ID, controller decisions, confidence and usage.
+Run `uv run --locked python -m app.demo_live_service` for an actual loopback
+HTTP read of synthetic scheduler events. Both demonstrations use temporary stores.
+
+## Local API
+
+Start the synthetic backend on loopback.
+
+```powershell
+uv run --locked uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Open `http://127.0.0.1:8000/docs` for the local OpenAPI UI. The catalog and
+database paths come from server settings. Requests cannot select sources,
+queries, providers, or filesystem paths. Submit the following sample signal.
+
+```powershell
+$body = @{ source = 'synthetic-monitor'; resource_id = 'transform'; message = 'Rollup failure'; timestamp = '2026-05-04T08:03:00Z' } | ConvertTo-Json
+$report = Invoke-RestMethod http://127.0.0.1:8000/investigations -Method Post -ContentType 'application/json' -Body $body
+$report.investigation_id
+Invoke-RestMethod "http://127.0.0.1:8000/investigations/$($report.investigation_id)"
+```
+
+Endpoints are `GET /health`, `POST /investigations`,
+`GET /investigations/{investigation_id}`,
+`GET /investigations/{investigation_id}/evidence`,
+`GET /investigations/{investigation_id}/timeline`, and
+`GET /investigations/{investigation_id}/trace`. POST runs synchronously. GET returns the terminal checkpoint and report. The evidence view
+returns up to 2,000 characters of sanitized content per item with a truncation flag.
+The API persists final reports
+in local SQLite. Keep this unauthenticated demonstration on loopback.
+
+## Diagnosis and evaluation
+
+The verifier can establish an origin from a removed column and matching
+consumer error, a changed setting and explicit rejection, a deployed revision
+and regression record, or an upstream outage tied to an affected operation.
+Direct logs can establish proximate SQL, authentication,
+authorization, API, rate-limit, connectivity, configuration, application-code,
+and infrastructure failures. Pipeline, quality, service-health, and metric
+observations establish proximate conditions. A blocked task alone does not
+establish why its prerequisite failed. Unknown or weakly supported causes stay
+unresolved. Model proposals remain provisional until application checks pass.
+
+Run the preserved 24-case benchmark and the separate 18-case Level 1 set.
+
+```powershell
+uv run --locked python -m evaluation.benchmark
+uv run --locked python -m evaluation.level1_benchmark
+```
+
+The expanded set keeps observations separate from expected labels. Its local
+deterministic results are in [evaluation notes](docs/evaluation.md). These
+synthetic results do not represent external model performance or hidden
+hackathon cases.
 
 ## Configuration
 
@@ -95,17 +130,25 @@ different evidence. The local simulated policy is not model intelligence. See
 - Redaction is only defense in depth; it is not complete DLP or PII detection.
 - No runtime capability can remediate an investigated system.
 
-## Current status and limitations
+## Boundaries and limitations
 
-The original in-memory readers and manifest-backed offline readers coexist.
-Task 04 assesses offline observations. The configured model provider now
-connects to the actual investigation controller; model output remains
-provisional and reads pass through the Gateway. Only mock/injected providers
-were tested. Production connectors, generalized causal verification, blind
-evaluation and external model execution remain incomplete. Each tool
-invocation consumes a new attempt after authorization, even with a repeated
-request ID.
-See [traceability](docs/requirements-traceability.md).
+- Evidence reads are restricted to declared local catalog sources and
+  authorized resources. Reports replay against persisted call/evidence
+  provenance before they are returned.
+- Retrieved text is untrusted; recognized sensitive values are masked. This is
+  not a complete DLP system.
+- No production connector, live GCP access, paid model request, or genuine
+  external provider run was used in verification.
+- Causal patterns are explicit and conservative. There is no statistical
+  confidence calibration, and broader unseen causal mechanisms may remain
+  inconclusive.
+- Local SQLite persistence and loopback service are not tenant isolation or
+  production deployment controls.
+
+See [architecture](docs/architecture.md),
+[requirements traceability](docs/requirements-traceability.md),
+[readiness](docs/level1-readiness.md), and
+[security and reliability](docs/security-reliability.md).
 
 ## Task 03 shipment demonstration
 
@@ -130,7 +173,7 @@ uv --cache-dir .uv-cache --offline run --locked python -m app.demo_assessment
 Three isolated investigations demonstrate a pipeline failure, an alert
 countered by recovered measurements and insufficient evidence. Evidence
 UUIDs change on each run. See the [assessment guide](docs/incident-assessment.md).
-Level 1 investigation remains incomplete.
+See the unified demonstration above for the complete local workflow.
 
 Audit 02 adds provisional failure domains with evidence links. Start with the
 [project plan and requirements register](docs/requirements-traceability.md)
@@ -142,7 +185,7 @@ organizer rules to traceability. Detailed scoring and severity rules remain unve
 Run `uv --cache-dir .uv-cache --offline run --locked python -m app.demo_planning`.
 The [planning guide](docs/investigation-planning.md) explains the evidence,
 alternative explanations, read priorities and stopping rules. Plans are saved
-locally. Opening a verified v1 or v2 database upgrades it to v3. Back up
+locally. Opening a verified v1, v2 or v3 database upgrades it to v4. Back up
 persistent databases before upgrading. The demo uses temporary storage.
 
 ## Task 06 adaptive investigation
@@ -165,4 +208,4 @@ dependency impact and explicit abstention where a mechanism is unknown.
 Run `python -m evaluation.benchmark` for a local, twice-repeated synthetic
 benchmark. See [metrics and limitations](docs/evaluation.md) and
 [security and reliability](docs/security-reliability.md). The 24 scenarios
-include only two verifiable local causes. Audit 03 remains pending.
+include only two verifiable local causes. The expanded benchmark is scored separately.

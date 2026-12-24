@@ -40,6 +40,12 @@ CREATE TABLE checkpoints(i TEXT,seq INTEGER,p TEXT,payload TEXT NOT NULL,digest 
 PRAGMA user_version=3;
 """
 
+_REPORTS = """
+CREATE TABLE reports(i TEXT PRIMARY KEY NOT NULL REFERENCES investigations(i),
+ payload TEXT NOT NULL) STRICT;
+PRAGMA user_version=4;
+"""
+
 
 class EvidenceRepository(Protocol):
     def history(self, investigation_id: UUID, *, limit: int = 100) -> list[ToolCallRecord]: ...
@@ -87,7 +93,13 @@ class SQLiteStore:
         with self._connection() as db:
             db.execute("BEGIN IMMEDIATE")
             version = db.execute("PRAGMA user_version").fetchone()[0]
-            versions = ("", _V1, _V1 + _PLANS, _V1 + _PLANS + _RUNS)
+            versions = (
+                "",
+                _V1,
+                _V1 + _PLANS,
+                _V1 + _PLANS + _RUNS,
+                _V1 + _PLANS + _RUNS + _REPORTS,
+            )
             if version not in range(len(versions)):
                 raise ValueError("unsupported evidence database")
             with closing(sqlite3.connect(":memory:")) as expected:
@@ -95,7 +107,7 @@ class SQLiteStore:
                 expected.executescript(versions[version])
                 if schema(db) != schema(expected):
                     raise ValueError("unsupported evidence database")
-            for migration in (_V1, _PLANS, _RUNS)[version:]:
+            for migration in (_V1, _PLANS, _RUNS, _REPORTS)[version:]:
                 for statement in migration.strip().split(";"):
                     if statement.strip():
                         db.execute(statement)
@@ -263,6 +275,34 @@ class SQLiteStore:
             return db.execute(
                 "SELECT count(*) FROM facts WHERE i=?", (str(investigation_id),)
             ).fetchone()[0]
+
+    def save_report(self, report) -> None:
+        from app.workflow.diagnose import Report
+
+        report = Report.model_validate(report.model_dump())
+        with self._connection() as db:
+            if not db.execute(
+                "SELECT 1 FROM investigations WHERE i=?", (str(report.investigation_id),)
+            ).fetchone():
+                raise ValueError("report investigation does not exist")
+            db.execute(
+                "INSERT INTO reports VALUES(?,?)",
+                (str(report.investigation_id), report.model_dump_json()),
+            )
+
+    def get_report(self, investigation_id: UUID):
+        from app.workflow.diagnose import Report
+
+        with self._connection() as db:
+            row = db.execute(
+                "SELECT payload FROM reports WHERE i=?", (str(investigation_id),)
+            ).fetchone()
+        if not row:
+            return None
+        report = Report.model_validate_json(row[0])
+        if report.investigation_id != investigation_id:
+            raise ValueError("report identity mismatch")
+        return report
 
     def list_evidence(
         self,

@@ -65,6 +65,12 @@ def execute(case, root):
     names = {f.evidence_id: json.loads(f.sanitized_content)["id"] for f in facts}
     d = report.diagnosis
     cp = report.execution
+    verified_prerequisite = any(
+        claim.role == "proximate_failure"
+        and claim.relationship == "failed task -> declared blocked prerequisite"
+        and claim.verification_status.value == "verified"
+        for claim in d.causal_claims
+    )
     with store._connection() as db:
         if (
             db.execute("PRAGMA integrity_check").fetchone()[0] != "ok"
@@ -78,9 +84,13 @@ def execute(case, root):
         domains=sorted(report.failure_domains),
         severity=report.severity,
         ranked=[h.proposed_failure_domain for h in d.alternative_hypotheses],
-        cause=[names[d.prerequisite_event], names[d.blocked_event]] if d.causal_chain else [],
+        cause=[names[d.prerequisite_event], names[d.blocked_event]]
+        if verified_prerequisite
+        and d.prerequisite_event is not None
+        and d.blocked_event is not None
+        else [],
         evidence=sorted(names.values()),
-        citations=[sorted(ids) for ids in claims],
+        citations=sorted(sorted(ids) for ids in claims),
         resolution=d.resolution,
         reason=cp.reason,
         missing=bool(report.missing_evidence),

@@ -1,5 +1,7 @@
 # Requirements traceability
 
+See [Block B and C verification](#block-b-and-c-verification) for the current checkpoint.
+
 | Hackathon requirement | Planned component | Status through Task 04 | Test coverage |
 | --- | --- | --- | --- |
 | Abnormal signal ingestion | `AbnormalSignal` | Implemented | valid, invalid, timezone tests |
@@ -126,7 +128,7 @@ Contract checks verify structure only.
 
 | ID and requirement | Implementation | Verification | Status and remaining owner |
 | --- | --- | --- | --- |
-| R01 Signal intake | schemas/signal.py | contracts validation | Partial, API 09 |
+| R01 Signal intake | schemas/signal.py | contracts validation | Implemented for local POST and CLI intake |
 | R02 Incident and false alarm | assessment/engine.py | assessment recovery, audit02_cases | Implemented offline, evaluate 08 |
 | R03 Failure domains | assessment/models.py and engine.py | audit02 domains | Partial, validate mappings 08 |
 | R04 Severity | assessment/engine.py | assessment freshness, audit02 outage | Partial, rubric review 08 |
@@ -134,7 +136,7 @@ Contract checks verify structure only.
 | R06 Autonomous collection | workflow/discovery.py, controller.py and Gateway | discovery, integration and six paired scenario cases | Integrated local path; synthetic only |
 | R07 Timeline | workflow/reconstruction.py and hypotheses/context.py | temporal context and paired controller tests | Timeline references influence simulated ranking; causality remains separate |
 | R08 Dependencies | workflow/reconstruction.py, planner.py and hypotheses/context.py | cross-resource relation and selection test | Authorized edge influence checked; no live topology |
-| R09 Root cause | workflow/diagnose.py | diagnosis local mechanism | Partial, scheduler only |
+| R09 Root cause | workflow/diagnose.py | diagnosis local mechanism | Four bounded origin checks plus proximate scheduler failures |
 | R10 Evidence-backed chains | workflow/diagnose.py | replay forgery and association tests | Local link verified offline |
 | R11 Confidence and weak evidence | assessment/engine.py | assessment shared correlation | Partial, validate 08 |
 | R12 Missing evidence | assessment/models.py and workflow/controller.py | test_stops and test_collection_outcomes | Offline stops implemented |
@@ -142,7 +144,7 @@ Contract checks verify structure only.
 | R14 Tool and model usage, seed and version | providers/base.py, config/settings.py, workflow/execution.py | provider tests, runtime reasoning tests, recovery regression | PASS for local controller records and bounded usage; external provider unverified |
 | R15 Unseen incidents and no fixed answers | evaluation/benchmark.py | test_benchmark.py | Nine held-out synthetic cases, organizer cases unverified |
 | R16 Read-only, no remediation | tools/policy.py | security denials | Implemented locally, human approval deferred beyond Level 1 |
-| R17 No invented facts or unsupported causal claims | workflow/diagnose.py | replay and masked identifier tests | Verified offline for local scheduler mechanism |
+| R17 No invented facts or unsupported causal claims | workflow/diagnose.py | replay and masked identifier tests | Replay and linked evidence checks on synthetic incidents |
 | R18 Untrusted text and masking | security/redaction.py | test_privacy.py and test_resilience.py | Partial, offline patterns only |
 | A01 Ten authorized sources | adapters/catalog.py | audit02 all categories | Implemented offline, reliability 08 |
 | A02 Organizer scope and deliverables | Public listing below | No official tests | Partial, verify scoring and detailed rubric before Tasks 08 and 10 |
@@ -171,8 +173,8 @@ The project roadmap is the owner's sequence. It is separate from organizer stage
 | OpenAI-compatible structured provider | `app/providers/openai_compatible.py`, `app/workflow/controller.py` | provider transport and controller integration tests | PASS for mock/injected path; real credentials and provider support remain unverified |
 | Adaptive model-backed action selection | `app/hypotheses/context.py`, `app/workflow/reasoning_runtime.py`, controller | six paired synthetic cases and Gateway execution assertions | PASS for bounded synthetic paths; no genuine model score |
 | Timeline/dependency context | `app/hypotheses/context.py` | resource-specific evidence-reference test | PASS for observed evidence exposure; not causal verification |
-| Generalized causal verification | `app/workflow/diagnose.py` | diagnosis tests | PARTIAL: scheduler prerequisite only |
-| Expanded independent evaluation | `evaluation/v1` | benchmark tests | FAIL: 24 visible synthetic cases, historical baseline retained |
+| Generalized causal verification | `app/workflow/diagnose.py` | diagnosis tests | PARTIAL: four bounded origin checks and scheduler propagation |
+| Expanded independent evaluation | `evaluation/v1` | benchmark tests | PARTIAL: 24 original plus 18 expanded visible cases, blind evaluation pending |
 | Live read-only service demonstration | `app/demo_live_service.py` | local HTTP end-to-end test and demo | PARTIAL: active loopback synthetic pipeline service; no GCP connector |
 | Audits 03 and 04 | `docs/audits/audit-03.md`, `docs/audits/audit-04.md` | Findings reproduced locally | PASS: internal audit, not external review |
 
@@ -188,10 +190,10 @@ reasoning traces, and model/usage declarations.
 | Official requirement | Component | Verification | Status |
 | --- | --- | --- | --- |
 | Observe a signal and detect incident versus false alarm | signal schema and assessment | assessment suite and offline benchmark | PARTIAL: synthetic policy fixtures only |
-| Classify failure domain and severity | `app/assessment` | assessment suite, benchmark | PARTIAL: deterministic thresholds, domain 15/24 in current offline run |
+| Classify failure domain and severity | `app/assessment` | assessment suite, benchmark | PARTIAL: deterministic thresholds, see current evaluation results |
 | Investigate from one signal | `app/workflow/discovery.py`, Gateway/controller | autonomous demo and benchmark | PARTIAL: fixed source order, synthetic sources |
 | Reconstruct timeline and trace dependencies | `app/workflow/reconstruction.py` | diagnosis suite | PARTIAL: offline, dependency topology is not causation |
-| Diagnose causal root with confidence and supporting evidence | `app/workflow/diagnose.py` | replay verification and demo | PARTIAL: verified only for scheduler prerequisite pattern |
+| Diagnose causal root with confidence and supporting evidence | `app/workflow/diagnose.py` | replay verification and demo | PARTIAL: four scoped root mechanisms plus proximate links |
 | Stay read-only against investigated systems | tool policy and Gateway | security/controller tests; loopback GET demo | PASS for registered local capabilities; no GCP connector |
 | Reusable across unseen incidents; no known-answer hardcoding | planner, benchmark | visible synthetic split | PARTIAL: no genuinely blind/organizer run; narrow causal verifier |
 | Treat retrieved text as data and mask sensitive values | redaction/provider boundary | privacy and provider contract tests plus injected-provider context test | PARTIAL: tested patterns through the real controller; no genuine live model path or general DLP |
@@ -222,3 +224,12 @@ benchmark results. The test-only context-rule provider is explicitly synthetic;
 no paid or external request was made. See [Block A.1 evaluation notes](evaluation.md#block-a1-controller-verification)
 and [runtime verification](runtime-ai.md#verification-evidence) for metric
 limits and scenario details.
+
+## Block B and C verification
+
+| Requirements | Local implementation and checks | Remaining scope |
+| --- | --- | --- |
+| R01?R08 | `investigate_incident` composes the existing Gateway, planner, provider and controller. CLI, loopback, budget and API tests exercise it. | Synchronous local catalogs, fixed initial order |
+| R09?R12, R17 | Diagnosis and replay check origin, proximate links, counterevidence and missing stages. See [diagnosis](diagnosis.md). | Explicit patterns, heuristic confidence |
+| R13?R14, R16, R18 | SQLite v4 persists terminal reports. Typed GET views expose bounded evidence previews, timing, steps and model usage. API tests cover restart, rejected scope and validation privacy. | Local trusted store, no tenant authentication |
+| R15 | [Separate benchmark results](evaluation.md) cover visible v1 and expanded cases, including negative controls. | No blind or genuine model score |

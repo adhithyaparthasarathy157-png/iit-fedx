@@ -34,11 +34,14 @@
 - Genuine external model execution and provider-specific schema compatibility.
 - Broader prompt-injection resistance, calibrated confidence, a large blind
   evaluation and live GCP integration.
-- Generalized causal verification outside the scheduler prerequisite pattern.
+- Causal coverage beyond the four supported originating mechanisms.
 - A larger, independently authored and properly held-out evaluation set.
-- Live local service retrieval; current demonstration uses synthetic catalog
-  files, and provider/GCP execution was not attempted.
 
-Block A is ready for the next engineering block with external model
-verification pending. Passing local tests does not establish competition
-accuracy or production GCP compatibility.
+## Block B and C
+
+The unified application runs the catalog, CLI, local HTTP telemetry demo
+and synchronous API through the same investigation function. It supports
+separate verified root and proximate claims, report persistence and JSON
+export. See [evaluation](evaluation.md) for the 24-case regression set and
+18 additional visible scenarios. Local examination still leaves external
+provider behavior and organizer cases unverified.

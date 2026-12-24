@@ -12,12 +12,9 @@ from urllib.request import urlopen
 from uuid import UUID
 
 from app.adapters.models import SCHEMAS, instant
-from app.assessment.engine import assess
-from app.assessment.models import Policy
 from app.config import Settings
 from app.evidence.store import SQLiteStore
 from app.schemas.signal import AbnormalSignal
-from app.tools.gateway import Gateway
 from app.tools.registry import (
     OPERATIONS,
     Batch,
@@ -27,9 +24,7 @@ from app.tools.registry import (
     Registry,
     ScopedReader,
 )
-from app.workflow.diagnose import diagnose, verify_report
-from app.workflow.discovery import discover_initial
-from app.workflow.state import InvestigationState
+from app.workflow.application import InvestigationConfiguration, investigate_incident
 
 RESOURCE = "route-load"
 EVENTS = {
@@ -139,7 +134,6 @@ def demo():
             timestamp="2026-04-01T11:00:00Z",
             message="pipeline task failed",
         )
-        state = InvestigationState(original_signal=signal, budget=settings.investigation_budget)
         registry = Registry()
         for operation in EVENTS:
             registry.register(
@@ -155,16 +149,13 @@ def demo():
                 ),
                 _live_reader(base_url, operation),
             )
-        gateway = Gateway(state, registry, store, frozenset({RESOURCE}), settings)
-        policy = Policy(as_of="2026-04-01T11:03:00Z", authoritative_health_sources=[])
-        selected = discover_initial(state, store, gateway, policy, max_reads=2)
-        from app.hypotheses.planner import plan
-        from app.workflow.controller import investigate
-
-        initial = plan(state, store, gateway, policy, assess(state, store, policy))
-        checkpoint = investigate(state, store, gateway, initial)
-        report = diagnose(store, checkpoint.investigation_id, signal)
-        verify_report(store, signal, report)
+        report = investigate_incident(
+            signal,
+            InvestigationConfiguration(
+                settings, store, registry, frozenset({RESOURCE}), initial_reads=2
+            ),
+        )
+        selected = [c.operation for c in store.history(report.investigation_id)]
         print("service", base_url, "(loopback only)")
         print("selected reads", selected)
         print("retrieved evidence", len(report.evidence_references))
@@ -172,10 +163,10 @@ def demo():
             "evidence rows",
             [
                 (str(fact.evidence_id), fact.resource_id, fact.sanitized_content)
-                for fact in store.list_evidence(checkpoint.investigation_id)
+                for fact in store.list_evidence(report.investigation_id)
             ],
         )
-        print("diagnosis", report.diagnosis.resolution, report.diagnosis.root_cause_description)
+        print("diagnosis", report.diagnosis.resolution, report.diagnosis.proximate_cause)
         print(
             "candidates",
             [

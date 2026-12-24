@@ -5,7 +5,7 @@ from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 from uuid import uuid5
 
-from app.adapters.models import Edge, History, Schema
+from app.adapters.models import Edge, History, Log, Schema
 from app.assessment.engine import assess_snapshot
 from app.assessment.models import Assessment, Policy
 from app.evidence.store import SQLiteStore
@@ -19,6 +19,18 @@ from app.workflow.state import InvestigationState
 
 # Predictions are tests of mechanisms, never incident-specific conclusions.
 MECHANISMS = {
+    Domain.API_DEPENDENCY: (
+        "An unavailable provider may have interrupted a dependent request.",
+        ("dependencies", "cloud", "logs"),
+    ),
+    Domain.APPLICATION_CODE: (
+        "A runtime failure may involve a deployed change.",
+        ("repository", "configuration", "logs"),
+    ),
+    Domain.SQL_TRANSFORMATION: (
+        "An invalid transformation may have blocked execution.",
+        ("schema", "repository", "pipelines", "logs"),
+    ),
     Domain.DATA_PIPELINE: (
         "Execution or retry failure may have interrupted processing.",
         ("pipelines", "logs", "dependencies", "configuration"),
@@ -88,7 +100,7 @@ def _candidates(a, points, created, calls):
         statement, operations = MECHANISMS.get(
             domain,
             (
-                f"Degradation in {domain.value} may explain the configured metric breach.",
+                f"A {domain.value.replace('_', ' ')} failure may explain the observed disruption.",
                 ("metrics", "logs", "configuration", "cloud"),
             ),
         )
@@ -145,7 +157,14 @@ def _candidates(a, points, created, calls):
                 ),
             )
         )
-    return sorted(result, key=lambda h: (h.priority, h.proposed_failure_domain)), context
+
+    def rank(h):
+        # At equal confidence, an explicit operation error is more specific
+        # than the generic scheduler status it may explain.
+        explicit = any(isinstance(rows[k][1], Log) for k in h.supporting_evidence_ids)
+        return h.priority, not explicit, h.proposed_failure_domain
+
+    return sorted(result, key=rank), context
 
 
 def _actions(candidates, options, attempted, related_resources, signal_resource, unavailable=()):

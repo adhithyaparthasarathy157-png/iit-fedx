@@ -2,11 +2,16 @@
 
 ## Scope
 
-Tasks 01 through 07 provide scoped retrieval, assessment, planning and
+The Level 1 workflow provides scoped retrieval, assessment, planning and
 adaptive execution. One synchronous controller owns the loop. A bounded
 first-collection helper selects operations from the trusted source catalog
-when a new investigation has no evidence. An optional OpenAI-compatible
-transport exists, but is not wired into the controller or hypothesis engine.
+when a new investigation has no evidence. The API, CLI, expanded benchmark and loopback demo use
+`investigate_incident(signal, configuration)` in `app/workflow/application.py`.
+The controller can call the configured provider. The Gateway checks each
+read. The caller sets the authorized catalog and budget. The local API
+evaluates a 15-minute replay window ending three minutes after the signal.
+The reported duration spans validation through report replay. SQLite report
+persistence and HTTP serialization occur afterward.
 
 ## Module responsibilities
 
@@ -31,9 +36,9 @@ For trust boundaries see [security and reliability](security-reliability.md).
 | `app/workflow` | Budgeted shared state, diagnosis claims, and incident reports. |
 | `app/providers` | Provider-neutral protocol, deterministic fake, and bounded OpenAI-compatible transport. |
 | `app/config` | Pydantic Settings configuration. |
-| `app/api` | Health-only FastAPI surface. |
+| `app/api` | Synchronous investigations and scoped report, evidence, timeline, trace and health views. |
 
-## Planned investigation flow
+## Investigation flow
 
 ```text
 signal validation
@@ -94,7 +99,7 @@ legitimate values. Never log requests, raw observations or exception bodies.
 
 ## Persistence and limits
 
-SQLite user_version 3 retains investigations (i), calls (i,c), facts (i,e) and
+SQLite user_version 4 adds one final report per investigation and retains investigations (i), calls (i,c), facts (i,e) and
 occurrences (i,c,e). Each connection enables foreign keys. A single transaction
 writes the audit, new facts and call links. Failure rolls back and attempts
 one audit-only write. A total outage leaves only state and a safe log event.
@@ -145,7 +150,7 @@ the persisted authorized plan. See [runtime AI](runtime-ai.md).
 
 ## Restoration and validation
 
-SQLite initialization accepts the exact application v1, v2 or v3 schema or an empty
+SQLite initialization accepts the exact application v1 through v4 schema or an empty
 unversioned database. Reads and duplicate reuse compare indexed identity,
 origin and content against the fact payload. History checks returned audit
 identities and occurrence links. There is no full database scrub on startup.

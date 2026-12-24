@@ -3,7 +3,8 @@
 import json
 from collections import defaultdict
 
-from app.adapters.models import SCHEMAS, Cloud, Log, Metric, Pipeline, Quality, Schema
+from app.adapters.models import SCHEMAS, Cloud, Edge, Log, Metric, Pipeline, Quality, Schema
+from app.assessment.log_failures import classify_log_failure
 from app.assessment.models import Assessment, DomainAssessment, Finding, Policy
 from app.evidence.store import EvidenceRepository
 from app.hypotheses.models import ConfidenceAssessment
@@ -68,7 +69,10 @@ def collect(state, store, policy, gaps):
                 raise ValueError
             model = SCHEMAS[call.operation][0]
             row = model.model_validate({k: v for k, v in data.items() if k in model.model_fields})
-            if row.timestamp != t or row.resource != fact.resource_id:
+            if row.timestamp != t or (
+                row.resource != fact.resource_id
+                and not (isinstance(row, Edge) and row.target == fact.resource_id)
+            ):
                 raise ValueError
         except (ValueError, RecursionError, OverflowError):
             gaps.add("A normalized observation could not be validated.")
@@ -198,6 +202,21 @@ def assess_snapshot(state: InvestigationState, store: EvidenceRepository, policy
                 )
                 note(errors, "Concentrated errors" if repeated else "Recorded error", "support")
                 unresolved = True
+                classified = defaultdict(list)
+                for point in errors:
+                    classification = classify_log_failure(point[2].message)
+                    if classification:
+                        domain, label = classification
+                        classified[domain, label].append(point)
+                for (domain, label), explicit in classified.items():
+                    note(
+                        explicit,
+                        f"Explicit {label}",
+                        "support",
+                        f"Recorded {label}",
+                        Severity.MEDIUM,
+                    )
+                    candidates.append((domain, explicit, [], f"Explicit {label}", False))
             else:
                 note(points, "Warning or informational log only")
             if recovered:

@@ -114,7 +114,9 @@ def reconstruct(state, store, plan, points):
         t = f.event_timestamp
         note = None
         row = valid.get(k)
-        if not t:
+        if calls[f.tool_call_id].execution_status != ToolExecutionStatus.SUCCESS:
+            note = "Incomplete retrieval cannot verify a causal claim."
+        elif not t:
             note = "Missing event time. Positioned by collection only."
         elif len(versions[f.event_id]) > 1:
             note = "Ambiguous revisions of a single event."
@@ -193,6 +195,25 @@ def dependencies(plan, rows, limits, gaps):
     impacts.append(Impact(resource=root, status="direct", evidence=refs(support)))
     queue = deque([(root, 0, support)])
     links = sorted(((r.resource, r.target, k, r) for k, r in rows.items() if isinstance(r, Edge)))
+    for src, dst, key, edge in links:
+        if not any(r.resource == src and not isinstance(r, Edge) for r in rows.values()):
+            continue
+        if dst != root or src == dst or not limits.depth or len(nodes) >= limits.nodes:
+            continue
+        nodes.setdefault(src, node(src))
+        edges.append(
+            DependencyEdge(
+                source_node_id=nodes[src].node_id,
+                target_node_id=nodes[root].node_id,
+                relationship_type=DependencyRelationship._value2member_map_.get(
+                    edge.relationship, DependencyRelationship.OTHER
+                ),
+                evidence_references=refs([key]),
+                relationship_confidence=ConfidenceAssessment(
+                    level="medium", rationale="Recorded upstream topology only."
+                ),
+            )
+        )
     while queue:
         name, depth, path = queue.popleft()
         for src, dst, key, edge in links:

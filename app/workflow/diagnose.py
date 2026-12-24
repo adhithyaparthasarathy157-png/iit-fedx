@@ -1,20 +1,34 @@
 """Verify a narrow operational cause, or retain alternatives without asserting a cause."""
 
+import re
 from datetime import UTC, datetime
+from itertools import islice
 from typing import Literal
 from uuid import UUID, uuid5
 
-from pydantic import AwareDatetime, model_validator
+from pydantic import AwareDatetime, Field, model_validator
 
-from app.adapters.models import Pipeline
+from app.adapters.models import (
+    Cloud,
+    Commit,
+    Configuration,
+    Edge,
+    Log,
+    Metric,
+    Pipeline,
+    Quality,
+    Schema,
+)
 from app.assessment.engine import assess_snapshot
+from app.assessment.log_failures import classify_log_failure
 from app.assessment.models import Assessment
 from app.evidence.models import EvidenceReference
 from app.evidence.store import SQLiteStore
 from app.hypotheses.models import ConfidenceAssessment
 from app.hypotheses.plan import Candidate
-from app.schemas.enums import FailureDomain
+from app.schemas.enums import FailureDomain, VerificationStatus
 from app.schemas.signal import AbnormalSignal
+from app.security.redaction import REDACTED
 from app.workflow.controller import _digest, _history
 from app.workflow.diagnosis import CausalClaim, RootCauseDiagnosis
 from app.workflow.execution import Checkpoint
@@ -45,6 +59,7 @@ class Diagnosis(RootCauseDiagnosis):
     assumptions: list[str]
     alternative_hypotheses: list[Candidate]
     unknown_stages: list[str]
+    decision_summaries: list[str]
 
 
 class Report(IncidentReport):
@@ -57,12 +72,18 @@ class Report(IncidentReport):
     human_review: bool
     limitations: list[str]
     traversal: Limits
+    execution_duration_ms: int = Field(default=0, ge=0)
 
     @model_validator(mode="after")
     def consistent(self):
         d = self.diagnosis
         known = {r.evidence_id for r in self.evidence_references}
         cited = {r.evidence_id for r in d.context + d.contradictory}
+        cited.update(
+            r.evidence_id
+            for claim in d.causal_claims
+            for r in (*claim.supporting_evidence, *claim.contradictory_evidence)
+        )
         cited.update(r.evidence_id for impact in self.impacts for r in impact.evidence)
         cited.update(k for f in self.assessment.findings for k in f.evidence_ids)
         cited.update(k for s in self.execution.steps for k in s.evidence)
@@ -74,88 +95,459 @@ class Report(IncidentReport):
             or self.assessment.investigation_id != self.investigation_id
             or self.original_signal.signal_id != d.signal_id
             or self.assessment.signal_id != d.signal_id
-            or (d.resolution == "supported") != (d.verification_status == "verified")
-            or (
-                d.resolution == "supported"
-                and (
-                    not d.prerequisite_event
-                    or not d.blocked_event
-                    or d.prerequisite_event == d.blocked_event
-                    or {d.prerequisite_event, d.blocked_event}
-                    != {r.evidence_id for r in d.supporting_evidence}
-                )
+            or (d.resolution == "supported")
+            != (d.verification_status == VerificationStatus.VERIFIED)
+            or (d.resolution == "supported")
+            != any(
+                claim.role == "originating_root_cause"
+                and claim.verification_status == VerificationStatus.VERIFIED
+                for claim in d.causal_claims
             )
             or (d.root_cause_description is not None) != (d.resolution == "supported")
-            or (d.resolution == "supported" and (not d.causal_chain or d.contradictory))
+            or not set(d.causal_chain)
+            <= {
+                claim.claim_id
+                for claim in d.causal_claims
+                if claim.verification_status == VerificationStatus.VERIFIED
+            }
+            or (d.prerequisite_event is not None and d.prerequisite_event not in known)
+            or (d.blocked_event is not None and d.blocked_event not in known)
         ):
             raise ValueError("unsupported report")
         return self
 
 
-def _links(plan, rows, gaps):
-    """Only a scheduler-declared single prerequisite can explain a blocked task."""
-    a = plan.assessment
-    support = set(a.references("support"))
-    claims = []
-    for candidate in plan.candidates:
-        pro = set(candidate.supporting_evidence_ids)
-        against = set(candidate.contradictory_evidence_ids)
-        disputed = any(
-            rows[k].timestamp == rows[j].timestamp
-            for k in pro
-            for j in against
-            if k in rows and j in rows
-        )
-        status = "contradicted" if disputed else "inconclusive" if against else "unverified"
-        evidence = pro
-        description = candidate.description
-        pairs = set()
-        if candidate.proposed_failure_domain == "data_pipeline":
-            for k in pro:
-                child = rows.get(k)
-                if not isinstance(child, Pipeline) or child.status.lower() != "upstream_failed":
-                    continue
-                for j in pro:
-                    parent = rows.get(j)
-                    if (
-                        isinstance(parent, Pipeline)
-                        and parent.status.lower() in {"failed", "failure", "timed_out"}
-                        and parent.task
-                        and child.task
-                        and child.task != parent.task
-                        and child.upstream == [parent.task]
-                        and same_execution(parent, child)
-                        and parent.timestamp < child.timestamp
-                    ):
-                        pairs.add((j, k))
+def _claim(
+    plan,
+    kind,
+    description,
+    evidence,
+    *,
+    role,
+    status,
+    source=None,
+    target=None,
+    relationship=None,
+    contradictory=(),
+    uncertainty=None,
+    domain=FailureDomain.UNKNOWN,
+):
+    ids = tuple(sorted(set(evidence), key=str))
+    return CausalClaim(
+        claim_id=uuid5(plan.investigation_id, f"claim/{kind}/" + "/".join(map(str, ids))),
+        description=description,
+        supporting_evidence=refs(ids),
+        contradictory_evidence=refs(contradictory),
+        verification_status=status,
+        role=role,
+        failure_domain=domain,
+        source_resource=source,
+        target_resource=target,
+        relationship=relationship,
+        uncertainty=uncertainty,
+    )
+
+
+def _compatible(*observations):
+    keys = {}
+    for row in observations:
+        for key, value in row.correlations.items():
+            if REDACTED in value or keys.setdefault(key, value) != value:
+                return False
+    return True
+
+
+def _mentions(text, identifier):
+    return bool(
+        identifier
+        and REDACTED not in identifier
+        and re.search(rf"(?<![\w-]){re.escape(identifier)}(?![\w-])", text, re.I)
+    )
+
+
+def _origins(plan, rows, sources):
+    """Look for a specific mechanism, preserving the independent observation IDs."""
+    for key, log in rows.items():
         if (
-            len(pairs) == 1
-            and not gaps
-            and not against
-            and len(plan.candidates) == 1
-            and a.incident_status == "confirmed"
-            and support == set(next(iter(pairs)))
+            not isinstance(log, Log)
+            or log.resource != plan.resource
+            or key not in plan.assessment.references("support")
         ):
-            status = "verified"
-            description = (
-                "Failure of the sole prerequisite blocked its dependent task in the same run."
+            continue
+        failure = classify_log_failure(log.message)
+        if not failure or (log.severity or "").lower() not in {"error", "fatal", "critical"}:
+            continue
+        domain, _ = failure
+        prior = [
+            (k, r)
+            for k, r in rows.items()
+            if r.resource == log.resource and r.timestamp < log.timestamp and _compatible(r, log)
+        ]
+        if domain == FailureDomain.SCHEMA_CONTRACT:
+            tables = {}
+            for k, row in prior:
+                if isinstance(row, Schema) and _mentions(log.message, row.table):
+                    tables.setdefault((row.dataset, row.table), []).append((k, row))
+            for (dataset, table), versions in tables.items():
+                if len(versions) < 2:
+                    continue
+                (old_id, old), (new_id, new) = versions[-2:]
+                if (
+                    old.timestamp >= new.timestamp
+                    or old.version == new.version
+                    or any(row.timestamp == old.timestamp for _, row in versions[:-2])
+                    or not _compatible(old, new, log)
+                ):
+                    continue
+                removed = {c.name.casefold() for c in old.columns} - {
+                    c.name.casefold() for c in new.columns
+                }
+                for name in sorted(removed):
+                    column = re.escape(name)
+                    if REDACTED.casefold() not in name and re.search(
+                        rf"\b(?:unknown column|no such column|unrecognized name)"
+                        rf"[: ]+[\"'`]?{column}\b"
+                        rf"|\bcolumn [\"'`]?{column}\b.{{0,12}}(?:missing|not found)",
+                        log.message,
+                        re.I,
+                    ):
+                        yield _claim(
+                            plan,
+                            "schema-change",
+                            f"Column {name} was removed from {dataset}.{table} before the "
+                            "consumer reported that column missing.",
+                            (old_id, new_id, key),
+                            role="originating_root_cause",
+                            status=VerificationStatus.VERIFIED,
+                            source=new.resource,
+                            target=log.resource,
+                            relationship="schema change -> transformation column failure",
+                            domain=domain,
+                        )
+        elif domain == FailureDomain.CONFIGURATION:
+            configs = [(k, r) for k, r in prior if isinstance(r, Configuration)]
+            if not configs:
+                continue
+            cid, config = configs[-1]
+            if any(r.timestamp == config.timestamp for _, r in configs[:-1]):
+                continue
+            for setting, value in config.changes.items():
+                if (
+                    setting in config.settings
+                    and config.settings[setting] == value
+                    and value != REDACTED
+                    and _mentions(log.message, setting)
+                    and re.search(
+                        rf"\b{re.escape(setting)}\s+configuration\s+(invalid|mismatch|rejected)\b",
+                        log.message,
+                        re.I,
+                    )
+                ):
+                    yield _claim(
+                        plan,
+                        "configuration-change",
+                        f"The changed setting {setting} was explicitly rejected.",
+                        (cid, key),
+                        role="originating_root_cause",
+                        status=VerificationStatus.VERIFIED,
+                        source=config.resource,
+                        target=log.resource,
+                        domain=domain,
+                        relationship="effective configuration change -> explicit setting rejection",
+                    )
+        elif domain == FailureDomain.APPLICATION_CODE:
+            for cid, commit in prior:
+                if (
+                    isinstance(commit, Commit)
+                    and REDACTED not in commit.commit
+                    and log.payload.get("regression_commit") == commit.commit
+                    and log.payload.get("deployment") in commit.deployments
+                    and log.payload.get("deployment") != REDACTED
+                    and any(_mentions(log.message, path) for path in commit.files)
+                ):
+                    yield _claim(
+                        plan,
+                        "deployment",
+                        "A regression record identifies the deployed revision and changed file.",
+                        (cid, key),
+                        role="originating_root_cause",
+                        status=VerificationStatus.VERIFIED,
+                        source=commit.resource,
+                        target=log.resource,
+                        domain=domain,
+                        relationship="deployed revision -> recorded runtime regression",
+                    )
+        elif domain in {FailureDomain.API_DEPENDENCY, FailureDomain.CONNECTIVITY}:
+            for eid, edge in rows.items():
+                if (
+                    not isinstance(edge, Edge)
+                    or edge.target != log.resource
+                    or edge.resource == edge.target
+                    or edge.relationship not in {"data_flow", "runtime_dependency", "api_call"}
+                ):
+                    continue
+                for cid, cloud in rows.items():
+                    if (
+                        not isinstance(cloud, Cloud)
+                        or cloud.resource != edge.resource
+                        or sources[cid] not in plan.policy.authoritative_health_sources
+                        or cloud.kind.lower() not in {"health", "availability"}
+                        or cloud.status.lower() not in {"down", "unavailable", "outage"}
+                        or not edge.timestamp <= cloud.timestamp < log.timestamp
+                        or not _compatible(edge, cloud, log)
+                        or not (
+                            _mentions(log.message, cloud.service)
+                            or _mentions(log.message, edge.resource)
+                        )
+                        or not re.search(
+                            r"\b(unavailable|down|outage|connection refused)\b", log.message, re.I
+                        )
+                    ):
+                        continue
+                    recovered = [
+                        k
+                        for k, r in rows.items()
+                        if isinstance(r, Cloud)
+                        and (r.resource, r.service) == (cloud.resource, cloud.service)
+                        and r.status.lower() in {"up", "available", "healthy"}
+                        and cloud.timestamp <= r.timestamp <= log.timestamp
+                    ]
+                    yield _claim(
+                        plan,
+                        "dependency",
+                        "An upstream outage preceded the dependent operation's availability error.",
+                        (eid, cid, key),
+                        role="originating_root_cause",
+                        status=VerificationStatus.CONTRADICTED
+                        if recovered
+                        else VerificationStatus.VERIFIED,
+                        contradictory=recovered,
+                        source=edge.resource,
+                        target=edge.target,
+                        domain=FailureDomain.CLOUD_SERVICE,
+                        relationship="upstream service degradation -> downstream operation failure",
+                    )
+
+
+def _pipeline_cause(plan, rows):
+    points = [(key, row) for key, row in rows.items() if isinstance(row, Pipeline)]
+    pairs = {}
+    for child_id, child in points:
+        if child.status.casefold() != "upstream_failed":
+            continue
+        for parent_id, parent in points:
+            if (
+                parent.status.casefold() in {"failed", "failure", "timed_out"}
+                and parent.task
+                and child.task
+                and child.task != parent.task
+                and child.upstream == [parent.task]
+                and same_execution(parent, child)
+                and parent.timestamp
+                and child.timestamp
+                and parent.timestamp < child.timestamp
+            ):
+                pairs[(parent_id, child_id)] = (parent, child)
+    if len(pairs) != 1:
+        return None
+    (parent_id, child_id), (parent, child) = next(iter(pairs.items()))
+    recoveries = [
+        key
+        for key, recovery in points
+        if recovery.status.casefold() in {"success", "succeeded"}
+        and same_execution(parent, recovery)
+        and recovery.task in {None, parent.task, child.task}
+        and recovery.timestamp >= parent.timestamp
+    ]
+    return _claim(
+        plan,
+        "pipeline-prerequisite",
+        "A failed prerequisite blocked its dependent task in the same execution.",
+        (parent_id, child_id),
+        role="proximate_failure",
+        status=(
+            VerificationStatus.CONTRADICTED
+            if any(rows[key].timestamp <= child.timestamp for key in recoveries)
+            else VerificationStatus.INCONCLUSIVE
+            if recoveries
+            else VerificationStatus.VERIFIED
+        ),
+        source=parent.resource,
+        target=child.resource,
+        relationship="failed task -> declared blocked prerequisite",
+        uncertainty="The underlying reason for the prerequisite failure is not established.",
+        domain=FailureDomain.DATA_PIPELINE,
+        contradictory=recoveries,
+    ), (parent_id, child_id)
+
+
+def _evidence_causes(plan, rows, sources, impacts):
+    local = {k: r for k, r in rows.items() if r.resource == plan.resource}
+    # Two matches are sufficient to withhold promotion and avoid an unbounded join.
+    roots = list(islice(_origins(plan, rows, sources), 2))
+    against = set(plan.assessment.references("against"))
+    if len(roots) > 1 or against or plan.assessment.incident_status != "confirmed":
+        roots = [
+            c.model_copy(
+                update={
+                    "verification_status": VerificationStatus.INCONCLUSIVE,
+                    "contradictory_evidence": refs(
+                        against - {r.evidence_id for r in c.supporting_evidence}
+                    ),
+                    "uncertainty": "The evidence does not isolate one cause.",
+                }
             )
-            evidence = set(next(iter(pairs)))
+            if c.verification_status == VerificationStatus.VERIFIED
+            else c
+            for c in roots
+        ]
+    claims = list(roots)
+    pipeline = _pipeline_cause(plan, local)
+    for key, row in local.items():
+        if key not in plan.assessment.references("support"):
+            continue
+        ids = [key]
+        role = "proximate_failure"
+        if isinstance(row, Log) and (row.severity or "").lower() in {"error", "fatal", "critical"}:
+            failure = classify_log_failure(row.message)
+            if not failure:
+                continue
+            domain, label = failure
+            description = f"An explicit {label} was recorded for {row.resource}."
+            relationship = "recorded operation failure"
+            if pipeline:
+                parent_id = pipeline[1][0]
+                parent = local[parent_id]
+                if (
+                    row.timestamp < parent.timestamp
+                    and _compatible(row, parent)
+                    and any(
+                        k in parent.correlations
+                        for k in row.correlations
+                        if k in {"execution_id", "job", "job_id", "task_execution_id"}
+                    )
+                ):
+                    ids.append(parent_id)
+                    relationship = "operation error -> same execution task failure"
+                    description = f"The {label} preceded the same job's task failure."
+        elif isinstance(row, Quality) and (row.outcome or "").lower() in {
+            "failed",
+            "fail",
+            "invalid",
+            "error",
+        }:
+            description = f"Data quality check '{row.check}' failed on {row.resource}."
+            relationship = "failed quality expectation"
+            domain = FailureDomain.DATA_QUALITY
+        elif (
+            isinstance(row, Cloud)
+            and row.kind.lower() in {"health", "availability"}
+            and sources[key] in plan.policy.authoritative_health_sources
+            and row.status.lower() in {"down", "outage", "unavailable"}
+        ):
+            description = f"Service {row.service} was reported {row.status}."
+            relationship = "reported service degradation"
+            domain = FailureDomain.CLOUD_SERVICE
+        elif isinstance(row, Metric):
+            rule = next(
+                (m for m in plan.policy.metrics if (m.metric, m.unit) == (row.metric, row.unit)),
+                None,
+            )
+            if (
+                not rule
+                or row.value <= rule.upper
+                or key not in plan.assessment.references("support")
+            ):
+                continue
+            description = f"Metric {row.metric} exceeded its configured upper limit."
+            relationship = "observed metric breach"
+            domain = rule.domain
+            role = "contributing_condition"
+        else:
+            continue
+        disputed = [
+            k
+            for k in against
+            if k in local
+            and k not in ids
+            and type(local[k]) is type(row)
+            and local[k].timestamp >= row.timestamp
+            and _compatible(row, local[k])
+        ]
         claims.append(
-            CausalClaim(
-                claim_id=uuid5(candidate.hypothesis_id, "mechanism"),
-                description=description,
-                supporting_evidence=refs(evidence),
-                contradictory_evidence=refs(against),
-                verification_status=status,
-                uncertainty="The initiating defect is unknown."
-                if status == "verified"
-                else "Observed association only. Check mechanism and alternatives.",
+            _claim(
+                plan,
+                domain.value,
+                description,
+                ids,
+                role=role,
+                status=VerificationStatus.INCONCLUSIVE
+                if disputed or key in against
+                else VerificationStatus.VERIFIED,
+                contradictory=disputed,
+                source=row.resource,
+                target=row.resource,
+                relationship=relationship,
+                domain=domain,
             )
         )
-    if len(claims) == 1 and claims[0].verification_status == "verified":
-        return claims, next(iter(pairs))
-    return claims, (None, None)
+    if pipeline:
+        claims.append(pipeline[0])
+    for impact in impacts:
+        if impact.status == "observed_propagation":
+            evidence = [r.evidence_id for r in impact.evidence]
+            edge = next(
+                rows[k]
+                for k in evidence
+                if isinstance(rows[k], Edge) and rows[k].target == impact.resource
+            )
+            claims.append(
+                _claim(
+                    plan,
+                    "propagation",
+                    "A downstream task was blocked in the same run.",
+                    evidence,
+                    role="downstream_symptom",
+                    status=VerificationStatus.VERIFIED,
+                    source=edge.resource,
+                    target=edge.target,
+                    relationship="upstream failure -> blocked resource",
+                    domain=FailureDomain.DATA_PIPELINE,
+                )
+            )
+    return claims, pipeline[1] if pipeline else (None, None)
+
+
+def _links(plan, rows, sources, impacts):
+    """Create provisional candidate claims, then promote only structured evidence patterns."""
+    claims = [
+        _claim(
+            plan,
+            f"candidate-{candidate.hypothesis_id}",
+            candidate.description,
+            candidate.supporting_evidence_ids,
+            role="alternative_explanation",
+            status=(
+                VerificationStatus.CONTRADICTED
+                if candidate.contradictory_evidence_ids and candidate.status == "rejected"
+                else VerificationStatus.INCONCLUSIVE
+                if candidate.contradictory_evidence_ids
+                else VerificationStatus.UNVERIFIED
+            ),
+            source=candidate.originating_resource,
+            target=candidate.affected_resource,
+            relationship="provisional hypothesis",
+            domain=candidate.proposed_failure_domain,
+            contradictory=candidate.contradictory_evidence_ids,
+            uncertainty="Candidate evidence does not independently verify this explanation.",
+        )
+        for candidate in plan.candidates
+        if candidate.supporting_evidence_ids
+    ]
+    verified, pair = _evidence_causes(plan, rows, sources, impacts)
+    claims.extend(verified)
+    unique = {claim.claim_id: claim for claim in claims}
+    return list(unique.values()), pair
 
 
 def diagnose(
@@ -193,26 +585,92 @@ def diagnose(
         raise ValueError("assessment mismatch")
     limits = Limits.model_validate(limits.model_dump()) if limits else Limits()
     timeline, rows, gaps = reconstruct(state, store, p, points)
-    if cp.outcome == "interrupted" or cp.reason in {"budget_exhausted", "deadline_exceeded"}:
+    if cp.outcome == "interrupted" or cp.reason in {
+        "budget_exhausted",
+        "deadline_exceeded",
+        "model_budget_exhausted",
+    }:
         gaps.add("Execution stopped before investigation could finish.")
-    claims, (parent, child) = _links(p, rows, gaps)
     nodes, edges, impacts = dependencies(p, rows, limits, gaps)
-    verified = bool(claims and claims[0].verification_status == "verified")
+    sources = {event.event_id: event.source for event in timeline if event.clock == "event"}
+    rows = dict(
+        sorted(
+            rows.items(),
+            key=lambda item: (item[1].timestamp, type(item[1]).__name__, item[1].model_dump_json()),
+        )
+    )
+    claims, (parent, child) = _links(p, rows, sources, impacts)
+    verified_claims = [
+        claim for claim in claims if claim.verification_status == VerificationStatus.VERIFIED
+    ]
+    root_claim = next(
+        (claim for claim in verified_claims if claim.role == "originating_root_cause"), None
+    )
+    proximate_claim = next(
+        (
+            claim
+            for claim in verified_claims
+            if claim.role == "proximate_failure"
+            and (
+                not root_claim
+                or any(r in root_claim.supporting_evidence for r in claim.supporting_evidence)
+            )
+        ),
+        None,
+    )
+    # A list of simultaneous failures is not a causal sequence. Only extend
+    # a chain where the next verified claim shares an observed event.
+    chain = []
+    linked = set()
+    for claim in verified_claims:
+        ids = {ref.evidence_id for ref in claim.supporting_evidence}
+        if claim.role != "contributing_condition" and (not chain or linked & ids):
+            chain.append(claim.claim_id)
+            linked.update(ids)
+    root_verified = root_claim is not None
     resolution = (
         "supported"
-        if verified
+        if root_verified
         else "competing"
-        if len(claims) > 1
+        if len([item for item in p.candidates if item.supporting_evidence_ids]) > 1
+        or sum(claim.role == "originating_root_cause" for claim in claims) > 1
         else "inconclusive"
         if claims
         else "none"
     )
-    if not verified and a.incident_status != "false_alarm":
-        gaps.add("A directly evidenced failure mechanism is missing.")
-    if verified:
-        gaps.add("Underlying reason for prerequisite failure is unknown.")
+    if not root_verified and verified_claims:
+        gaps.add("Underlying initiating cause for the observed failure remains unknown.")
+    if not verified_claims and a.incident_status != "false_alarm":
+        gaps.add("No causal relationship passed application verification.")
     gap_list = sorted(gaps)
     did = uuid5(investigation_id, str(cp.plan_id))
+    supporting_ids = {
+        reference.evidence_id
+        for claim in verified_claims
+        for reference in claim.supporting_evidence
+    }
+    source_types = {type(rows[k]) for k in supporting_ids}
+    contradictions = set(a.references("against")) | {
+        ref.evidence_id for claim in claims for ref in claim.contradictory_evidence
+    }
+    alternative_count = len([item for item in p.candidates if item.supporting_evidence_ids])
+    if root_verified:
+        level = (
+            "high"
+            if len(root_claim.supporting_evidence) >= 3
+            and len(source_types) >= 2
+            and not contradictions
+            and alternative_count <= 1
+            and not gaps
+            else "medium"
+            if len(supporting_ids) >= 2 and not contradictions
+            else "low"
+        )
+    elif verified_claims:
+        linked_pair = any(len(c.supporting_evidence) >= 2 for c in verified_claims)
+        level = "medium" if linked_pair and not contradictions else "low"
+    else:
+        level = "insufficient"
     d = Diagnosis(
         prerequisite_event=parent,
         blocked_event=child,
@@ -220,49 +678,81 @@ def diagnose(
         investigation_id=investigation_id,
         signal_id=signal.signal_id,
         created=datetime.now(UTC),
-        domain="data_pipeline" if verified else "unknown",
-        root_cause_description=claims[0].description if verified else None,
+        domain=(
+            root_claim.failure_domain
+            if root_claim
+            else proximate_claim.failure_domain
+            if proximate_claim
+            else next(
+                (h.proposed_failure_domain for h in p.candidates if h.supporting_evidence_ids),
+                FailureDomain.UNKNOWN,
+            )
+        ),
+        root_cause_description=root_claim.description if root_claim else None,
+        proximate_cause=proximate_claim.description if proximate_claim else None,
+        originating_resource=root_claim.source_resource if root_claim else None,
+        contributing_conditions=[
+            claim.description for claim in verified_claims if claim.role == "contributing_condition"
+        ],
+        unresolved_cause=None
+        if root_claim or a.incident_status == "false_alarm"
+        else "The initiating cause is not established by retrieved evidence.",
         resolution=resolution,
-        verification_status="verified" if verified else "inconclusive",
+        verification_status="verified" if root_verified else "inconclusive",
         causal_claims=claims,
-        causal_chain=[claims[0].claim_id] if verified else [],
+        causal_chain=chain,
         affected_resources=[x.resource for x in impacts if x.status != "potential"],
-        supporting_evidence=refs(a.references("support")),
-        contradictory=refs(a.references("against")),
+        supporting_evidence=refs(supporting_ids | set(a.references("support"))),
+        contradictory=refs(contradictions),
         context=refs(a.references("context")),
         alternative_hypotheses=p.candidates,
         assumptions=["Scheduler prerequisite identifiers are local to a run."]
-        if verified
+        if parent and child
         else sorted({v for h in p.candidates for v in h.assumptions}),
-        unknown_stages=["initiating defect"] + ([] if verified else ["propagation mechanism"]),
+        unknown_stages=(
+            [] if root_claim or a.incident_status == "false_alarm" else ["initiating defect"]
+        ),
+        decision_summaries=[
+            a.rationale,
+            *(
+                f"{step.tool} on {step.resource} returned {len(step.evidence)} records."
+                for step in cp.steps
+            ),
+            *(event.summary for event in cp.reasoning_events if event.status == "succeeded"),
+            f"Controller stopped with {cp.reason}. Diagnosis is {resolution}.",
+        ],
         missing_evidence=gap_list,
         confidence=ConfidenceAssessment(
-            level="medium" if verified else "low" if claims else "unknown",
-            rationale="Explicit scheduler linkage within one run."
-            if verified
-            else "No unique verified mechanism.",
-            uncertainty="No calibrated probability.",
+            level=level,
+            rationale=(
+                f"{len(supporting_ids)} supporting observations across {len(source_types)} "
+                f"source types, {len(contradictions)} counterobservations, "
+                f"{alternative_count} supported candidates and {len(gaps)} gaps. "
+                + (
+                    "An originating mechanism was verified."
+                    if root_verified
+                    else "Only a proximate condition was verified."
+                    if verified_claims
+                    else "No initiating mechanism was verified."
+                )
+            ),
+            uncertainty="Ordinal assessment only; no calibrated probability is claimed.",
         ),
     )
     reason = {
         "false_alarm": "completed",
         "budget_exhausted": "budget_exhausted",
         "deadline_exceeded": "budget_exhausted",
+        "model_budget_exhausted": "budget_exhausted",
         "authorization_rejected": "security_policy_rejected",
         "human_input": "manual_stop",
     }.get(cp.reason, "tool_failure" if cp.outcome == "interrupted" else "insufficient_evidence")
-    # Minimize raw intake and never render retrieved narratives.
-    intake = AbnormalSignal(
-        signal_id=signal.signal_id,
-        timestamp=signal.timestamp,
-        resource_id=p.resource,
-        source="intake",
-        message="Abnormal signal",
-    )
+    if root_verified and cp.reason in {"no_eligible_actions", "low_value"}:
+        reason = "completed"
     return Report(
         incident_id=uuid5(did, "report"),
         investigation_id=investigation_id,
-        original_signal=intake,
+        original_signal=signal,
         incident_status=a.incident_status,
         severity=a.severity,
         failure_domains=a.state_update()["failure_domains"],
@@ -283,12 +773,13 @@ def diagnose(
         next_checks=sorted(
             set(a.recommended_collection)
             | {x.expected_evidence for x in p.actions}
-            | ({"Inspect the failed prerequisite run."} if verified else set())
+            | ({"Inspect the failed prerequisite run."} if parent and child else set())
         ),
         limitations=[
-            "Offline replay. Source clock precision and independence are unknown.",
-            "Topology alone cannot establish propagation.",
+            "Source clock precision and observation independence are unknown.",
+            "Temporal proximity alone does not establish causation.",
         ],
+        execution_duration_ms=sum(call.execution_duration_ms for call in calls),
     )
 
 
@@ -297,7 +788,10 @@ def verify_report(store: SQLiteStore, signal: AbnormalSignal, report: Report):
     expected = diagnose(store, report.investigation_id, signal, report.traversal)
     if report != expected.model_copy(
         update={
-            "diagnosis": expected.diagnosis.model_copy(update={"created": report.diagnosis.created})
+            "execution_duration_ms": report.execution_duration_ms,
+            "diagnosis": expected.diagnosis.model_copy(
+                update={"created": report.diagnosis.created}
+            ),
         }
     ):
         raise ValueError("unsupported incident report")

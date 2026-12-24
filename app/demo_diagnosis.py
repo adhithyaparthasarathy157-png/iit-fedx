@@ -19,7 +19,7 @@ from app.workflow.discovery import discover_initial
 from app.workflow.state import InvestigationState
 
 
-def prepare(folder, exports, reads, resource="dispatch", others=(), metadata=None):
+def synthetic_context(folder, exports, resource, others=(), metadata=None):
     root = folder / "input"
     root.mkdir()
     sources = []
@@ -52,6 +52,11 @@ def prepare(folder, exports, reads, resource="dispatch", others=(), metadata=Non
         timestamp="2026-04-01T11:00:00Z",
         source_metadata=metadata or {},
     )
+    return signal, store, registry, frozenset(scope)
+
+
+def prepare(folder, exports, reads, resource="dispatch", others=(), metadata=None):
+    signal, store, registry, scope = synthetic_context(folder, exports, resource, others, metadata)
     state = InvestigationState(original_signal=signal)
     gateway = Gateway(state, registry, store, frozenset(scope), Settings(_env_file=None))
     for op, target in reads:

@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     app_environment: Literal["development", "test", "production"] = "development"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     database_path: Path = Path("data/incident-intelligence.db")
+    source_catalog_path: Path = Path("evaluation/datasets/sample_platform")
     investigation_max_iterations: PositiveInt = Field(default=12, le=100)
     investigation_max_tool_calls: PositiveInt = Field(default=40, le=1_000)
     investigation_max_model_calls: PositiveInt = Field(default=12, le=500)

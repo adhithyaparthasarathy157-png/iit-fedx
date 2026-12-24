@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from typing import Literal
 from uuid import UUID, uuid4
 
 from pydantic import Field, model_validator
@@ -9,7 +10,7 @@ from pydantic import Field, model_validator
 from app.evidence.models import EvidenceReference
 from app.hypotheses.models import ConfidenceAssessment, Hypothesis
 from app.schemas.base import StrictModel
-from app.schemas.enums import VerificationStatus
+from app.schemas.enums import FailureDomain, VerificationStatus
 
 
 class CausalClaim(StrictModel):
@@ -18,6 +19,17 @@ class CausalClaim(StrictModel):
     supporting_evidence: list[EvidenceReference] = Field(default_factory=list)
     contradictory_evidence: list[EvidenceReference] = Field(default_factory=list)
     verification_status: VerificationStatus = VerificationStatus.UNVERIFIED
+    role: Literal[
+        "originating_root_cause",
+        "proximate_failure",
+        "contributing_condition",
+        "downstream_symptom",
+        "alternative_explanation",
+    ] = "alternative_explanation"
+    failure_domain: FailureDomain = FailureDomain.UNKNOWN
+    source_resource: str | None = Field(default=None, max_length=512)
+    target_resource: str | None = Field(default=None, max_length=512)
+    relationship: str | None = Field(default=None, max_length=1_000)
     uncertainty: str | None = Field(default=None, max_length=2_000)
 
     @model_validator(mode="after")
@@ -33,6 +45,10 @@ class CausalClaim(StrictModel):
 
 class RootCauseDiagnosis(StrictModel):
     root_cause_description: str | None = Field(default=None, max_length=5_000)
+    proximate_cause: str | None = Field(default=None, max_length=5_000)
+    originating_resource: str | None = Field(default=None, max_length=512)
+    contributing_conditions: list[str] = Field(default_factory=list, max_length=256)
+    unresolved_cause: str | None = Field(default=None, max_length=2_000)
     causal_claims: list[CausalClaim] = Field(default_factory=list)
     causal_chain: list[UUID] = Field(default_factory=list)
     affected_resources: list[str] = Field(default_factory=list)
@@ -49,11 +65,19 @@ class RootCauseDiagnosis(StrictModel):
             raise ValueError("duplicate claim identity")
         if not set(self.causal_chain).issubset(claim_ids):
             raise ValueError("causal_chain must reference declared causal_claims")
+        verified_ids = {
+            claim.claim_id
+            for claim in self.causal_claims
+            if claim.verification_status is VerificationStatus.VERIFIED
+        }
+        if not set(self.causal_chain).issubset(verified_ids):
+            raise ValueError("causal_chain may reference only verified claims")
         if self.verification_status is VerificationStatus.VERIFIED:
-            if any(
-                c.verification_status != VerificationStatus.VERIFIED for c in self.causal_claims
+            if not self.root_cause_description or not any(
+                c.role == "originating_root_cause"
+                and c.verification_status is VerificationStatus.VERIFIED
+                and c.claim_id in self.causal_chain
+                for c in self.causal_claims
             ):
-                raise ValueError("verified diagnosis requires verified claims")
-            if not self.root_cause_description or not self.causal_claims:
                 raise ValueError("a verified diagnosis requires a root cause and causal claims")
         return self

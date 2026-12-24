@@ -1,13 +1,16 @@
-"""FastAPI entry point for the Task 01 foundation."""
+"""Local Level 1 investigation API."""
 
 from __future__ import annotations
 
 import structlog
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 
 from app.api.routes import build_router
 from app.config.settings import Settings
 from app.observability.logging import configure_logging
+from app.workflow.application import LocalInvestigationApplication
 
 APP_VERSION = "0.1.0"
 
@@ -24,8 +27,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         version=APP_VERSION,
         docs_url="/docs" if active_settings.app_environment != "production" else None,
     )
+
+    @application.exception_handler(RequestValidationError)
+    async def invalid_request(request: Request, exc: RequestValidationError) -> JSONResponse:
+        # Framework validation details can contain rejected values, including secrets.
+        return JSONResponse(status_code=422, content={"detail": "Invalid request fields"})
+
     application.state.settings = active_settings
-    application.include_router(build_router(APP_VERSION))
+    investigations = LocalInvestigationApplication(active_settings)
+    application.state.investigations = investigations
+    application.include_router(build_router(APP_VERSION, investigations))
     logger.info("application_configured", version=APP_VERSION)
     return application
 

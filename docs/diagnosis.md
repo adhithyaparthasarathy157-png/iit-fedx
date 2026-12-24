@@ -11,24 +11,28 @@ generation time. No evidence is fetched from source systems during replay.
 
 ## What can be verified
 
-A scheduler failure can explain a blocked task when the same resource,
-pipeline, DAG and run identify a failed prerequisite and its later dependent.
-The second record must explicitly attribute blockage to its only upstream
-task. A unique pair must account for all supporting observations. Other
-candidates, opposing records, correlation conflicts, gaps or interrupted
-collection prevent verification. The report links the two observed stages
-by evidence ID. This verifies the immediate operational cause under the
-scheduler's declared semantics. The initiating defect stays unknown.
+Two scheduler events can verify that a failed prerequisite blocked a later
+task in the same resource, pipeline, DAG and run. Direct upstream identity,
+ordering and compatible correlation IDs are required. Recovery or dispute
+can invalidate this link. The initiating defect may remain unknown.
+A prior explicit operation error can join that task through a shared job or
+execution ID. A topology edge alone only establishes potential impact.
 
-Other mechanisms remain alternatives. The assessment distinguishes trusted
-health checks, recovery, quality and configured metric symptoms. Column changes
-can support a contract hypothesis. Configuration, code, logs and historical
-narratives cannot establish a cause by timing or textual resemblance.
-A disputed claim carries opposing IDs. An inconclusive link lacks enough
-evidence to resolve it. Unverified candidates are inferences. Confidence is
-unknown without candidates, low for unresolved alternatives and medium for
-one supported local mechanism. High would require independent corroboration
-beyond the current offline rule. There are no calibrated probabilities.
+The verifier checks a removed column against a matching table and consumer
+error, a changed setting against effective configuration and rejection,
+an observed upstream outage against an edge and dependent failure, and an
+explicit deployment regression against a revision and file. Multiple matches
+or counterevidence withhold root verification. Only successfully retrieved,
+time-scoped observations participate. A supported candidate can still be
+provisional. An unknown cause remains explicit.
+
+Confidence is ordinal. High requires a verified root with at least three
+observations, multiple source types, limited alternatives and no recorded
+gaps or contradictions. Medium allows a narrower supported relationship.
+Low indicates weaker evidence. Insufficient means no verified mechanism.
+Source types are a proxy for independence. The score is uncalibrated.
+The API saves the verified report in SQLite v4. Replay excludes report
+creation time and wall-clock duration from content comparison.
 
 ## Chronology and impact
 
@@ -49,7 +53,7 @@ matching execution identity and no successful counterexample. The first path
 per resource governs classification. Uncollected edges remain unknown.
 No upstream discovery, remediation or source changes occur here.
 
-The report minimizes intake text, preserves command-free next checks and
+The report retains the sanitized intake, preserves command-free next checks and
 requires review for unresolved incidents. A controller stop never certifies
 the underlying defect. Real source reliability and live clock quality remain
 unverified. See `tests/test_diagnosis.py` for the offline acceptance cases.
