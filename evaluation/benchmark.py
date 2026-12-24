@@ -53,7 +53,7 @@ def execute(case, root):
     ctx = prepare(
         root,
         case.exports,
-        [(op, "hub") for op in case.reads],
+        [],  # Runtime receives source availability, never a scenario read sequence.
         resource="hub",
         others=["cache"],
         metadata=case.meta,

@@ -3,9 +3,10 @@
 ## Scope
 
 Tasks 01 through 07 provide scoped retrieval, assessment, planning and
-adaptive execution. One synchronous controller owns the loop. The contracts are
-serializable so future LangGraph nodes can exchange validated state without
-passing opaque prompts or mutable, unbounded context.
+adaptive execution. One synchronous controller owns the loop. A bounded
+first-collection helper selects operations from the trusted source catalog
+when a new investigation has no evidence. An optional OpenAI-compatible
+transport exists, but is not wired into the controller or hypothesis engine.
 
 ## Module responsibilities
 
@@ -28,7 +29,7 @@ For trust boundaries see [security and reliability](security-reliability.md).
 | `app/dependencies` | Upstream-provider to downstream-dependent graph contracts. |
 | `app/tools` | Registry, fixture readers, gateway, requests, results and audit contracts. |
 | `app/workflow` | Budgeted shared state, diagnosis claims, and incident reports. |
-| `app/providers` | Provider-neutral structured output protocol and deterministic fake. |
+| `app/providers` | Provider-neutral protocol, deterministic fake, and bounded OpenAI-compatible transport. |
 | `app/config` | Pydantic Settings configuration. |
 | `app/api` | Health-only FastAPI surface. |
 

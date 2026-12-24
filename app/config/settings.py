@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, NonNegativeInt, PositiveInt
+from pydantic import Field, NonNegativeInt, PositiveInt, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.workflow.state import InvestigationBudget
@@ -29,10 +29,14 @@ class Settings(BaseSettings):
     investigation_max_model_calls: PositiveInt = Field(default=12, le=500)
     investigation_max_elapsed_seconds: PositiveInt = Field(default=900, le=86_400)
     investigation_max_token_usage: PositiveInt = Field(default=50_000, le=10_000_000)
-    model_provider: str = Field(default="mock", min_length=1, max_length=128)
-    model_identifier: str = Field(
-        default="deterministic-foundation-fake", min_length=1, max_length=256
+    reasoning_mode: Literal["offline_deterministic", "ai_assisted", "evaluation"] = (
+        "offline_deterministic"
     )
+    model_provider: Literal["mock", "openai_compatible"] = "mock"
+    model_identifier: str = Field(default="", max_length=256)
+    model_base_url: str = Field(default="https://api.openai.com/v1", max_length=2048)
+    model_api_key: SecretStr | None = Field(default=None, repr=False)
+    model_max_output_tokens: PositiveInt = Field(default=1200, le=8192)
     request_timeout_seconds: PositiveInt = Field(default=30, le=300)
     retry_limit: NonNegativeInt = Field(default=1, le=10)
     model_seed: int | None = None

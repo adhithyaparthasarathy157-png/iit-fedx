@@ -33,7 +33,7 @@ def test_wrong_direction_and_missing_evidence_are_penalized():
     assert metrics["citations"] == [0, 1]
 
 
-def test_offline_repeatability_and_resource_limits():
+def test_autonomous_offline_repeatability_and_resource_limits():
     measured = run()
     assert measured["provider"] is None
     for result in measured["results"].values():
@@ -43,4 +43,9 @@ def test_offline_repeatability_and_resource_limits():
         assert result["calls"] <= measured["limits"]["total_calls"]
         assert result["facts"] <= measured["limits"]["records"]
         assert all(set(c) <= set(result["evidence"]) for c in result["citations"])
-    assert measured["scores"] == json.loads((ROOT / "results.json").read_text())["scores"]
+    # This run has no case-specific starting reads, unlike the retained v1 baseline.
+    historical = json.loads((ROOT / "results.json").read_text())
+    assert historical["dataset"] == "v1"
+    assert len(historical["results"]) == 24
+    assert len(measured["results"]) == len(historical["results"])
+    assert measured["scores"]["overall"]["bounded"] == [24, 24]

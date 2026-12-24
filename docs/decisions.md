@@ -26,12 +26,13 @@ The capability policy rejects writes, execution, and unrestricted network access
 before a tool can be registered. This is stronger than relying on a prompt to
 avoid remediation.
 
-## D5: No production LLM integration in Task 01
+## D5: Keep the provider boundary isolated
 
-The provider protocol and deterministic fake exercise structured outputs without
-requiring credentials, a network call, or a paid account. Provider selection,
-prompt/version tracking, and model telemetry are configuration-ready but remain
-unimplemented until a concrete integration is authorized.
+The provider protocol and deterministic fake keep offline runs reproducible.
+An OpenAI-compatible structured-output transport is available behind explicit
+configuration, but it is not connected to the investigation loop. Live
+provider execution, model-driven hypotheses and integrated model telemetry
+remain unverified and incomplete.
 
 ## D6: Initial secret redaction is defense in depth
 

@@ -15,6 +15,7 @@ from app.tools.gateway import Gateway
 from app.tools.registry import Registry, ToolRequest
 from app.workflow.controller import investigate
 from app.workflow.diagnose import diagnose, verify_report
+from app.workflow.discovery import discover_initial
 from app.workflow.state import InvestigationState
 
 
@@ -70,6 +71,8 @@ def finish(ctx, policy=None, limits=None, traversal=None):
     policy = policy or Policy(
         as_of="2026-04-01T11:03:00Z", authoritative_health_sources=["audit_cloud"]
     )
+    if not state.tool_calls:
+        discover_initial(state, store, gateway, policy)
     initial = plan(*ctx, policy, assess(state, store, policy))
     cp = investigate(*ctx, initial, limits)
     result = diagnose(store, cp.investigation_id, state.original_signal, traversal)

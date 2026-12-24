@@ -163,6 +163,41 @@ The project roadmap is the owner's sequence. It is separate from organizer stage
 | Reproducibility and usage reporting | Controller records tool versions, attempts, plan reasons and usage. No provider, prompt, seed or external service is used by the loop. Final declarations and licence review remain pending. |
 | Submission | Level 1 lists repository and presentation links. Confirm stage-specific design, demonstration and reporting requirements in Task 10. |
 
+## Intelligence upgrade checkpoint
+
+| Requirement | Implementation | Verification | Status |
+| --- | --- | --- | --- |
+| First reads from one signal and authorized catalog | `app/workflow/discovery.py`, `app/demo_autonomous.py` | Autonomous demo and benchmark | PARTIAL: deterministic fixed ordering, synthetic sources |
+| OpenAI-compatible structured provider | `app/providers/openai_compatible.py`, `app/config/settings.py` | `tests/unit/test_openai_compatible_provider.py` | PARTIAL: transport only, no runtime integration or live call |
+| Generalized causal verification | `app/workflow/diagnose.py` | diagnosis tests | PARTIAL: scheduler prerequisite only |
+| Expanded independent evaluation | `evaluation/v1` | benchmark tests | FAIL: 24 visible synthetic cases, historical baseline retained |
+| Live read-only service demonstration | `app/demo_live_service.py` | local HTTP end-to-end test and demo | PARTIAL: active loopback synthetic pipeline service; no GCP connector |
+| Audits 03 and 04 | `docs/audits/audit-03.md`, `docs/audits/audit-04.md` | Findings reproduced locally | PASS: internal audit, not external review |
+
+## Official Level 1 requirement check
+
+Based on the public IITM FedEx SMART Center listing, checked 24 December 2026.
+Level 1 is Observe, Detect and Diagnose; the listing calls for a working
+read-only reusable agent, evidence-backed root cause and confidence, hidden
+incident generalization, masked sensitive data, uncertainty reporting, and a
+live demonstration. The public deliverable list also includes setup/docs,
+reasoning traces, and model/usage declarations.
+
+| Official requirement | Component | Verification | Status |
+| --- | --- | --- | --- |
+| Observe a signal and detect incident versus false alarm | signal schema and assessment | assessment suite and offline benchmark | PARTIAL: synthetic policy fixtures only |
+| Classify failure domain and severity | `app/assessment` | assessment suite, benchmark | PARTIAL: deterministic thresholds, domain 15/24 in current offline run |
+| Investigate from one signal | `app/workflow/discovery.py`, Gateway/controller | autonomous demo and benchmark | PARTIAL: fixed source order, synthetic sources |
+| Reconstruct timeline and trace dependencies | `app/workflow/reconstruction.py` | diagnosis suite | PARTIAL: offline, dependency topology is not causation |
+| Diagnose causal root with confidence and supporting evidence | `app/workflow/diagnose.py` | replay verification and demo | PARTIAL: verified only for scheduler prerequisite pattern |
+| Stay read-only against investigated systems | tool policy and Gateway | security/controller tests; loopback GET demo | PASS for registered local capabilities; no GCP connector |
+| Reusable across unseen incidents; no known-answer hardcoding | planner, benchmark | visible synthetic split | PARTIAL: no genuinely blind/organizer run; narrow causal verifier |
+| Treat retrieved text as data and mask sensitive values | redaction/provider boundary | privacy and provider contract tests | PARTIAL: tested patterns, no live model-path test |
+| Report weak evidence and missing observations | assessment and report | inconclusive/diagnosis suite | PASS for covered local scenarios |
+| Provide live demo | `app.demo_live_service` | active loopback synthetic service test | PARTIAL: local service only, not live GCP/data platform |
+| Document model/prompt/seed/config and tool usage | provider/report structures | offline usage output | PARTIAL: model not used in runtime; provider version and prompt trace absent |
+| Provide one-command setup and design/reasoning artifacts | README and docs | commands/docs inspection | PARTIAL: package setup is local; Level 1 design/trace deliverables incomplete |
+
 The public page lists failure classes without limiting incidents to them.
 It supplies no numeric severity thresholds or hidden scoring benchmark.
 

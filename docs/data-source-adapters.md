@@ -107,14 +107,21 @@ is untrusted context. Cloud examples map jobId to job without a cloud client.
 ## Gateway queries
 
 ```python
-result = gateway.execute(ToolRequest(
-    investigation_id=state.investigation_id,
-    tool_id="parcel_logs",
-    operation="logs",
-    resource="tracking",
-    parameters={"severity": "WARN", "start": "2026-05-04T08:02:00Z",
-                "end": "2026-05-04T08:04:00Z", "limit": 1, "offset": 0},
-))
+result = gateway.execute(
+    ToolRequest(
+        investigation_id=state.investigation_id,
+        tool_id="parcel_logs",
+        operation="logs",
+        resource="tracking",
+        parameters={
+            "severity": "WARN",
+            "start": "2026-05-04T08:02:00Z",
+            "end": "2026-05-04T08:04:00Z",
+            "limit": 1,
+            "offset": 0,
+        },
+    )
+)
 ```
 
 Use the imports and initialization in the demo. Both source and gateway

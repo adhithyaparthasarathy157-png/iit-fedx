@@ -1,5 +1,14 @@
 # Incident Intelligence
 
+Level 1 incident investigation framework. The verified offline foundation,
+evidence gateway, assessment, planning, recovery and diagnosis demonstrations
+remain available. The single-signal autonomous source selection demo is
+`uv run --locked python -m app.demo_autonomous`; it uses synthetic catalog
+files and deterministic rules. The live loopback HTTP demo is
+`uv run --locked python -m app.demo_live_service`; it exposes only synthetic
+pipeline events over GET and reads them through the Gateway. See
+[Level 1 readiness](docs/level1-readiness.md) for current limits.
+
 Incident Intelligence is a read-only, evidence-driven framework for Level 1 of
 the IITM FedEx SMART Center Hackathon: **observe → detect → investigate →
 diagnose**. It is an advisor, never a remediation operator.

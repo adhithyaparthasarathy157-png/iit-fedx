@@ -12,8 +12,10 @@ organizer test or a blind, independently authored sample.
 
 ## Execution
 
-The runner passes only source observations, initial read categories and
-intake metadata into temporary exports. Case IDs, split names and expected
+The retained v1 dataset contains historical `reads` fields, but the current
+runner does not pass them to runtime. It supplies source observations and
+intake metadata into temporary exports; initial operations are selected from
+the registered catalog. Case IDs, split names and expected
 answers stay outside the gateway. It opens the scoring key only after both
 runs for every case. Each run starts in a fresh directory and uses the real
 catalog, gateway, SQLite, assessment, planner, controller and report replay.
@@ -24,6 +26,10 @@ Missing inputs and malformed observations remain distinct from healthy data.
 The evaluation clock is fixed at 11:03 UTC on 1 April 2026, three minutes
 after intake. The trusted cloud probe and queue limit of 80 jobs are shared
 across cases. No provider, model, prompt, seed or network service is used.
+Saved v1 results are historical guided results; the current command is an
+unguided information condition and its measurements must be reported
+separately. This work does not replace `evaluation/v1/results.json` with
+autonomous scores.
 The controller allows four iterations, eight total attempts, 32 facts and
 60 seconds. Durations cover first-run fixture setup through replay verification,
 excluding the second run, integrity queries, scoring and cleanup. Repeat checks
@@ -50,7 +56,7 @@ no eligible observations. Counts avoid precision claims on small samples.
 | abstention | 22/22 | 8/8 | No mechanism asserted when no unique pair was justified |
 | missing | 19/19 | 7/7 | At least one gap on non-false-alarm cases without a verifiable pair |
 | citations | 22/22 | 10/10 | Candidate claims with nonempty support resolvable in their own store |
-| changed | 3/8 | 2/4 | Adaptive steps changing domains, outcome or candidate context |
+| changed | 3/8 | 2/4 | Historical guided baseline: adaptive steps changing domains, outcome or candidate context |
 | tool_attempts | 50/24 | 21/9 | Total charged attempts including initial collection divided by cases |
 | bounded | 24/24 | 9/9 | Observed iterations, attempts, elapsed time, call duration, facts and model use within limits |
 | repeated | 24/24 | 9/9 | Equal normalized outputs on the second execution |
@@ -71,3 +77,17 @@ score gap usefulness. Changed evidence is a proxy for investigation value.
 Validation has zero adaptive steps. Synthetic labels, tiny denominators and
 shared rule assumptions preclude calibrated or hidden-case accuracy claims.
 Use an independently labeled, broader blind split before assessing readiness.
+
+## Autonomous first-read comparison
+
+The current code path was rerun with the same 24 visible v1 source cases, but
+with each fixture's stored read list withheld from runtime. Its measured
+overall counts were: detection 24/24, exact domains 15/24, severity 24/24,
+hypothesis recall 13/19, top hypothesis 10/17, causal links 2/2, unsupported
+links 0/2, evidence citations 22/22, bounded 24/24, repeated 24/24, and changed
+adaptive steps 0/0. It used 50 tool attempts over 24 cases. The 2 positive
+causal cases remain scheduler prerequisite cases. These scores are not directly
+comparable with guided v1: the current scan uses a fixed maximum of five
+initial sources and has no model-driven follow-up. The zero changed-step
+denominator means the autonomous run did not produce eligible adaptive steps;
+it is not evidence that replanning is effective.
