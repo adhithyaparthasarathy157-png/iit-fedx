@@ -224,6 +224,50 @@ def _origins(plan, rows, sources):
                             relationship="schema change -> transformation column failure",
                             domain=domain,
                         )
+        elif domain == FailureDomain.AUTHORIZATION and log.error_code == "403":
+            identity = log.payload.get("identity")
+            permission = log.payload.get("permission")
+            if not all(
+                isinstance(v, str) and v and REDACTED not in v for v in (identity, permission)
+            ):
+                continue
+            policies = [
+                (k, r)
+                for k, r in prior
+                if isinstance(r, Configuration)
+                and r.environment == log.payload.get("environment")
+                and r.settings.get("identity") == identity
+                and r.settings.get("permission") == permission
+            ]
+            if len(policies) < 2:
+                continue
+            (old_id, old), (new_id, new) = policies[-2:]
+            if (
+                old.timestamp < new.timestamp
+                and old.version != new.version
+                and not any(r.timestamp == old.timestamp for _, r in policies[:-2])
+                and _compatible(old, new, log)
+                and new.version == log.payload.get("policy_version")
+                and REDACTED not in new.version
+                and old.settings.get("allowed") is True
+                and new.settings.get("allowed") is False
+                and new.changes.get("allowed") is False
+            ):
+                yield _claim(
+                    plan,
+                    "access-change",
+                    (
+                        f"Policy {new.version} revoked {permission} for {identity}."
+                        " The denial names that policy."
+                    ),
+                    (old_id, new_id, key),
+                    role="originating_root_cause",
+                    status=VerificationStatus.VERIFIED,
+                    source=new.resource,
+                    target=log.resource,
+                    domain=domain,
+                    relationship="policy revocation -> matching access denial",
+                )
         elif domain == FailureDomain.CONFIGURATION:
             configs = [(k, r) for k, r in prior if isinstance(r, Configuration)]
             if not configs:
@@ -347,6 +391,17 @@ def _pipeline_cause(plan, rows):
                 and child.timestamp
                 and parent.timestamp < child.timestamp
             ):
+                # Only a later numbered attempt in the same run supersedes a failed retry.
+                if parent.retry is not None and any(
+                    other.task == parent.task
+                    and same_execution(parent, other)
+                    and other.retry is not None
+                    and other.retry > parent.retry
+                    and other.timestamp
+                    and parent.timestamp < other.timestamp < child.timestamp
+                    for _, other in points
+                ):
+                    continue
                 pairs[(parent_id, child_id)] = (parent, child)
     if len(pairs) != 1:
         return None

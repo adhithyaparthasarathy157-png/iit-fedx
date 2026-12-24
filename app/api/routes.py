@@ -24,7 +24,16 @@ from app.workflow.execution import Checkpoint
 from app.workflow.reconstruction import Event
 
 Mode = Literal["offline_deterministic", "simulated_ai", "ai_assisted"]
-Demo = Literal["schema", "upstream", "permission", "false-alarm", "insufficient"]
+Demo = Literal[
+    "schema",
+    "upstream",
+    "permission",
+    "api",
+    "quality",
+    "deployment",
+    "false-alarm",
+    "insufficient",
+]
 
 
 class Runtime(StrictModel):

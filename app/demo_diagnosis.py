@@ -19,7 +19,9 @@ from app.workflow.discovery import discover_initial
 from app.workflow.state import InvestigationState
 
 
-def synthetic_context(folder, exports, resource, others=(), metadata=None, *, database=None):
+def synthetic_context(
+    folder, exports, resource, others=(), metadata=None, *, database=None, scoped=False
+):
     root = folder / "input"
     root.mkdir()
     sources = []
@@ -33,7 +35,9 @@ def synthetic_context(folder, exports, resource, others=(), metadata=None, *, da
                 format="json",
                 version="v1",
                 location=filename,
-                resources=scope,
+                resources=sorted({row.get("resource", resource) for row in rows} or {resource})
+                if scoped and op != "dependencies"
+                else scope,
             )
         )
         if rows is not None:

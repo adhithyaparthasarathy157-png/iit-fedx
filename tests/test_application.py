@@ -10,7 +10,8 @@ def test_five_end_to_end_scenarios_use_verified_or_explicitly_unknown_diagnoses(
 
     assert schema.diagnosis.resolution == "supported"
     assert schema.diagnosis.root_cause_description
-    assert upstream.diagnosis.resolution == "inconclusive"
+    assert upstream.diagnosis.resolution == "supported"
+    assert "refresh_window" in upstream.diagnosis.root_cause_description
     assert upstream.diagnosis.proximate_cause
     assert permission.incident_status == "confirmed"
     assert permission.diagnosis.proximate_cause

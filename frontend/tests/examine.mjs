@@ -108,7 +108,7 @@ try {
 	const ids = [];
 	for (const [i, name] of cases.entries()) {
 		await clickNew();
-		assert.equal(await el(".scenario").count(), 5);
+		assert.equal(await el(".scenario").count(), 8);
 		assert(await el("option[value=ai_assisted]").isDisabled());
 		if (i === 0) await shot("new-investigation");
 		await start(el(".scenario button").nth(i));

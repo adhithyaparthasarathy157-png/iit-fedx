@@ -19,6 +19,18 @@ from app.workflow.state import InvestigationState
 
 # Predictions are tests of mechanisms, never incident-specific conclusions.
 MECHANISMS = {
+    Domain.AUTHORIZATION: (
+        "An access rule may have blocked the service identity.",
+        ("configuration", "logs", "dependencies", "cloud"),
+    ),
+    Domain.CONFIGURATION: (
+        "An invalid setting may have interrupted processing.",
+        ("configuration", "logs", "pipelines", "dependencies"),
+    ),
+    Domain.RATE_LIMIT: (
+        "Request volume may have exceeded a service quota.",
+        ("metrics", "logs", "configuration", "cloud"),
+    ),
     Domain.API_DEPENDENCY: (
         "An unavailable provider may have interrupted a dependent request.",
         ("dependencies", "cloud", "logs"),
@@ -45,7 +57,7 @@ MECHANISMS = {
     ),
     Domain.SCHEMA_CONTRACT: (
         "A changed column contract may have broken a consumer.",
-        ("schema", "repository", "logs"),
+        ("schema", "repository", "logs", "dependencies"),
     ),
 }
 CHECK = {

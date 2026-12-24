@@ -76,6 +76,9 @@ class SimulatedReasoningProvider:
                     ),
                 )
                 if ranked
+                and not any(
+                    h.get("proposed_failure_domain") == "unknown" for h in context.hypotheses
+                )
                 else ()
             ),
             revisions=(),
