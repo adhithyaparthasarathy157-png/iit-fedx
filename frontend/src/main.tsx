@@ -300,8 +300,8 @@ function App() {
 										<p>
 											AI provider ·{" "}
 											{runtime.value?.ai_configured
-												? "Configured, connectivity unverified"
-												: "Configuration required"}
+												? runtime.value.provider + " configured"
+												: "Unconfigured"}
 										</p>
 										<p>
 											Authorized catalog ·{" "}

@@ -14,6 +14,13 @@ export interface Runtime {
 	demos: string[];
 	ai_configured: boolean;
 	catalog_available: boolean;
+	provider: string;
+	model_available: boolean;
+	connection_status: string;
+	reasoning_mode: Mode;
+	model_calls: number;
+	reported_tokens: number;
+	estimated_tokens: number;
 }
 export interface Summary {
 	investigation_id: string;

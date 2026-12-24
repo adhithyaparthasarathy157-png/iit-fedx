@@ -81,3 +81,25 @@ def test_cross_site_run_and_inappropriate_signal_input_are_rejected(tmp_path: Pa
         assert response.status_code == 422
         assert message not in response.text
     assert client.get("/investigations").json() == []
+
+
+def test_private_local_model_setup_preserves_env_and_masked_input(tmp_path: Path) -> None:
+    import importlib.util
+
+    path = Path(__file__).resolve().parents[2] / "scripts" / "configure-local-model.py"
+    spec = importlib.util.spec_from_file_location("private_setup", path)
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader
+    spec.loader.exec_module(module)
+    module._restrict_windows_acl = lambda _: None
+    env = tmp_path / ".env"
+    try:
+        env.write_text("OTHER_SETTING=preserved\\nINCIDENT_INTELLIGENCE_MODEL_IDENTIFIER=old\\n")
+        module.configure(env, ask=lambda _: "local-model", secret=lambda _: "synthetic-only-key")
+        content = env.read_text()
+        assert "OTHER_SETTING=preserved" in content
+        assert "INCIDENT_INTELLIGENCE_MODEL_IDENTIFIER=local-model" in content
+        assert "INCIDENT_INTELLIGENCE_MODEL_API_KEY=synthetic-only-key" in content
+        assert content.count("INCIDENT_INTELLIGENCE_MODEL_API_KEY=") == 1
+    finally:
+        env.unlink(missing_ok=True)

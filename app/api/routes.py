@@ -1,8 +1,12 @@
 """Small local API surface for health and read-only investigations."""
 
+import json
 import re
 from datetime import datetime
 from typing import Literal, get_args
+from urllib.error import URLError
+from urllib.request import Request as URLRequest
+from urllib.request import urlopen
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Query, Request, status
@@ -41,6 +45,13 @@ class Runtime(StrictModel):
     demos: list[Demo]
     ai_configured: bool
     catalog_available: bool
+    provider: str
+    model_available: bool
+    connection_status: str
+    reasoning_mode: Mode
+    model_calls: int
+    reported_tokens: int
+    estimated_tokens: int
 
 
 class Summary(StrictModel):
@@ -113,11 +124,52 @@ def build_router(version: str, investigations) -> APIRouter:
             resources = sorted({r for source in catalog.sources for r in source.resources})
         except (OSError, ValueError):
             resources = []
+        ready = configured()
+        available = False
+        connection = "unconfigured"
+        if ready:
+            from urllib.parse import urlsplit
+
+            parsed = urlsplit(settings.model_base_url)
+            if parsed.hostname in {"127.0.0.1", "::1", "localhost"}:
+                connection = "unavailable"
+                try:
+                    request = URLRequest(
+                        settings.model_base_url.rstrip("/") + "/models",
+                        headers={
+                            "Authorization": "Bearer " + settings.model_api_key.get_secret_value()
+                        },
+                    )
+                    with urlopen(request, timeout=1.5) as response:
+                        payload = response.read(262144)
+                    models = json.loads(payload).get("data", [])
+                    available = any(item.get("id") == settings.model_identifier for item in models)
+                    connection = "connected" if available else "model_unavailable"
+                except (URLError, OSError, ValueError, AttributeError):
+                    pass
+            else:
+                connection = "remote_unchecked"
+        rows = SQLiteStore(settings.database_path).report_summaries()
+        model_calls = reported = estimated = 0
+        for row in rows:
+            report = investigations.get(row["investigation_id"])
+            if report:
+                usage = report.execution.usage
+                model_calls += usage.model_calls
+                reported += usage.token_usage
+                estimated += usage.estimated_token_usage
         return Runtime(
             resources=resources,
             demos=list(get_args(Demo)),
-            ai_configured=configured(),
+            ai_configured=ready,
             catalog_available=bool(resources),
+            provider=settings.model_provider if ready else "mock",
+            model_available=available,
+            connection_status=connection,
+            reasoning_mode=settings.reasoning_mode,
+            model_calls=model_calls,
+            reported_tokens=reported,
+            estimated_tokens=estimated,
         )
 
     @router.get("/investigations")
