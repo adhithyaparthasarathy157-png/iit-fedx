@@ -1,0 +1,82 @@
+"""Exercise the browser API against persisted synthetic investigations."""
+
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from app.config import Settings
+from app.main import create_app
+
+
+def console(tmp_path: Path) -> TestClient:
+    return TestClient(create_app(Settings(_env_file=None, database_path=tmp_path / "console.db")))
+
+
+def test_runtime_is_local_and_mode_is_explicit(tmp_path: Path) -> None:
+    client = console(tmp_path)
+    runtime = client.get("/runtime").json()
+    assert runtime["ai_configured"] is False
+    assert "transform" in runtime["resources"]
+    assert len(runtime["demos"]) == 5
+    assert client.post("/demos/schema?mode=ai_assisted").status_code == 409
+    assert client.post("/demos/schema?mode=unknown").status_code == 422
+    assert client.post("/demos/unknown").status_code == 422
+    assert client.get("/investigations").json() == []
+
+
+def test_masked_evidence_scoped_to_report_and_persisted(tmp_path: Path) -> None:
+    client = console(tmp_path)
+    response = client.post("/demos/permission")
+    assert response.status_code == 201
+    investigation = response.json()["investigation_id"]
+    base = f"/investigations/{investigation}"
+    client = console(tmp_path)
+    assert client.get(base).json() == response.json()
+    assert client.get("/investigations").json()[0]["investigation_id"] == investigation
+    fact = client.get(base + "/evidence").json()[0]
+    assert fact["redaction_applied"]
+    detail = "/evidence/" + fact["evidence_id"]
+    assert client.get(base + detail).json()["sanitized_content"] == fact["sanitized_content"]
+    trace = client.get(base + "/trace")
+    assert fact["tool_call_id"] in {call["tool_call_id"] for call in trace.json()["calls"]}
+    for body in [response.text, str(fact), trace.text]:
+        assert "synthetic-mask-check" not in body
+    other = client.post("/demos/schema").json()["investigation_id"]
+    assert client.get(f"/investigations/{other}{detail}").status_code == 404
+
+
+def test_topology_and_simulated_history(tmp_path: Path) -> None:
+    client = console(tmp_path)
+    upstream = client.post("/demos/upstream").json()
+    assert len(upstream["dependency_nodes"]) == 3
+    assert len(upstream["dependency_edges"]) == 2
+    simulated = client.post("/demos/schema?mode=simulated_ai").json()
+    rows = client.get("/investigations").json()
+    assert {row["investigation_id"]: row["mode"] for row in rows} == {
+        upstream["investigation_id"]: "offline_deterministic",
+        simulated["investigation_id"]: "simulated_ai",
+    }
+
+
+def test_cross_site_run_and_inappropriate_signal_input_are_rejected(tmp_path: Path) -> None:
+    client = console(tmp_path)
+    assert client.post("/demos/schema", headers={"Sec-Fetch-Site": "cross-site"}).status_code == 403
+    for message in [
+        "https://example.test",
+        "SELECT 1",
+        "curl example.test",
+        "/etc/test",
+        "password=example",
+    ]:
+        response = client.post(
+            "/investigations",
+            json={
+                "source": "monitor",
+                "resource_id": "tracking",
+                "timestamp": "2026-05-04T08:04:00Z",
+                "message": message,
+            },
+        )
+        assert response.status_code == 422
+        assert message not in response.text
+    assert client.get("/investigations").json() == []

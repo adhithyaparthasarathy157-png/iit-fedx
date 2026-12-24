@@ -1,12 +1,105 @@
-# Incident Intelligence
+# NEXUS · Incident Intelligence Platform
 
-An evidence-grounded, read-only Level 1 incident investigation framework for
-the IITM FedEx SMART Center Hackathon. A single abnormal signal drives bounded
-evidence discovery, incident assessment, competing hypotheses, adaptive reads,
-timeline and dependency reconstruction, causal diagnosis, and a replay-verified
-incident report. It has no remediation tools.
+A local, read-only investigation console for Level 1 of the IITM FedEx SMART
+Center Hackathon. Start with one alert, inspect what the system read and see
+which causes the evidence actually supports.
 
-## Run locally
+## Launch on Windows
+
+From the repository root with **uv**, **Python 3.11 or 3.12**, and **Node.js 24
+with npm** available, run this in PowerShell.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\start.ps1
+```
+
+The process-scoped flag leaves PowerShell policy unchanged. The launcher checks
+the port, syncs the locked environment, installs locked frontend dependencies
+on first use or lock change, builds the console and serves everything on one
+loopback port. Initial dependency downloads need network access. Wait for
+Uvicorn startup, then open the [dashboard](http://127.0.0.1:8000/),
+[new investigation](http://127.0.0.1:8000/#/new) or [API docs](http://127.0.0.1:8000/docs).
+Stop with Ctrl+C. Append `-Port 8001` if needed. Docker is optional.
+`docker compose up --build` uses the same UI and a named data volume.
+Production mode disables Swagger UI. Use `/openapi.json` there.
+
+![NEXUS dashboard showing five synthetic investigations](docs/submission/screenshots/dashboard.png)
+
+## Explore an investigation
+
+Choose **New investigation** and keep **Offline deterministic** selected.
+The cards select synthetic observations. Each run starts from the same probe.
+No expected answers go to the planner. **Custom signal** uses the server's
+authorized local catalog. Try resource `transform`, the prefilled UTC time and
+message `Transformation stopped updating`. Never submit secrets.
+
+| Demo | What to inspect |
+| --- | --- |
+| Shipment transformation | Compare the column error with successive schema revisions |
+| Pipeline interruption | Separate the blocked task from possible downstream impact |
+| Service access | Inspect the masked denial and the unresolved initiating cause |
+| Availability alert | Follow the healthy counterevidence |
+| Quiet telemetry | Read the information gaps before interpreting confidence |
+
+Use the report tabs for evidence, replay, dependency graph, hypotheses and
+tool decisions. Click a citation for the sanitized observation. **Export**
+offers JSON, Markdown and browser printing. History uses the server's SQLite
+database. Share a report file with a reviewer who lacks that database.
+
+```mermaid
+flowchart LR
+ UI[React console] --> API[FastAPI]
+ API --> C[Investigation controller]
+ C --> G[Read-only gateway]
+ G --> A[Authorized adapters]
+ G --> S[(SQLite evidence)]
+ C <--> P[Optional structured advisor]
+ C --> V[Diagnosis and replay checks]
+ S --> V
+ V --> R[Stored report]
+ R --> UI
+```
+
+The React client uses TypeScript, Vite, React Router, Lucide and React Flow.
+Local CSS renders charts from history. FastAPI owns all decisions and serves the
+build after the API routes. Synchronous requests show elapsed time. Timeline
+and trace are replayed from recorded events. No remediation endpoints exist.
+
+## Review and reproduce
+
+- [Design PDF](docs/submission/design-document.pdf) and [editable HTML](docs/submission/design-document.html)
+- [Four-minute walkthrough](docs/submission/demo-guide.md), [usage and attribution](docs/submission/usage-declaration.md), [examination checklist](docs/submission/submission-checklist.md)
+- [Screenshots](docs/submission/screenshots/), [sample reports](docs/submission/sample-reports/) and [tool traces](docs/submission/investigation-traces/)
+- [Evaluation](docs/evaluation.md) records offline detection agreement of 24/24 and 18/18. Exact domain agreement was 20/24 and 16/18. Both sets were visible during development.
+
+`app/` contains the API, adapters, gateway, controller, persistence and diagnosis.
+`frontend/src/` holds the console and `frontend/tests/` the browser journeys.
+`evaluation/` holds offline datasets and scorers. `tests/` covers Python.
+`scripts/` contains the launcher. `docs/` records design, limitations and audits.
+
+After setup, run the browser suite with Chrome installed. Use a **separate
+PowerShell window** to launch the test instance with default catalog and no
+provider configuration. This keeps new sample records out of the main database.
+
+```powershell
+$env:INCIDENT_INTELLIGENCE_DATABASE_PATH = Join-Path $env:TEMP ("nexus-" + [guid]::NewGuid() + ".db")
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\start.ps1 -Port 8019
+```
+
+In another window from the repository root, run the following. Stop the
+test instance after the suite. To regenerate submission evidence, replace
+`npm.cmd test` with `npm.cmd test -- --capture` on a fresh empty test database.
+Capture overwrites the local samples and screenshots. Review them before sharing.
+
+```powershell
+Set-Location frontend
+npm.cmd run typecheck
+npm.cmd run lint
+npm.cmd run build
+npm.cmd test
+```
+
+## Backend checks and CLI demonstrations
 
 Requires Python 3.11 or 3.12 and `uv`.
 
@@ -58,7 +151,13 @@ $report.investigation_id
 Invoke-RestMethod "http://127.0.0.1:8000/investigations/$($report.investigation_id)"
 ```
 
-Endpoints are `GET /health`, `POST /investigations`,
+The browser uses `GET /runtime` for catalog resources and provider configuration
+status, `GET /investigations` for summaries and `POST /demos/{scenario}` for
+persisted synthetic investigations. Both creation routes accept an optional
+`mode` query parameter and default to offline execution. Full sanitized detail
+is scoped to `GET /investigations/{investigation_id}/evidence/{evidence_id}`.
+
+Other endpoints are `GET /health`, `POST /investigations`,
 `GET /investigations/{investigation_id}`,
 `GET /investigations/{investigation_id}/evidence`,
 `GET /investigations/{investigation_id}/timeline`, and
@@ -92,6 +191,14 @@ synthetic results do not represent external model performance or hidden
 hackathon cases.
 
 ## Configuration
+
+For optional **AI-assisted** mode, configure the server's
+`INCIDENT_INTELLIGENCE_MODEL_PROVIDER=openai_compatible`, corresponding
+`MODEL_IDENTIFIER`, `MODEL_BASE_URL` and `MODEL_API_KEY` variables with the
+same prefix. Keep keys in a private environment. Restart the launcher.
+Review [model safeguards](docs/runtime-ai.md) before selecting this mode.
+An enabled selector only confirms configuration. Calls may transmit masked
+context and incur fees. **Simulated AI** exercises a local decision policy.
 
 Copy `.env.example` to `.env` only when local overrides are needed. Settings
 use the `INCIDENT_INTELLIGENCE_` prefix and are validated by Pydantic Settings.

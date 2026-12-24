@@ -1,0 +1,129 @@
+{
+  "calls": [
+    {
+      "request_id": "cb157363-5ac7-4758-bd2c-c25d2d864391",
+      "tool_version": "v1",
+      "operation": "logs",
+      "resource_id": "coldchain",
+      "budget_consumed": 1,
+      "invalid_records": 0,
+      "truncated": false,
+      "tool_call_id": "475ce249-5657-48ec-8f11-25cf0faa576c",
+      "tool_name": "audit_logs",
+      "investigation_id": "4633faac-98e5-4aa7-9d9c-ca6a5f5c5449",
+      "sanitized_parameters": {
+        "limit": 100,
+        "offset": 0
+      },
+      "started_at": "2026-12-24T07:25:42.871263Z",
+      "ended_at": "2026-12-24T07:25:42.887263Z",
+      "execution_status": "succeeded",
+      "retrieved_evidence": [
+        {
+          "evidence_id": "d02b0d4f-498b-4b38-9d94-c6801838f427",
+          "relevance_note": null
+        }
+      ],
+      "sanitized_error": null,
+      "execution_duration_ms": 16
+    },
+    {
+      "request_id": "0c8e143e-5d5e-4184-921c-b01dc1c5ce92",
+      "tool_version": "v1",
+      "operation": "schema",
+      "resource_id": "coldchain",
+      "budget_consumed": 1,
+      "invalid_records": 0,
+      "truncated": false,
+      "tool_call_id": "9b521761-9ae2-4012-92e3-dfaec083370d",
+      "tool_name": "audit_schema",
+      "investigation_id": "4633faac-98e5-4aa7-9d9c-ca6a5f5c5449",
+      "sanitized_parameters": {
+        "limit": 100,
+        "offset": 0
+      },
+      "started_at": "2026-12-24T07:25:42.949285Z",
+      "ended_at": "2026-12-24T07:25:42.965285Z",
+      "execution_status": "succeeded",
+      "retrieved_evidence": [
+        {
+          "evidence_id": "7404551b-9190-46ca-bc98-1c0a796f177c",
+          "relevance_note": null
+        },
+        {
+          "evidence_id": "0411b58f-7db6-4b64-a8f2-261080d68966",
+          "relevance_note": null
+        }
+      ],
+      "sanitized_error": null,
+      "execution_duration_ms": 16
+    }
+  ],
+  "reasoning_mode": "offline_deterministic",
+  "execution": {
+    "investigation_id": "4633faac-98e5-4aa7-9d9c-ca6a5f5c5449",
+    "sequence": 2,
+    "plan_id": "21123126-08fc-4436-9f05-52f2115ee205",
+    "plan_digest": "398dcde9409022774d5cc7875840146ebf7fbfa138562ba034c63a27d041ed1d",
+    "signal_digest": "d06d1a81eeea4074495094b9962414aa6072ed08354ffe6614bf8f3d34dafd76",
+    "scope_digest": "8c1dd78abbf49598005c2d0b6af717348c36b94ebcd51b785014893ff782c651",
+    "history_digest": "68ea90cae5a91c1ba3a6526cde686eca1249f63a02b136071556574f022c8bc0",
+    "incomplete": false,
+    "call_count": 2,
+    "budget": {
+      "max_iterations": 12,
+      "max_tool_calls": 40,
+      "max_model_calls": 12,
+      "max_elapsed_seconds": 900,
+      "max_token_usage": 50000
+    },
+    "usage": {
+      "iterations": 1,
+      "tool_calls": 2,
+      "model_calls": 0,
+      "token_usage": 0,
+      "estimated_token_usage": 0
+    },
+    "limits": {
+      "iterations": 12,
+      "total_calls": 40,
+      "action_cost": 1,
+      "seconds": 900,
+      "records": 256
+    },
+    "deadline": "2026-12-24T07:40:42.850306Z",
+    "steps": [
+      {
+        "sequence": 2,
+        "from_plan": "354e62e5-4ac5-40b1-bd5f-7ef70cc550e2",
+        "request_id": "0c8e143e-5d5e-4184-921c-b01dc1c5ce92",
+        "call_id": "9b521761-9ae2-4012-92e3-dfaec083370d",
+        "tool": "audit_schema",
+        "resource": "coldchain",
+        "status": "succeeded",
+        "evidence": [
+          "7404551b-9190-46ca-bc98-1c0a796f177c",
+          "0411b58f-7db6-4b64-a8f2-261080d68966"
+        ],
+        "changed": false,
+        "to_plan": "21123126-08fc-4436-9f05-52f2115ee205",
+        "selection_method": "deterministic",
+        "action_id": null,
+        "selection_summary": "Deterministic planner order.",
+        "reasoning_evidence_ids": []
+      }
+    ],
+    "pending": null,
+    "model_pending": false,
+    "reasoning_mode": "offline_deterministic",
+    "reasoning_events": [],
+    "active_hypotheses": [],
+    "outcome": "uncertain",
+    "reason": "low_value"
+  },
+  "decision_summaries": [
+    "Direct operational evidence supports an incident even if recovery followed.",
+    "audit_schema on coldchain returned 2 records.",
+    "Controller stopped with low_value. Diagnosis is supported."
+  ]
+}

@@ -19,7 +19,7 @@ from app.workflow.discovery import discover_initial
 from app.workflow.state import InvestigationState
 
 
-def synthetic_context(folder, exports, resource, others=(), metadata=None):
+def synthetic_context(folder, exports, resource, others=(), metadata=None, *, database=None):
     root = folder / "input"
     root.mkdir()
     sources = []
@@ -42,7 +42,7 @@ def synthetic_context(folder, exports, resource, others=(), metadata=None):
             ]
             (root / filename).write_text(json.dumps(data))
     (root / "manifest.json").write_text(json.dumps(dict(sources=sources)))
-    store = SQLiteStore(folder / "review.db")
+    store = SQLiteStore(database or folder / "review.db")
     registry = Registry()
     Catalog.load(root).register(registry, root, store.path)
     signal = AbnormalSignal(

@@ -115,8 +115,8 @@ Keep retrieval scoped and read-only. Retain evidence IDs and uncertainty.
 | Task 07 | [Diagnosis, timeline, dependencies and verification](diagnosis.md) | Offline, limited mechanisms |
 | Task 08 | [Evaluation](evaluation.md), [security and reliability](security-reliability.md) | Tested offline, independent review pending |
 | Audit 04 | Review 07–08 | Pending |
-| Task 09 | UI and system integration | Pending |
-| Task 10 | Documentation, demonstration and submission | Pending |
+| Task 09 | UI and system integration | Locally verified in Chrome |
+| Task 10 | Documentation, demonstration and submission | Local materials prepared, external submission pending |
 | Audit 05 | Final comprehensive audit | Pending |
 
 ## Requirement ownership
@@ -200,7 +200,7 @@ reasoning traces, and model/usage declarations.
 | Report weak evidence and missing observations | assessment and report | inconclusive/diagnosis suite | PASS for covered local scenarios |
 | Provide live demo | `app.demo_live_service` | active loopback synthetic service test | PARTIAL: local service only, not live GCP/data platform |
 | Document model/prompt/seed/config and tool usage | provider/report structures and `docs/runtime-ai.md` | config, provider transport and controller usage tests | PARTIAL: runtime model path is integrated and simulated; genuine provider compatibility is unverified, raw prompt is intentionally not persisted |
-| Provide one-command setup and design/reasoning artifacts | README and docs | commands/docs inspection | PARTIAL: package setup is local; Level 1 design/trace deliverables incomplete |
+| Provide one-command setup and design/reasoning artifacts | README and docs | commands/docs inspection | PASS locally with Windows launcher, four-page design and five report/trace pairs |
 
 The public page lists failure classes without limiting incidents to them.
 It supplies no numeric severity thresholds or hidden scoring benchmark.
@@ -233,3 +233,14 @@ limits and scenario details.
 | R09?R12, R17 | Diagnosis and replay check origin, proximate links, counterevidence and missing stages. See [diagnosis](diagnosis.md). | Explicit patterns, heuristic confidence |
 | R13?R14, R16, R18 | SQLite v4 persists terminal reports. Typed GET views expose bounded evidence previews, timing, steps and model usage. API tests cover restart, rejected scope and validation privacy. | Local trusted store, no tenant authentication |
 | R15 | [Separate benchmark results](evaluation.md) cover visible v1 and expanded cases, including negative controls. | No blind or genuine model score |
+
+## Tasks 09 and 10
+
+| Requirement | Implementation | Verification |
+| --- | --- | --- |
+| Single-signal interactive review | `app/api/routes.py`, `frontend/src/` and local SQLite history | `tests/unit/test_console.py` and `frontend/tests/examine.mjs` |
+| Evidence, decision replay and causal review | Evidence drawer, graph, timeline, hypotheses, trace and exports | Five [sample reports](submission/sample-reports/) and matching [traces](submission/investigation-traces/) |
+| Reproducible demonstration | `scripts/start.ps1`, [guide](submission/demo-guide.md), [design](submission/design-document.pdf) | [Product examination](submission/submission-checklist.md) |
+| Model, prompt, seed and usage reporting | [Usage declaration](submission/usage-declaration.md) | Offline samples and separate simulated check. No live provider claim. |
+
+External evaluation, presentation delivery and publication remain outstanding.

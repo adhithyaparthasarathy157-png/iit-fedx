@@ -1,3 +1,11 @@
+FROM node:24-slim AS console
+WORKDIR /console
+COPY frontend/package*.json ./
+RUN npm ci --ignore-scripts --no-audit --no-fund
+COPY frontend/index.html frontend/tsconfig.json ./
+COPY frontend/src ./src
+RUN npm run build
+
 FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -14,6 +22,9 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev
 
 COPY app ./app
+COPY evaluation/datasets/sample_platform ./evaluation/datasets/sample_platform
+COPY --from=console /console/dist ./frontend/dist
+RUN mkdir -p /app/data && chown appuser /app/data
 
 USER appuser
 EXPOSE 8000

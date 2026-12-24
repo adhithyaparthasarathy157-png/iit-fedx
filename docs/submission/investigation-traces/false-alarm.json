@@ -1,0 +1,77 @@
+{
+  "calls": [
+    {
+      "request_id": "9defeb59-2e59-4b95-af64-9f82fbc7aa39",
+      "tool_version": "v1",
+      "operation": "cloud",
+      "resource_id": "coldchain",
+      "budget_consumed": 1,
+      "invalid_records": 0,
+      "truncated": false,
+      "tool_call_id": "eba431f4-ab08-431a-ad80-1b06f107678a",
+      "tool_name": "audit_cloud",
+      "investigation_id": "ab1e5ad7-3771-406e-bdf9-a7a4819e4ebf",
+      "sanitized_parameters": {
+        "limit": 100,
+        "offset": 0
+      },
+      "started_at": "2026-12-24T07:25:51.270089Z",
+      "ended_at": "2026-12-24T07:25:51.270089Z",
+      "execution_status": "succeeded",
+      "retrieved_evidence": [
+        {
+          "evidence_id": "b7450cb3-38aa-4f22-ac3e-2a2b471fa3c0",
+          "relevance_note": null
+        }
+      ],
+      "sanitized_error": null,
+      "execution_duration_ms": 0
+    }
+  ],
+  "reasoning_mode": "offline_deterministic",
+  "execution": {
+    "investigation_id": "ab1e5ad7-3771-406e-bdf9-a7a4819e4ebf",
+    "sequence": 1,
+    "plan_id": "599e4e31-1083-4a38-8455-53acb713f103",
+    "plan_digest": "d20df1ffed1256ffaa09d39e2a2d4001be60a066b1130fc757ce78e1f9be26c0",
+    "signal_digest": "27e717ca53f529e8bd242e8f757947afc22026a368ac43c1e5b79fc7206647a1",
+    "scope_digest": "516c29b075bd9bf6a9259e0db42d435f5aeaa48dd487aad30a28a3fffc49af8c",
+    "history_digest": "c6e96f724075a3f62100e2bb244c57f0a203f4dd07c8c50a4837fed1941998de",
+    "incomplete": false,
+    "call_count": 1,
+    "budget": {
+      "max_iterations": 12,
+      "max_tool_calls": 40,
+      "max_model_calls": 12,
+      "max_elapsed_seconds": 900,
+      "max_token_usage": 50000
+    },
+    "usage": {
+      "iterations": 0,
+      "tool_calls": 1,
+      "model_calls": 0,
+      "token_usage": 0,
+      "estimated_token_usage": 0
+    },
+    "limits": {
+      "iterations": 12,
+      "total_calls": 40,
+      "action_cost": 1,
+      "seconds": 900,
+      "records": 256
+    },
+    "deadline": "2026-12-24T07:40:51.258371Z",
+    "steps": [],
+    "pending": null,
+    "model_pending": false,
+    "reasoning_mode": "offline_deterministic",
+    "reasoning_events": [],
+    "active_hypotheses": [],
+    "outcome": "completed",
+    "reason": "false_alarm"
+  },
+  "decision_summaries": [
+    "Relevant healthy observations counter the alert without demonstrated disruption.",
+    "Controller stopped with false_alarm. Diagnosis is none."
+  ]
+}

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NEXUS | Level 1 system design</title>
+<style>
+@page { size:A4; margin:0 }
+* { box-sizing:border-box }
+body { margin:0; font:11pt/1.38 "Segoe UI",sans-serif; color:#233650; background:#d6e1ef; print-color-adjust:exact }
+section { margin:0 auto; width:210mm; height:296mm; padding:14mm 17mm; background:white; position:relative; break-after:page; border-top:3mm solid #184fd0 }
+section:last-child {break-after:auto}
+header,footer { display:flex; justify-content:space-between; color:#2457c6; font-size:9pt; font-weight:700; letter-spacing:1.6px; text-transform:uppercase }
+footer {position:absolute; left:17mm; right:17mm; bottom:12mm; padding-top:3mm; border-top:1px solid #bbcee4; color:#51688a; font-size:8pt }
+h1 { margin:8mm 0 4mm; font-size:28pt; letter-spacing:-1.3px; line-height:1.1; color:#102448 }
+h2 { color:#102448; font-size:14pt; margin:6mm 0 1.5mm }
+p {margin:1.5mm 0}
+.lead {font-size:12.5pt; line-height:1.37; color:#375275; margin-bottom:7mm}
+.flow {background:#0d2245; color:#c8e2ff; padding:6mm; border-radius:3mm; text-align:center}
+.row {display:flex; justify-content:space-between; gap:3mm; align-items:center}
+.row div {flex:1; background:#173869; border:1px solid #4467a7; padding:4mm 1mm; border-radius:2mm; font-size:10pt}
+.row strong {display:block; color:white; font-size:11pt}
+.flow p {margin:4mm 0 0; font-size:10pt}
+aside {border-left:1.3mm solid #1566d9; background:#eef5ff; padding:4mm; margin-top:6mm}
+table {width:100%;border-collapse:collapse;line-height:1.32;font-size:10.3pt;margin:3mm 0 5mm}
+td,th {text-align:left; padding:1.8mm 3mm; border-bottom:1px solid #cedbea; vertical-align:top}
+th {background:#122f5b;color:white}
+td:first-child {font-weight:600;color:#163b76;width:30%}
+code {font-size:9.6pt}
+</style>
+</head>
+<body>
+<section>
+<header>NEXUS &nbsp; / &nbsp; Incident Intelligence <span>System design</span></header>
+<h1>From alert to diagnosis</h1>
+<p class="lead">A single signal can describe a symptom several steps away from its source. NEXUS helps an engineer decide whether an incident occurred, what failed and how far the evidence supports an explanation.</p>
+<div class="flow">
+<div class="row"><div><strong>Engineer</strong>Single signal</div>→<div><strong>FastAPI</strong>Validate scope</div>→<div><strong>Controller</strong>Choose reads</div></div>
+<p>↓ &nbsp; Registered tools through a read-only gateway &nbsp; ↓</p><br>
+<div class="row"><div><strong>Local sources</strong>Authorized exports</div>→<div><strong>SQLite</strong>Masked facts + calls</div>→<div><strong>Verifier</strong>Replay claims</div></div>
+<p>Report → evidence explorer, dependency map, timeline and export</p>
+</div>
+<h2>Level 1 objective</h2>
+<p>Classify the signal as confirmed, false alarm or inconclusive. Record severity, failure domains, competing hypotheses and missing evidence. Distinguish a verified initiating event from a condition that explains only the immediate failure.</p>
+<h2>Implementation boundaries</h2>
+<p>React and TypeScript render reports using React Router and React Flow. Vite builds static assets served by the Python API. Pydantic validates contracts. A local SQLite store keeps reports, evidence, calls and checkpoints linked by investigation ID.</p>
+<h2>Operating model</h2>
+<p>The browser submits one signal or selects synthetic observations. Server settings determine the catalog and available provider. The same workflow accepts either entry point. A synchronous request ends with a report that can be reopened by URL.</p>
+<aside><b>Advisor only.</b> The engineer decides what to do next. The registered investigation tools cannot edit a source, restart a pipeline, grant access or apply a fix.</aside>
+<footer>IITM FedEx SMART Center Hackathon <span>Level 1 &nbsp; / &nbsp; 01</span></footer>
+</section>
+<section>
+<header>NEXUS &nbsp; / &nbsp; Incident Intelligence <span>Investigation</span></header>
+<h1>How the next read is chosen</h1>
+<p class="lead">The controller starts with a bounded source search. Each useful result changes what can be supported, contradicted or investigated next.</p>
+<table>
+<tr><th>Stage</th><th>Decision and evidence</th></tr>
+<tr><td>01 &nbsp; Intake</td><td>Validate the source, resource and timestamp. Match the resource to a server-authorized catalog. The alert is a lead.</td></tr>
+<tr><td>02 &nbsp; Discovery</td><td>Read eligible observations in a defined initial order. Record source time, collection time, tool identity and sanitized content.</td></tr>
+<tr><td>03 &nbsp; Assessment</td><td>Evaluate failure signals, recovery, conflicting observations and authoritative health evidence. Assign severity only where supported.</td></tr>
+<tr><td>04 &nbsp; Hypotheses</td><td>Rank plausible explanations using supporting, contradictory and contextual facts. Request evidence that could distinguish them.</td></tr>
+<tr><td>05 &nbsp; Adaptive reads</td><td>Choose an authorized action, retrieve through the gateway, update the evidence set and reconsider the plan. Stop on limits, exhaustion or low expected value.</td></tr>
+<tr><td>06 &nbsp; Reconstruction</td><td>Order events, check dependency direction and distinguish observed propagation from potential impact. Replay claims and persist the terminal report.</td></tr>
+</table>
+<h2>Optional reasoning provider</h2>
+<p>Offline runs use deterministic rules. Simulation uses a local policy. When explicitly configured and selected, an OpenAI-compatible advisor receives bounded masked context and eligible actions. The application validates its structured response, citations and action selection. The advisor has no direct tool credentials.</p>
+<h2>Default investigation ceilings</h2>
+<div class="flow"><div class="row"><div><strong>12</strong>Iterations</div><div><strong>40</strong>Tool calls</div><div><strong>12</strong>Model calls</div><div><strong>50,000</strong>Tokens</div><div><strong>900 s</strong>Elapsed</div></div></div>
+<aside>Each demo starts with the same probe and one initial read allowance. The selected scenario changes the observations. The client supplies no labels, expected cause or action sequence.</aside>
+<footer>Evidence discovery and adaptive planning <span>Level 1 &nbsp; / &nbsp; 02</span></footer>
+</section>
+<section>
+<header>NEXUS &nbsp; / &nbsp; Incident Intelligence <span>Assurance</span></header>
+<h1>What makes a claim credible?</h1>
+<p class="lead">A verified cause needs a matching mechanism and traceable observations. Two nearby timestamps alone cannot establish causation.</p>
+<div class="flow"><div class="row"><div><strong>10:58 UTC</strong>zone present</div>→<div><strong>10:59 UTC</strong>zone removed</div>→<div><strong>11:00 UTC</strong>Unknown column</div></div>
+<p>Schema example &nbsp; / &nbsp; landing.shipments &nbsp; / &nbsp; 1 April 2026</p></div>
+<h2>Different strengths of evidence</h2>
+<p>The two schema snapshots and the consumer error jointly support a removed-column diagnosis. In the pipeline example, the failed extract task explains a blocked publish task. No observation establishes why extraction failed. The report leaves that origin open.</p>
+<p>Confidence is ordinal. Its rationale describes support, conflicts, independent source types and gaps. A healthy signal can counter an alert. Empty telemetry alone leaves the alert inconclusive.</p>
+<h2>Controls and remaining exposure</h2>
+<table>
+<tr><th>Boundary</th><th>Control</th></tr>
+<tr><td>Untrusted text</td><td>Treat logs and tickets as observations. Render text without HTML execution. Restrict model outputs to typed proposals and verify each selected action.</td></tr>
+<tr><td>Authorization</td><td>Resolve registered read tools and scoped resources server-side. Block cross-site browser launches. No user-defined query, endpoint or shell executor is available.</td></tr>
+<tr><td>Privacy</td><td>Mask recognized sensitive fields before storage and display. Scope detail reads to the investigation. Keep the unauthenticated console on loopback. Masking has limited pattern coverage.</td></tr>
+<tr><td>Recovery</td><td>Record call outcomes and checkpoints. Preserve interruption and budget reasons. Default provider failure policy stops. After a lost HTTP response, check history before retrying.</td></tr>
+</table>
+<aside>Reviewers can follow a citation to a masked observation, tool ID, integrity digest and retrieval time. The trace exposes recorded decisions and usage without private model reasoning.</aside>
+<footer>Causal verification and trust boundaries <span>Level 1 &nbsp; / &nbsp; 03</span></footer>
+</section>
+<section>
+<header>NEXUS &nbsp; / &nbsp; Incident Intelligence <span>Evaluation</span></header>
+<h1>What the local runs establish</h1>
+<p class="lead">Internal deterministic results on visible synthetic cases. The two suites have different eligibility rules and link definitions.</p>
+<table>
+<tr><th>Measure</th><th>Preserved v1</th><th>Expanded Level 1</th></tr>
+<tr><td>Detection</td><td>24 / 24</td><td>18 / 18</td></tr>
+<tr><td>Exact domains</td><td>20 / 24</td><td>16 / 18</td></tr>
+<tr><td>Severity</td><td>24 / 24</td><td>16 / 18</td></tr>
+<tr><td>First hypothesis</td><td>15 / 17</td><td>12 / 14</td></tr>
+<tr><td>Positive links</td><td>2 / 2 scheduler pairs</td><td>12 / 12 targeted links</td></tr>
+<tr><td>Resolved citations</td><td>46 / 46</td><td>49 / 49</td></tr>
+</table>
+<p>Only four expanded cases had a scored identifiable origin. All four matched. Citation resolution measures membership. It cannot establish that a cited fact proves a claim. See <code>docs/evaluation.md</code> for label history, eligibility and missed domains.</p>
+<h2>Reproduce the five demonstrations</h2>
+<p>Run <code>scripts/start.ps1</code> from the repository with uv, Python 3.11 and Node 24. Open the dashboard on loopback port 8000. Use New investigation in offline mode. Compare the schema origin, blocked pipeline, masked denial, healthy alert and missing telemetry.</p>
+<aside><b>Five saved investigations</b> &nbsp; / &nbsp; 8 tool calls &nbsp; / &nbsp; 0 model calls &nbsp; / &nbsp; 0 model tokens<br>Three confirmed, one false alarm and one inconclusive. Separate simulation tests exercise the provider contract locally.</aside>
+<h2>Limits and next evaluation</h2>
+<p>Fixed initial ordering, explicit causal patterns and uncalibrated confidence limit generalization. Independent blind cases, a genuine provider and production cloud access remain unverified. Repeat the two offline scorers before comparing future changes.</p>
+<h2>Future Level 2 boundary</h2>
+<p>Any future remediation would require a separately authorized executor, human approval, impact checks and rollback. This release stops at diagnosis.</p>
+<footer>Internal evidence &nbsp; / &nbsp; December 2026 <span>Level 1 &nbsp; / &nbsp; 04</span></footer>
+</section>
+</body>
+</html>

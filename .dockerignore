@@ -28,3 +28,6 @@ secrets*.json
 build/
 dist/
 *.egg-info/
+frontend/node_modules/
+frontend/dist/
+frontend/test-results/

@@ -1,18 +1,48 @@
 """Small local API surface for health and read-only investigations."""
 
+import re
 from datetime import datetime
+from typing import Literal, get_args
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, HTTPException, Query, Request, status
 from pydantic import Field
 
+from app.adapters.catalog import Catalog
+from app.config import Settings
+from app.demo_level1 import run_demo
 from app.evidence.models import EvidenceSourceType
+from app.evidence.store import SQLiteStore
 from app.providers.base import ProviderError
+from app.providers.openai_compatible import configured_provider
 from app.schemas.base import StrictModel
 from app.schemas.signal import AbnormalSignal
+from app.tools.records import ToolCallRecord
+from app.workflow.application import LocalInvestigationApplication
 from app.workflow.diagnose import Report
 from app.workflow.execution import Checkpoint
 from app.workflow.reconstruction import Event
+
+Mode = Literal["offline_deterministic", "simulated_ai", "ai_assisted"]
+Demo = Literal["schema", "upstream", "permission", "false-alarm", "insufficient"]
+
+
+class Runtime(StrictModel):
+    resources: list[str]
+    demos: list[Demo]
+    ai_configured: bool
+    catalog_available: bool
+
+
+class Summary(StrictModel):
+    investigation_id: UUID
+    resource: str
+    created: datetime
+    outcome: str
+    severity: str
+    domains: list[str]
+    duration: int
+    mode: Mode
 
 
 class HealthResponse(StrictModel):
@@ -30,8 +60,14 @@ class EvidenceView(StrictModel):
     content_truncated: bool
     redaction_applied: bool
 
+    tool_call_id: UUID
+    retrieval_tool: str
+    tool_version: str
+    content_integrity_hash: str
+
 
 class TraceView(StrictModel):
+    calls: list[ToolCallRecord]
     reasoning_mode: str
     execution: Checkpoint
     decision_summaries: list[str]
@@ -45,10 +81,64 @@ def build_router(version: str, investigations) -> APIRouter:
         """Liveness response containing no configuration, credentials, or environment details."""
         return HealthResponse(status="ok", version=version)
 
-    @router.post("/investigations", response_model=Report, status_code=status.HTTP_201_CREATED)
-    def create_investigation(signal: AbnormalSignal) -> Report:
+    settings = investigations.settings
+
+    def configured():
         try:
-            return investigations.investigate(signal)
+            return configured_provider(settings) is not None
+        except (ProviderError, ValueError):
+            return False
+
+    def options(mode: Mode, request: Request) -> Settings:
+        # A remote web page must not trigger local work or a billable provider request.
+        if request.headers.get("sec-fetch-site") not in (None, "same-origin", "none"):
+            raise HTTPException(status_code=403, detail="Cross-origin investigation rejected")
+        if mode == "ai_assisted" and not configured():
+            raise HTTPException(status_code=409, detail="AI provider configuration required")
+        return settings.model_copy(update={"reasoning_mode": mode})
+
+    @router.get("/runtime")
+    def runtime() -> Runtime:
+        try:
+            catalog = Catalog.load(settings.source_catalog_path)
+            resources = sorted({r for source in catalog.sources for r in source.resources})
+        except (OSError, ValueError):
+            resources = []
+        return Runtime(
+            resources=resources,
+            demos=list(get_args(Demo)),
+            ai_configured=configured(),
+            catalog_available=bool(resources),
+        )
+
+    @router.get("/investigations")
+    def history() -> list[Summary]:
+        return [
+            Summary.model_validate(item)
+            for item in SQLiteStore(settings.database_path).report_summaries()
+        ]
+
+    @router.post("/demos/{scenario}", status_code=201)
+    def demo(request: Request, scenario: Demo, mode: Mode = "offline_deterministic") -> Report:
+        try:
+            return run_demo(scenario, options(mode, request), persist=True)
+        except (OSError, RuntimeError, ProviderError, ValueError):
+            raise HTTPException(status_code=503, detail="Demo investigation unavailable") from None
+
+    @router.post("/investigations", response_model=Report, status_code=status.HTTP_201_CREATED)
+    def create_investigation(
+        request: Request, signal: AbnormalSignal, mode: Mode = "offline_deterministic"
+    ) -> Report:
+        if not re.fullmatch(r"[\w.-]+", signal.source) or re.search(
+            r"[\\/;$|^\x60<>]|https?:|(?:^|\s)(?:select|delete|insert|update|drop|alter|exec|"
+            r"powershell|cmd|bash|curl|sudo|bearer|password|secret|token|api.key|"
+            r"chmod|wget|rm|sh|invoke-expression)\b",
+            signal.message,
+            re.IGNORECASE,
+        ):
+            raise HTTPException(status_code=422, detail="Use plain alert text")
+        try:
+            return LocalInvestigationApplication(options(mode, request)).investigate(signal)
         except ValueError:
             raise HTTPException(
                 status_code=422, detail="Signal or configured source scope is invalid"
@@ -76,6 +166,10 @@ def build_router(version: str, investigations) -> APIRouter:
             raise HTTPException(status_code=404, detail="Investigation not found")
         return [
             EvidenceView(
+                tool_call_id=item.tool_call_id,
+                retrieval_tool=item.retrieval_tool,
+                tool_version=item.tool_version,
+                content_integrity_hash=item.content_integrity_hash,
                 evidence_id=item.evidence_id,
                 source_type=item.source_type,
                 resource_id=item.resource_id,
@@ -87,6 +181,16 @@ def build_router(version: str, investigations) -> APIRouter:
             )
             for item in records
         ]
+
+    @router.get("/investigations/{investigation_id}/evidence/{evidence_id}")
+    def observation(investigation_id: UUID, evidence_id: UUID) -> dict[str, str]:
+        store = SQLiteStore(settings.database_path)
+        item = (
+            store.get(investigation_id, evidence_id) if store.get_report(investigation_id) else None
+        )
+        if not item:
+            raise HTTPException(status_code=404, detail="Evidence not found")
+        return {"sanitized_content": item.sanitized_content}
 
     @router.get("/investigations/{investigation_id}/timeline")
     def get_timeline(investigation_id: UUID) -> list[Event]:
@@ -101,6 +205,7 @@ def build_router(version: str, investigations) -> APIRouter:
         if report is None:
             raise HTTPException(status_code=404, detail="Investigation not found")
         return TraceView(
+            calls=SQLiteStore(settings.database_path).history(investigation_id, limit=256),
             reasoning_mode=report.execution.reasoning_mode,
             execution=report.execution,
             decision_summaries=report.diagnosis.decision_summaries,

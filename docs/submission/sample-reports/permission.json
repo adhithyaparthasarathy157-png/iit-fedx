@@ -1,0 +1,349 @@
+{
+  "incident_id": "69d3895e-5657-513e-a996-d4c17d93fe15",
+  "investigation_id": "c6309e9d-00a0-47ab-a953-1179ff93ef70",
+  "original_signal": {
+    "signal_id": "bd65a3d6-5b8a-4bc1-bcbc-68753c0c4811",
+    "source": "probe",
+    "timestamp": "2026-04-01T11:00:00Z",
+    "resource_id": "coldchain",
+    "message": "Check service",
+    "observed_metrics": {},
+    "correlation_ids": {},
+    "source_metadata": {
+      "availability_service": "warehouse"
+    }
+  },
+  "incident_status": "confirmed",
+  "severity": "medium",
+  "failure_domains": [
+    "authorization"
+  ],
+  "diagnosis": {
+    "root_cause_description": null,
+    "proximate_cause": "An explicit authorization failure was recorded for coldchain.",
+    "originating_resource": null,
+    "contributing_conditions": [],
+    "unresolved_cause": "The initiating cause is not established by retrieved evidence.",
+    "causal_claims": [
+      {
+        "claim_id": "01ef35ab-09d4-5c95-8269-9c50bc6b9f6f",
+        "description": "A authorization failure may explain the observed disruption.",
+        "supporting_evidence": [
+          {
+            "evidence_id": "f27486ed-34c6-4a21-bc44-d5ed21fc7ecc",
+            "relevance_note": null
+          }
+        ],
+        "contradictory_evidence": [],
+        "verification_status": "unverified",
+        "role": "alternative_explanation",
+        "failure_domain": "authorization",
+        "source_resource": null,
+        "target_resource": null,
+        "relationship": "provisional hypothesis",
+        "uncertainty": "Candidate evidence does not independently verify this explanation."
+      },
+      {
+        "claim_id": "b6db96fe-cdd2-5ea9-9349-42af1bcec097",
+        "description": "An explicit authorization failure was recorded for coldchain.",
+        "supporting_evidence": [
+          {
+            "evidence_id": "f27486ed-34c6-4a21-bc44-d5ed21fc7ecc",
+            "relevance_note": null
+          }
+        ],
+        "contradictory_evidence": [],
+        "verification_status": "verified",
+        "role": "proximate_failure",
+        "failure_domain": "authorization",
+        "source_resource": "coldchain",
+        "target_resource": "coldchain",
+        "relationship": "recorded operation failure",
+        "uncertainty": null
+      }
+    ],
+    "causal_chain": [
+      "b6db96fe-cdd2-5ea9-9349-42af1bcec097"
+    ],
+    "affected_resources": [
+      "coldchain"
+    ],
+    "supporting_evidence": [
+      {
+        "evidence_id": "f27486ed-34c6-4a21-bc44-d5ed21fc7ecc",
+        "relevance_note": null
+      }
+    ],
+    "alternative_hypotheses": [
+      {
+        "hypothesis_id": "1d208adc-6c1e-567d-9d7b-3eaac1035363",
+        "description": "A authorization failure may explain the observed disruption.",
+        "proposed_failure_domain": "authorization",
+        "supporting_evidence_ids": [
+          "f27486ed-34c6-4a21-bc44-d5ed21fc7ecc"
+        ],
+        "contradictory_evidence_ids": [],
+        "required_additional_evidence": [
+          "Compare degradation and recovery times with the recorded failure window.",
+          "Check for an effective setting change affecting the failed step.",
+          "Check independent service availability during the failed operation.",
+          "Confirm the mechanism independently for the affected operation."
+        ],
+        "affected_resource": null,
+        "originating_resource": null,
+        "test_sources": [
+          "metrics",
+          "logs",
+          "configuration",
+          "cloud"
+        ],
+        "testable_predictions": [],
+        "contextual_evidence_ids": [],
+        "assumptions": [
+          "The observed condition affected the alerted operation.",
+          "Distinct sources may share an underlying event."
+        ],
+        "status": "supported",
+        "confidence": {
+          "level": "medium",
+          "rationale": "A scoped failure or mapped breach fits this mechanism. Only one supporting source.",
+          "uncertainty": "Independent confirmation and causal order needed."
+        },
+        "investigation_id": "c6309e9d-00a0-47ab-a953-1179ff93ef70",
+        "signal_id": "bd65a3d6-5b8a-4bc1-bcbc-68753c0c4811",
+        "created_at": "2026-12-24T07:25:49.764009Z",
+        "contextual_ids": [],
+        "alternatives": [],
+        "sources": [
+          "audit_logs"
+        ],
+        "priority": "first"
+      }
+    ],
+    "confidence": {
+      "level": "low",
+      "rationale": "1 supporting observations across 1 source types, 0 counterobservations, 1 supported candidates and 1 gaps. Only a proximate condition was verified.",
+      "uncertainty": "Ordinal assessment only; no calibrated probability is claimed."
+    },
+    "missing_evidence": [
+      "Underlying initiating cause for the observed failure remains unknown."
+    ],
+    "verification_status": "inconclusive",
+    "prerequisite_event": null,
+    "blocked_event": null,
+    "diagnosis_id": "d7a67b06-0914-58b3-be1f-8e6b8a28a785",
+    "investigation_id": "c6309e9d-00a0-47ab-a953-1179ff93ef70",
+    "signal_id": "bd65a3d6-5b8a-4bc1-bcbc-68753c0c4811",
+    "created": "2026-12-24T07:25:49.819325Z",
+    "domain": "authorization",
+    "resolution": "inconclusive",
+    "contradictory": [],
+    "context": [],
+    "assumptions": [
+      "Distinct sources may share an underlying event.",
+      "The observed condition affected the alerted operation."
+    ],
+    "unknown_stages": [
+      "initiating defect"
+    ],
+    "decision_summaries": [
+      "Direct operational evidence supports an incident even if recovery followed.",
+      "Controller stopped with no_eligible_actions. Diagnosis is inconclusive."
+    ]
+  },
+  "timeline": [
+    {
+      "event_id": "bd65a3d6-5b8a-4bc1-bcbc-68753c0c4811",
+      "timestamp": "2026-04-01T11:00:00Z",
+      "resource_id": "coldchain",
+      "description": "Reported anomaly",
+      "evidence_references": [],
+      "timestamp_precision": "unknown",
+      "timestamp_uncertainty_note": null,
+      "source": "intake",
+      "kind": "signal",
+      "status": "observed",
+      "clock": "signal",
+      "collected": null
+    },
+    {
+      "event_id": "f27486ed-34c6-4a21-bc44-d5ed21fc7ecc",
+      "timestamp": "2026-04-01T11:01:00Z",
+      "resource_id": "coldchain",
+      "description": "Explicit authorization failure / Recorded error",
+      "evidence_references": [
+        {
+          "evidence_id": "f27486ed-34c6-4a21-bc44-d5ed21fc7ecc",
+          "relevance_note": null
+        }
+      ],
+      "timestamp_precision": "unknown",
+      "timestamp_uncertainty_note": null,
+      "source": "audit_logs",
+      "kind": "logs",
+      "status": "observed",
+      "clock": "event",
+      "collected": "2026-12-24T07:25:49.739169Z"
+    },
+    {
+      "event_id": "61faea0c-b473-4508-b56b-360fba4a324e",
+      "timestamp": "2026-12-24T07:25:49.735109Z",
+      "resource_id": "coldchain",
+      "description": "logs succeeded",
+      "evidence_references": [
+        {
+          "evidence_id": "f27486ed-34c6-4a21-bc44-d5ed21fc7ecc",
+          "relevance_note": null
+        }
+      ],
+      "timestamp_precision": "unknown",
+      "timestamp_uncertainty_note": null,
+      "source": "audit_logs",
+      "kind": "read",
+      "status": "observed",
+      "clock": "action",
+      "collected": "2026-12-24T07:25:49.735109Z"
+    }
+  ],
+  "dependency_nodes": [
+    {
+      "node_id": "fe4fe115-4d26-5578-ae9d-bdead6e65f22",
+      "resource_name": "coldchain",
+      "resource_type": "resource",
+      "metadata": {}
+    }
+  ],
+  "dependency_edges": [],
+  "evidence_references": [
+    {
+      "evidence_id": "f27486ed-34c6-4a21-bc44-d5ed21fc7ecc",
+      "relevance_note": null
+    }
+  ],
+  "missing_evidence": [
+    "Underlying initiating cause for the observed failure remains unknown."
+  ],
+  "investigation_summary": "confirmed on coldchain. Direct operational evidence supports an incident even if recovery followed.",
+  "usage_summary": {
+    "iterations": 0,
+    "tool_calls": 1,
+    "model_calls": 0,
+    "token_usage": 0,
+    "estimated_token_usage": 0
+  },
+  "termination_reason": "insufficient_evidence",
+  "impacts": [
+    {
+      "resource": "coldchain",
+      "status": "direct",
+      "evidence": [
+        {
+          "evidence_id": "f27486ed-34c6-4a21-bc44-d5ed21fc7ecc",
+          "relevance_note": null
+        }
+      ]
+    }
+  ],
+  "assessment": {
+    "domains": [
+      {
+        "domain": "authorization",
+        "support": [
+          "f27486ed-34c6-4a21-bc44-d5ed21fc7ecc"
+        ],
+        "against": [],
+        "confidence": "medium",
+        "rationale": "Explicit authorization failure"
+      }
+    ],
+    "investigation_id": "c6309e9d-00a0-47ab-a953-1179ff93ef70",
+    "signal_id": "bd65a3d6-5b8a-4bc1-bcbc-68753c0c4811",
+    "incident_status": "confirmed",
+    "severity": "medium",
+    "confidence": {
+      "level": "medium",
+      "rationale": "Direct operational evidence supports an incident even if recovery followed.",
+      "uncertainty": "Limited to observed scope"
+    },
+    "rationale": "Direct operational evidence supports an incident even if recovery followed.",
+    "findings": [
+      {
+        "evidence_ids": [
+          "f27486ed-34c6-4a21-bc44-d5ed21fc7ecc"
+        ],
+        "symptom": "Recorded error",
+        "role": "support",
+        "impact": null
+      },
+      {
+        "evidence_ids": [
+          "f27486ed-34c6-4a21-bc44-d5ed21fc7ecc"
+        ],
+        "symptom": "Explicit authorization failure",
+        "role": "support",
+        "impact": "Recorded authorization failure"
+      }
+    ],
+    "observed_impact": [
+      "Recorded authorization failure"
+    ],
+    "potential_impact": [],
+    "missing_evidence": [],
+    "recommended_collection": [],
+    "limitations": [
+      "Single-resource assessment. No cause or downstream propagation inferred."
+    ]
+  },
+  "execution": {
+    "investigation_id": "c6309e9d-00a0-47ab-a953-1179ff93ef70",
+    "sequence": 1,
+    "plan_id": "da8eed97-0d6b-4778-89f0-2d7adbe2edc5",
+    "plan_digest": "76d7832bb0f89fb95fd27dff5bff863d46f016a388c77d39aee5a39fcb851a19",
+    "signal_digest": "a19941d02f66a0306aa1860d2c1b3c1977f2b3e4966fef77a00c3643215a990e",
+    "scope_digest": "b501cac4dd04b231ade54e9dc058ff83d53cc2e2ca1df281af5efdce9efd469e",
+    "history_digest": "bff49dcc81273b060126a585c961da5232307e44f641095953f7803b964d73a0",
+    "incomplete": false,
+    "call_count": 1,
+    "budget": {
+      "max_iterations": 12,
+      "max_tool_calls": 40,
+      "max_model_calls": 12,
+      "max_elapsed_seconds": 900,
+      "max_token_usage": 50000
+    },
+    "usage": {
+      "iterations": 0,
+      "tool_calls": 1,
+      "model_calls": 0,
+      "token_usage": 0,
+      "estimated_token_usage": 0
+    },
+    "limits": {
+      "iterations": 12,
+      "total_calls": 40,
+      "action_cost": 1,
+      "seconds": 900,
+      "records": 256
+    },
+    "deadline": "2026-12-24T07:40:49.722164Z",
+    "steps": [],
+    "pending": null,
+    "model_pending": false,
+    "reasoning_mode": "offline_deterministic",
+    "reasoning_events": [],
+    "active_hypotheses": [],
+    "outcome": "uncertain",
+    "reason": "no_eligible_actions"
+  },
+  "next_checks": [],
+  "human_review": true,
+  "limitations": [
+    "Source clock precision and observation independence are unknown.",
+    "Temporal proximity alone does not establish causation."
+  ],
+  "traversal": {
+    "depth": 3,
+    "nodes": 24
+  },
+  "execution_duration_ms": 116
+}

@@ -1,0 +1,72 @@
+{
+  "calls": [
+    {
+      "request_id": "f2fe1e25-f594-460b-a9fc-cb34140f185e",
+      "tool_version": "v1",
+      "operation": "logs",
+      "resource_id": "coldchain",
+      "budget_consumed": 1,
+      "invalid_records": 0,
+      "truncated": false,
+      "tool_call_id": "1b2d0aa0-db35-428d-9346-d34c0f4c6389",
+      "tool_name": "audit_logs",
+      "investigation_id": "17d3126a-4cc6-4bf6-8b38-bc6804abe4b2",
+      "sanitized_parameters": {
+        "limit": 100,
+        "offset": 0
+      },
+      "started_at": "2026-12-24T07:25:52.679384Z",
+      "ended_at": "2026-12-24T07:25:52.679384Z",
+      "execution_status": "succeeded",
+      "retrieved_evidence": [],
+      "sanitized_error": null,
+      "execution_duration_ms": 0
+    }
+  ],
+  "reasoning_mode": "offline_deterministic",
+  "execution": {
+    "investigation_id": "17d3126a-4cc6-4bf6-8b38-bc6804abe4b2",
+    "sequence": 1,
+    "plan_id": "e6e7d16e-da05-4cf6-890e-14df2bf02433",
+    "plan_digest": "cd06a4471279a6b56f5a46a07ea43376ca21631bce48da2daab52bc9f7c8f071",
+    "signal_digest": "81315a7d379561c4586fc6108b54b0e4dab8815230b1529e2c3d4b5b6bac02df",
+    "scope_digest": "b501cac4dd04b231ade54e9dc058ff83d53cc2e2ca1df281af5efdce9efd469e",
+    "history_digest": "b7927a561fc103791280444118b8c195fe6c4574218f8762779c8efe09306820",
+    "incomplete": false,
+    "call_count": 1,
+    "budget": {
+      "max_iterations": 12,
+      "max_tool_calls": 40,
+      "max_model_calls": 12,
+      "max_elapsed_seconds": 900,
+      "max_token_usage": 50000
+    },
+    "usage": {
+      "iterations": 0,
+      "tool_calls": 1,
+      "model_calls": 0,
+      "token_usage": 0,
+      "estimated_token_usage": 0
+    },
+    "limits": {
+      "iterations": 12,
+      "total_calls": 40,
+      "action_cost": 1,
+      "seconds": 900,
+      "records": 256
+    },
+    "deadline": "2026-12-24T07:40:52.662595Z",
+    "steps": [],
+    "pending": null,
+    "model_pending": false,
+    "reasoning_mode": "offline_deterministic",
+    "reasoning_events": [],
+    "active_hypotheses": [],
+    "outcome": "uncertain",
+    "reason": "insufficient_evidence"
+  },
+  "decision_summaries": [
+    "Incomplete or conflicting observations prevent a reliable decision.",
+    "Controller stopped with insufficient_evidence. Diagnosis is none."
+  ]
+}

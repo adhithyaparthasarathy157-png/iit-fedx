@@ -48,6 +48,10 @@ _CASES = {
         ],
     },
     "upstream": {
+        "dependencies": [
+            {"target": "shipment_feed", "relationship": "data_flow"},
+            {"target": "dispatch_board", "relationship": "data_flow"},
+        ],
         "pipelines": [
             {"pipeline": "sort", "run": "r1", "task": "extract", "status": "failed"},
             {
@@ -58,7 +62,7 @@ _CASES = {
                 "status": "upstream_failed",
                 "timestamp": "2026-04-01T11:01:00Z",
             },
-        ]
+        ],
     },
     "permission": {
         "logs": [
@@ -66,6 +70,7 @@ _CASES = {
                 "timestamp": "2026-04-01T11:01:00Z",
                 "severity": "ERROR",
                 "error_code": "403",
+                "payload": {"token": "synthetic-mask-check"},
                 "message": "Permission denied for service role",
             }
         ]
@@ -84,14 +89,19 @@ _CASES = {
 }
 
 
-def _run(case_name: str, mode: str):
+def run_demo(case_name: str, settings: Settings, *, persist=False):
+    """Select observations only. Every demo uses the same intake and read policy."""
     exports = _CASES[case_name]
     resource = "coldchain"
     with TemporaryDirectory(prefix="incident-intelligence-") as temporary:
         signal, store, registry, scope = synthetic_context(
-            Path(temporary), exports, resource, metadata={"availability_service": "warehouse"}
+            Path(temporary),
+            exports,
+            resource,
+            ("shipment_feed", "dispatch_board"),
+            metadata={"availability_service": "warehouse"},
+            database=settings.database_path if persist else None,
         )
-        settings = Settings(_env_file=None, database_path=store.path, reasoning_mode=mode)
         policy = Policy(
             as_of=signal.timestamp + timedelta(minutes=3),
             authoritative_health_sources=["audit_cloud"],
@@ -100,7 +110,13 @@ def _run(case_name: str, mode: str):
             signal,
             InvestigationConfiguration(settings, store, registry, scope, policy, initial_reads=1),
         )
+        if persist:
+            store.save_report(report)
     return report
+
+
+def _run(case_name: str, mode: str):
+    return run_demo(case_name, Settings(_env_file=None, reasoning_mode=mode))
 
 
 def main(argv: list[str] | None = None) -> None:

@@ -1,0 +1,221 @@
+{
+  "incident_id": "6ed32b94-bdc6-5e14-abdd-a5cbf3b7f264",
+  "investigation_id": "ab1e5ad7-3771-406e-bdf9-a7a4819e4ebf",
+  "original_signal": {
+    "signal_id": "c2233ebc-1f7e-453a-bfc9-80fd96e445ab",
+    "source": "probe",
+    "timestamp": "2026-04-01T11:00:00Z",
+    "resource_id": "coldchain",
+    "message": "Check service",
+    "observed_metrics": {},
+    "correlation_ids": {},
+    "source_metadata": {
+      "availability_service": "warehouse"
+    }
+  },
+  "incident_status": "false_alarm",
+  "severity": "unknown",
+  "failure_domains": [],
+  "diagnosis": {
+    "root_cause_description": null,
+    "proximate_cause": null,
+    "originating_resource": null,
+    "contributing_conditions": [],
+    "unresolved_cause": null,
+    "causal_claims": [],
+    "causal_chain": [],
+    "affected_resources": [],
+    "supporting_evidence": [],
+    "alternative_hypotheses": [],
+    "confidence": {
+      "level": "insufficient",
+      "rationale": "0 supporting observations across 0 source types, 1 counterobservations, 0 supported candidates and 0 gaps. No initiating mechanism was verified.",
+      "uncertainty": "Ordinal assessment only; no calibrated probability is claimed."
+    },
+    "missing_evidence": [],
+    "verification_status": "inconclusive",
+    "prerequisite_event": null,
+    "blocked_event": null,
+    "diagnosis_id": "782ba371-320f-579d-9151-8ac79b3fdbb5",
+    "investigation_id": "ab1e5ad7-3771-406e-bdf9-a7a4819e4ebf",
+    "signal_id": "c2233ebc-1f7e-453a-bfc9-80fd96e445ab",
+    "created": "2026-12-24T07:25:51.353262Z",
+    "domain": "unknown",
+    "resolution": "none",
+    "contradictory": [
+      {
+        "evidence_id": "b7450cb3-38aa-4f22-ac3e-2a2b471fa3c0",
+        "relevance_note": null
+      }
+    ],
+    "context": [],
+    "assumptions": [],
+    "unknown_stages": [],
+    "decision_summaries": [
+      "Relevant healthy observations counter the alert without demonstrated disruption.",
+      "Controller stopped with false_alarm. Diagnosis is none."
+    ]
+  },
+  "timeline": [
+    {
+      "event_id": "b7450cb3-38aa-4f22-ac3e-2a2b471fa3c0",
+      "timestamp": "2026-04-01T11:00:00Z",
+      "resource_id": "coldchain",
+      "description": "Recorded successful or healthy state",
+      "evidence_references": [
+        {
+          "evidence_id": "b7450cb3-38aa-4f22-ac3e-2a2b471fa3c0",
+          "relevance_note": null
+        }
+      ],
+      "timestamp_precision": "unknown",
+      "timestamp_uncertainty_note": null,
+      "source": "audit_cloud",
+      "kind": "cloud",
+      "status": "observed",
+      "clock": "event",
+      "collected": "2026-12-24T07:25:51.276151Z"
+    },
+    {
+      "event_id": "c2233ebc-1f7e-453a-bfc9-80fd96e445ab",
+      "timestamp": "2026-04-01T11:00:00Z",
+      "resource_id": "coldchain",
+      "description": "Reported anomaly",
+      "evidence_references": [],
+      "timestamp_precision": "unknown",
+      "timestamp_uncertainty_note": null,
+      "source": "intake",
+      "kind": "signal",
+      "status": "observed",
+      "clock": "signal",
+      "collected": null
+    },
+    {
+      "event_id": "eba431f4-ab08-431a-ad80-1b06f107678a",
+      "timestamp": "2026-12-24T07:25:51.270089Z",
+      "resource_id": "coldchain",
+      "description": "cloud succeeded",
+      "evidence_references": [
+        {
+          "evidence_id": "b7450cb3-38aa-4f22-ac3e-2a2b471fa3c0",
+          "relevance_note": null
+        }
+      ],
+      "timestamp_precision": "unknown",
+      "timestamp_uncertainty_note": null,
+      "source": "audit_cloud",
+      "kind": "read",
+      "status": "observed",
+      "clock": "action",
+      "collected": "2026-12-24T07:25:51.270089Z"
+    }
+  ],
+  "dependency_nodes": [
+    {
+      "node_id": "d50d8b62-501b-5f74-b089-e63f8bc2ff14",
+      "resource_name": "coldchain",
+      "resource_type": "resource",
+      "metadata": {}
+    }
+  ],
+  "dependency_edges": [],
+  "evidence_references": [
+    {
+      "evidence_id": "b7450cb3-38aa-4f22-ac3e-2a2b471fa3c0",
+      "relevance_note": null
+    }
+  ],
+  "missing_evidence": [],
+  "investigation_summary": "false_alarm on coldchain. Relevant healthy observations counter the alert without demonstrated disruption.",
+  "usage_summary": {
+    "iterations": 0,
+    "tool_calls": 1,
+    "model_calls": 0,
+    "token_usage": 0,
+    "estimated_token_usage": 0
+  },
+  "termination_reason": "completed",
+  "impacts": [],
+  "assessment": {
+    "domains": [],
+    "investigation_id": "ab1e5ad7-3771-406e-bdf9-a7a4819e4ebf",
+    "signal_id": "c2233ebc-1f7e-453a-bfc9-80fd96e445ab",
+    "incident_status": "false_alarm",
+    "severity": "unknown",
+    "confidence": {
+      "level": "medium",
+      "rationale": "Relevant healthy observations counter the alert without demonstrated disruption.",
+      "uncertainty": "Limited to observed scope"
+    },
+    "rationale": "Relevant healthy observations counter the alert without demonstrated disruption.",
+    "findings": [
+      {
+        "evidence_ids": [
+          "b7450cb3-38aa-4f22-ac3e-2a2b471fa3c0"
+        ],
+        "symptom": "Recorded successful or healthy state",
+        "role": "against",
+        "impact": null
+      }
+    ],
+    "observed_impact": [],
+    "potential_impact": [],
+    "missing_evidence": [],
+    "recommended_collection": [],
+    "limitations": [
+      "Single-resource assessment. No cause or downstream propagation inferred."
+    ]
+  },
+  "execution": {
+    "investigation_id": "ab1e5ad7-3771-406e-bdf9-a7a4819e4ebf",
+    "sequence": 1,
+    "plan_id": "599e4e31-1083-4a38-8455-53acb713f103",
+    "plan_digest": "d20df1ffed1256ffaa09d39e2a2d4001be60a066b1130fc757ce78e1f9be26c0",
+    "signal_digest": "27e717ca53f529e8bd242e8f757947afc22026a368ac43c1e5b79fc7206647a1",
+    "scope_digest": "516c29b075bd9bf6a9259e0db42d435f5aeaa48dd487aad30a28a3fffc49af8c",
+    "history_digest": "c6e96f724075a3f62100e2bb244c57f0a203f4dd07c8c50a4837fed1941998de",
+    "incomplete": false,
+    "call_count": 1,
+    "budget": {
+      "max_iterations": 12,
+      "max_tool_calls": 40,
+      "max_model_calls": 12,
+      "max_elapsed_seconds": 900,
+      "max_token_usage": 50000
+    },
+    "usage": {
+      "iterations": 0,
+      "tool_calls": 1,
+      "model_calls": 0,
+      "token_usage": 0,
+      "estimated_token_usage": 0
+    },
+    "limits": {
+      "iterations": 12,
+      "total_calls": 40,
+      "action_cost": 1,
+      "seconds": 900,
+      "records": 256
+    },
+    "deadline": "2026-12-24T07:40:51.258371Z",
+    "steps": [],
+    "pending": null,
+    "model_pending": false,
+    "reasoning_mode": "offline_deterministic",
+    "reasoning_events": [],
+    "active_hypotheses": [],
+    "outcome": "completed",
+    "reason": "false_alarm"
+  },
+  "next_checks": [],
+  "human_review": false,
+  "limitations": [
+    "Source clock precision and observation independence are unknown.",
+    "Temporal proximity alone does not establish causation."
+  ],
+  "traversal": {
+    "depth": 3,
+    "nodes": 24
+  },
+  "execution_duration_ms": 116
+}

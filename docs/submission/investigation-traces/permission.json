@@ -1,0 +1,77 @@
+{
+  "calls": [
+    {
+      "request_id": "1f541204-5b52-4a4d-970f-b082eee0dcd3",
+      "tool_version": "v1",
+      "operation": "logs",
+      "resource_id": "coldchain",
+      "budget_consumed": 1,
+      "invalid_records": 0,
+      "truncated": false,
+      "tool_call_id": "61faea0c-b473-4508-b56b-360fba4a324e",
+      "tool_name": "audit_logs",
+      "investigation_id": "c6309e9d-00a0-47ab-a953-1179ff93ef70",
+      "sanitized_parameters": {
+        "limit": 100,
+        "offset": 0
+      },
+      "started_at": "2026-12-24T07:25:49.735109Z",
+      "ended_at": "2026-12-24T07:25:49.735109Z",
+      "execution_status": "succeeded",
+      "retrieved_evidence": [
+        {
+          "evidence_id": "f27486ed-34c6-4a21-bc44-d5ed21fc7ecc",
+          "relevance_note": null
+        }
+      ],
+      "sanitized_error": null,
+      "execution_duration_ms": 0
+    }
+  ],
+  "reasoning_mode": "offline_deterministic",
+  "execution": {
+    "investigation_id": "c6309e9d-00a0-47ab-a953-1179ff93ef70",
+    "sequence": 1,
+    "plan_id": "da8eed97-0d6b-4778-89f0-2d7adbe2edc5",
+    "plan_digest": "76d7832bb0f89fb95fd27dff5bff863d46f016a388c77d39aee5a39fcb851a19",
+    "signal_digest": "a19941d02f66a0306aa1860d2c1b3c1977f2b3e4966fef77a00c3643215a990e",
+    "scope_digest": "b501cac4dd04b231ade54e9dc058ff83d53cc2e2ca1df281af5efdce9efd469e",
+    "history_digest": "bff49dcc81273b060126a585c961da5232307e44f641095953f7803b964d73a0",
+    "incomplete": false,
+    "call_count": 1,
+    "budget": {
+      "max_iterations": 12,
+      "max_tool_calls": 40,
+      "max_model_calls": 12,
+      "max_elapsed_seconds": 900,
+      "max_token_usage": 50000
+    },
+    "usage": {
+      "iterations": 0,
+      "tool_calls": 1,
+      "model_calls": 0,
+      "token_usage": 0,
+      "estimated_token_usage": 0
+    },
+    "limits": {
+      "iterations": 12,
+      "total_calls": 40,
+      "action_cost": 1,
+      "seconds": 900,
+      "records": 256
+    },
+    "deadline": "2026-12-24T07:40:49.722164Z",
+    "steps": [],
+    "pending": null,
+    "model_pending": false,
+    "reasoning_mode": "offline_deterministic",
+    "reasoning_events": [],
+    "active_hypotheses": [],
+    "outcome": "uncertain",
+    "reason": "no_eligible_actions"
+  },
+  "decision_summaries": [
+    "Direct operational evidence supports an incident even if recovery followed.",
+    "Controller stopped with no_eligible_actions. Diagnosis is inconclusive."
+  ]
+}

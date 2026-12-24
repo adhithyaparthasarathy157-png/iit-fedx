@@ -1,4 +1,5 @@
 import hashlib
+import json
 import sqlite3
 from contextlib import closing, contextmanager
 from datetime import datetime
@@ -275,6 +276,22 @@ class SQLiteStore:
             return db.execute(
                 "SELECT count(*) FROM facts WHERE i=?", (str(investigation_id),)
             ).fetchone()[0]
+
+    def report_summaries(self):
+        """Project only history fields. Never load tool payloads into the dashboard."""
+        with self._connection() as db:
+            rows = db.execute("""
+                SELECT i AS investigation_id,
+                  json_extract(payload, '$.original_signal.resource_id') AS resource,
+                  json_extract(payload, '$.diagnosis.created') AS created,
+                  json_extract(payload, '$.incident_status') AS outcome,
+                  json_extract(payload, '$.severity') AS severity,
+                  json_extract(payload, '$.failure_domains') AS domains,
+                  json_extract(payload, '$.execution_duration_ms') AS duration,
+                  json_extract(payload, '$.execution.reasoning_mode') AS mode
+                FROM reports ORDER BY created DESC, i
+            """).fetchall()
+        return [dict(dict(row), domains=json.loads(row["domains"])) for row in rows]
 
     def save_report(self, report) -> None:
         from app.workflow.diagnose import Report

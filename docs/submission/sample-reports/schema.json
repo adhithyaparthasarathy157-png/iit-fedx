@@ -1,0 +1,485 @@
+{
+  "incident_id": "6a757407-e934-5b85-a150-55b0deb53864",
+  "investigation_id": "4633faac-98e5-4aa7-9d9c-ca6a5f5c5449",
+  "original_signal": {
+    "signal_id": "77755daf-7655-4938-a3ac-502421d53172",
+    "source": "probe",
+    "timestamp": "2026-04-01T11:00:00Z",
+    "resource_id": "coldchain",
+    "message": "Check service",
+    "observed_metrics": {},
+    "correlation_ids": {},
+    "source_metadata": {
+      "availability_service": "warehouse"
+    }
+  },
+  "incident_status": "confirmed",
+  "severity": "medium",
+  "failure_domains": [
+    "schema_contract"
+  ],
+  "diagnosis": {
+    "root_cause_description": "Column zone was removed from landing.shipments before the consumer reported that column missing.",
+    "proximate_cause": "An explicit schema contract failure was recorded for coldchain.",
+    "originating_resource": "coldchain",
+    "contributing_conditions": [],
+    "unresolved_cause": null,
+    "causal_claims": [
+      {
+        "claim_id": "6e5f2666-f79d-59e0-8932-1734c4efae2d",
+        "description": "A changed column contract may have broken a consumer.",
+        "supporting_evidence": [
+          {
+            "evidence_id": "d02b0d4f-498b-4b38-9d94-c6801838f427",
+            "relevance_note": null
+          }
+        ],
+        "contradictory_evidence": [],
+        "verification_status": "unverified",
+        "role": "alternative_explanation",
+        "failure_domain": "schema_contract",
+        "source_resource": null,
+        "target_resource": null,
+        "relationship": "provisional hypothesis",
+        "uncertainty": "Candidate evidence does not independently verify this explanation."
+      },
+      {
+        "claim_id": "e78fb1b2-acc2-51bf-8dca-aa8a900015a8",
+        "description": "Column zone was removed from landing.shipments before the consumer reported that column missing.",
+        "supporting_evidence": [
+          {
+            "evidence_id": "0411b58f-7db6-4b64-a8f2-261080d68966",
+            "relevance_note": null
+          },
+          {
+            "evidence_id": "7404551b-9190-46ca-bc98-1c0a796f177c",
+            "relevance_note": null
+          },
+          {
+            "evidence_id": "d02b0d4f-498b-4b38-9d94-c6801838f427",
+            "relevance_note": null
+          }
+        ],
+        "contradictory_evidence": [],
+        "verification_status": "verified",
+        "role": "originating_root_cause",
+        "failure_domain": "schema_contract",
+        "source_resource": "coldchain",
+        "target_resource": "coldchain",
+        "relationship": "schema change -> transformation column failure",
+        "uncertainty": null
+      },
+      {
+        "claim_id": "6bf97ba6-3f08-5139-92cd-9e97d1e809b8",
+        "description": "An explicit schema contract failure was recorded for coldchain.",
+        "supporting_evidence": [
+          {
+            "evidence_id": "d02b0d4f-498b-4b38-9d94-c6801838f427",
+            "relevance_note": null
+          }
+        ],
+        "contradictory_evidence": [],
+        "verification_status": "verified",
+        "role": "proximate_failure",
+        "failure_domain": "schema_contract",
+        "source_resource": "coldchain",
+        "target_resource": "coldchain",
+        "relationship": "recorded operation failure",
+        "uncertainty": null
+      }
+    ],
+    "causal_chain": [
+      "e78fb1b2-acc2-51bf-8dca-aa8a900015a8",
+      "6bf97ba6-3f08-5139-92cd-9e97d1e809b8"
+    ],
+    "affected_resources": [
+      "coldchain"
+    ],
+    "supporting_evidence": [
+      {
+        "evidence_id": "0411b58f-7db6-4b64-a8f2-261080d68966",
+        "relevance_note": null
+      },
+      {
+        "evidence_id": "7404551b-9190-46ca-bc98-1c0a796f177c",
+        "relevance_note": null
+      },
+      {
+        "evidence_id": "d02b0d4f-498b-4b38-9d94-c6801838f427",
+        "relevance_note": null
+      }
+    ],
+    "alternative_hypotheses": [
+      {
+        "hypothesis_id": "df73cb67-ca59-50a4-8f21-5b9fd71444f5",
+        "description": "A changed column contract may have broken a consumer.",
+        "proposed_failure_domain": "schema_contract",
+        "supporting_evidence_ids": [
+          "d02b0d4f-498b-4b38-9d94-c6801838f427"
+        ],
+        "contradictory_evidence_ids": [],
+        "required_additional_evidence": [
+          "Check whether deployed consumers require the changed contract.",
+          "Confirm the mechanism independently for the affected operation."
+        ],
+        "affected_resource": null,
+        "originating_resource": null,
+        "test_sources": [
+          "schema",
+          "repository",
+          "logs"
+        ],
+        "testable_predictions": [],
+        "contextual_evidence_ids": [],
+        "assumptions": [
+          "The observed condition affected the alerted operation.",
+          "Distinct sources may share an underlying event."
+        ],
+        "status": "supported",
+        "confidence": {
+          "level": "medium",
+          "rationale": "A scoped failure or mapped breach fits this mechanism. Only one supporting source.",
+          "uncertainty": "Independent confirmation and causal order needed."
+        },
+        "investigation_id": "4633faac-98e5-4aa7-9d9c-ca6a5f5c5449",
+        "signal_id": "77755daf-7655-4938-a3ac-502421d53172",
+        "created_at": "2026-12-24T07:25:42.980454Z",
+        "contextual_ids": [],
+        "alternatives": [],
+        "sources": [
+          "audit_logs"
+        ],
+        "priority": "first"
+      }
+    ],
+    "confidence": {
+      "level": "high",
+      "rationale": "3 supporting observations across 2 source types, 0 counterobservations, 1 supported candidates and 0 gaps. An originating mechanism was verified.",
+      "uncertainty": "Ordinal assessment only; no calibrated probability is claimed."
+    },
+    "missing_evidence": [],
+    "verification_status": "verified",
+    "prerequisite_event": null,
+    "blocked_event": null,
+    "diagnosis_id": "1750e98c-1178-57b0-8aca-2ed30d3d1937",
+    "investigation_id": "4633faac-98e5-4aa7-9d9c-ca6a5f5c5449",
+    "signal_id": "77755daf-7655-4938-a3ac-502421d53172",
+    "created": "2026-12-24T07:25:43.017676Z",
+    "domain": "schema_contract",
+    "resolution": "supported",
+    "contradictory": [],
+    "context": [
+      {
+        "evidence_id": "0411b58f-7db6-4b64-a8f2-261080d68966",
+        "relevance_note": null
+      },
+      {
+        "evidence_id": "7404551b-9190-46ca-bc98-1c0a796f177c",
+        "relevance_note": null
+      }
+    ],
+    "assumptions": [
+      "Distinct sources may share an underlying event.",
+      "The observed condition affected the alerted operation."
+    ],
+    "unknown_stages": [],
+    "decision_summaries": [
+      "Direct operational evidence supports an incident even if recovery followed.",
+      "audit_schema on coldchain returned 2 records.",
+      "Controller stopped with low_value. Diagnosis is supported."
+    ]
+  },
+  "timeline": [
+    {
+      "event_id": "7404551b-9190-46ca-bc98-1c0a796f177c",
+      "timestamp": "2026-04-01T10:58:00Z",
+      "resource_id": "coldchain",
+      "description": "Column definitions changed",
+      "evidence_references": [
+        {
+          "evidence_id": "7404551b-9190-46ca-bc98-1c0a796f177c",
+          "relevance_note": null
+        }
+      ],
+      "timestamp_precision": "unknown",
+      "timestamp_uncertainty_note": null,
+      "source": "audit_schema",
+      "kind": "schema",
+      "status": "observed",
+      "clock": "event",
+      "collected": "2026-12-24T07:25:42.954976Z"
+    },
+    {
+      "event_id": "0411b58f-7db6-4b64-a8f2-261080d68966",
+      "timestamp": "2026-04-01T10:59:00Z",
+      "resource_id": "coldchain",
+      "description": "Column definitions changed",
+      "evidence_references": [
+        {
+          "evidence_id": "0411b58f-7db6-4b64-a8f2-261080d68966",
+          "relevance_note": null
+        }
+      ],
+      "timestamp_precision": "unknown",
+      "timestamp_uncertainty_note": null,
+      "source": "audit_schema",
+      "kind": "schema",
+      "status": "observed",
+      "clock": "event",
+      "collected": "2026-12-24T07:25:42.954976Z"
+    },
+    {
+      "event_id": "d02b0d4f-498b-4b38-9d94-c6801838f427",
+      "timestamp": "2026-04-01T11:00:00Z",
+      "resource_id": "coldchain",
+      "description": "Explicit schema contract failure / Recorded error",
+      "evidence_references": [
+        {
+          "evidence_id": "d02b0d4f-498b-4b38-9d94-c6801838f427",
+          "relevance_note": null
+        }
+      ],
+      "timestamp_precision": "unknown",
+      "timestamp_uncertainty_note": null,
+      "source": "audit_logs",
+      "kind": "logs",
+      "status": "observed",
+      "clock": "event",
+      "collected": "2026-12-24T07:25:42.879910Z"
+    },
+    {
+      "event_id": "77755daf-7655-4938-a3ac-502421d53172",
+      "timestamp": "2026-04-01T11:00:00Z",
+      "resource_id": "coldchain",
+      "description": "Reported anomaly",
+      "evidence_references": [],
+      "timestamp_precision": "unknown",
+      "timestamp_uncertainty_note": null,
+      "source": "intake",
+      "kind": "signal",
+      "status": "observed",
+      "clock": "signal",
+      "collected": null
+    },
+    {
+      "event_id": "475ce249-5657-48ec-8f11-25cf0faa576c",
+      "timestamp": "2026-12-24T07:25:42.871263Z",
+      "resource_id": "coldchain",
+      "description": "logs succeeded",
+      "evidence_references": [
+        {
+          "evidence_id": "d02b0d4f-498b-4b38-9d94-c6801838f427",
+          "relevance_note": null
+        }
+      ],
+      "timestamp_precision": "unknown",
+      "timestamp_uncertainty_note": null,
+      "source": "audit_logs",
+      "kind": "read",
+      "status": "observed",
+      "clock": "action",
+      "collected": "2026-12-24T07:25:42.887263Z"
+    },
+    {
+      "event_id": "9b521761-9ae2-4012-92e3-dfaec083370d",
+      "timestamp": "2026-12-24T07:25:42.949285Z",
+      "resource_id": "coldchain",
+      "description": "schema succeeded",
+      "evidence_references": [
+        {
+          "evidence_id": "7404551b-9190-46ca-bc98-1c0a796f177c",
+          "relevance_note": null
+        },
+        {
+          "evidence_id": "0411b58f-7db6-4b64-a8f2-261080d68966",
+          "relevance_note": null
+        }
+      ],
+      "timestamp_precision": "unknown",
+      "timestamp_uncertainty_note": null,
+      "source": "audit_schema",
+      "kind": "read",
+      "status": "observed",
+      "clock": "action",
+      "collected": "2026-12-24T07:25:42.965285Z"
+    }
+  ],
+  "dependency_nodes": [
+    {
+      "node_id": "eb401a91-feac-5173-8baf-28e7a28f7097",
+      "resource_name": "coldchain",
+      "resource_type": "resource",
+      "metadata": {}
+    }
+  ],
+  "dependency_edges": [],
+  "evidence_references": [
+    {
+      "evidence_id": "0411b58f-7db6-4b64-a8f2-261080d68966",
+      "relevance_note": null
+    },
+    {
+      "evidence_id": "7404551b-9190-46ca-bc98-1c0a796f177c",
+      "relevance_note": null
+    },
+    {
+      "evidence_id": "d02b0d4f-498b-4b38-9d94-c6801838f427",
+      "relevance_note": null
+    }
+  ],
+  "missing_evidence": [],
+  "investigation_summary": "confirmed on coldchain. Direct operational evidence supports an incident even if recovery followed.",
+  "usage_summary": {
+    "iterations": 1,
+    "tool_calls": 2,
+    "model_calls": 0,
+    "token_usage": 0,
+    "estimated_token_usage": 0
+  },
+  "termination_reason": "completed",
+  "impacts": [
+    {
+      "resource": "coldchain",
+      "status": "direct",
+      "evidence": [
+        {
+          "evidence_id": "d02b0d4f-498b-4b38-9d94-c6801838f427",
+          "relevance_note": null
+        }
+      ]
+    }
+  ],
+  "assessment": {
+    "domains": [
+      {
+        "domain": "schema_contract",
+        "support": [
+          "d02b0d4f-498b-4b38-9d94-c6801838f427"
+        ],
+        "against": [],
+        "confidence": "medium",
+        "rationale": "Explicit schema contract failure"
+      }
+    ],
+    "investigation_id": "4633faac-98e5-4aa7-9d9c-ca6a5f5c5449",
+    "signal_id": "77755daf-7655-4938-a3ac-502421d53172",
+    "incident_status": "confirmed",
+    "severity": "medium",
+    "confidence": {
+      "level": "medium",
+      "rationale": "Direct operational evidence supports an incident even if recovery followed.",
+      "uncertainty": "Limited to observed scope"
+    },
+    "rationale": "Direct operational evidence supports an incident even if recovery followed.",
+    "findings": [
+      {
+        "evidence_ids": [
+          "7404551b-9190-46ca-bc98-1c0a796f177c",
+          "0411b58f-7db6-4b64-a8f2-261080d68966"
+        ],
+        "symptom": "Column definitions changed",
+        "role": "context",
+        "impact": null
+      },
+      {
+        "evidence_ids": [
+          "d02b0d4f-498b-4b38-9d94-c6801838f427"
+        ],
+        "symptom": "Recorded error",
+        "role": "support",
+        "impact": null
+      },
+      {
+        "evidence_ids": [
+          "d02b0d4f-498b-4b38-9d94-c6801838f427"
+        ],
+        "symptom": "Explicit schema contract failure",
+        "role": "support",
+        "impact": "Recorded schema contract failure"
+      }
+    ],
+    "observed_impact": [
+      "Recorded schema contract failure"
+    ],
+    "potential_impact": [
+      "Possible consumer incompatibility"
+    ],
+    "missing_evidence": [],
+    "recommended_collection": [],
+    "limitations": [
+      "Single-resource assessment. No cause or downstream propagation inferred."
+    ]
+  },
+  "execution": {
+    "investigation_id": "4633faac-98e5-4aa7-9d9c-ca6a5f5c5449",
+    "sequence": 2,
+    "plan_id": "21123126-08fc-4436-9f05-52f2115ee205",
+    "plan_digest": "398dcde9409022774d5cc7875840146ebf7fbfa138562ba034c63a27d041ed1d",
+    "signal_digest": "d06d1a81eeea4074495094b9962414aa6072ed08354ffe6614bf8f3d34dafd76",
+    "scope_digest": "8c1dd78abbf49598005c2d0b6af717348c36b94ebcd51b785014893ff782c651",
+    "history_digest": "68ea90cae5a91c1ba3a6526cde686eca1249f63a02b136071556574f022c8bc0",
+    "incomplete": false,
+    "call_count": 2,
+    "budget": {
+      "max_iterations": 12,
+      "max_tool_calls": 40,
+      "max_model_calls": 12,
+      "max_elapsed_seconds": 900,
+      "max_token_usage": 50000
+    },
+    "usage": {
+      "iterations": 1,
+      "tool_calls": 2,
+      "model_calls": 0,
+      "token_usage": 0,
+      "estimated_token_usage": 0
+    },
+    "limits": {
+      "iterations": 12,
+      "total_calls": 40,
+      "action_cost": 1,
+      "seconds": 900,
+      "records": 256
+    },
+    "deadline": "2026-12-24T07:40:42.850306Z",
+    "steps": [
+      {
+        "sequence": 2,
+        "from_plan": "354e62e5-4ac5-40b1-bd5f-7ef70cc550e2",
+        "request_id": "0c8e143e-5d5e-4184-921c-b01dc1c5ce92",
+        "call_id": "9b521761-9ae2-4012-92e3-dfaec083370d",
+        "tool": "audit_schema",
+        "resource": "coldchain",
+        "status": "succeeded",
+        "evidence": [
+          "7404551b-9190-46ca-bc98-1c0a796f177c",
+          "0411b58f-7db6-4b64-a8f2-261080d68966"
+        ],
+        "changed": false,
+        "to_plan": "21123126-08fc-4436-9f05-52f2115ee205",
+        "selection_method": "deterministic",
+        "action_id": null,
+        "selection_summary": "Deterministic planner order.",
+        "reasoning_evidence_ids": []
+      }
+    ],
+    "pending": null,
+    "model_pending": false,
+    "reasoning_mode": "offline_deterministic",
+    "reasoning_events": [],
+    "active_hypotheses": [],
+    "outcome": "uncertain",
+    "reason": "low_value"
+  },
+  "next_checks": [],
+  "human_review": true,
+  "limitations": [
+    "Source clock precision and observation independence are unknown.",
+    "Temporal proximity alone does not establish causation."
+  ],
+  "traversal": {
+    "depth": 3,
+    "nodes": 24
+  },
+  "execution_duration_ms": 191
+}

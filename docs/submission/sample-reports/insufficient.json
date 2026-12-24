@@ -1,0 +1,195 @@
+{
+  "incident_id": "cd5228e1-023d-511e-8967-6b2b554a7b67",
+  "investigation_id": "17d3126a-4cc6-4bf6-8b38-bc6804abe4b2",
+  "original_signal": {
+    "signal_id": "50debddf-d55d-4e36-9564-d2a1b48a1014",
+    "source": "probe",
+    "timestamp": "2026-04-01T11:00:00Z",
+    "resource_id": "coldchain",
+    "message": "Check service",
+    "observed_metrics": {},
+    "correlation_ids": {},
+    "source_metadata": {
+      "availability_service": "warehouse"
+    }
+  },
+  "incident_status": "inconclusive",
+  "severity": "unknown",
+  "failure_domains": [],
+  "diagnosis": {
+    "root_cause_description": null,
+    "proximate_cause": null,
+    "originating_resource": null,
+    "contributing_conditions": [],
+    "unresolved_cause": "The initiating cause is not established by retrieved evidence.",
+    "causal_claims": [],
+    "causal_chain": [],
+    "affected_resources": [],
+    "supporting_evidence": [],
+    "alternative_hypotheses": [],
+    "confidence": {
+      "level": "insufficient",
+      "rationale": "0 supporting observations across 0 source types, 0 counterobservations, 0 supported candidates and 3 gaps. No initiating mechanism was verified.",
+      "uncertainty": "Ordinal assessment only; no calibrated probability is claimed."
+    },
+    "missing_evidence": [
+      "Independent confirmation of operational impact needed.",
+      "No causal relationship passed application verification.",
+      "No usable, recent observations for the signal."
+    ],
+    "verification_status": "inconclusive",
+    "prerequisite_event": null,
+    "blocked_event": null,
+    "diagnosis_id": "d35e30b0-52f6-55c0-8ef5-54c2ae726d28",
+    "investigation_id": "17d3126a-4cc6-4bf6-8b38-bc6804abe4b2",
+    "signal_id": "50debddf-d55d-4e36-9564-d2a1b48a1014",
+    "created": "2026-12-24T07:25:52.759176Z",
+    "domain": "unknown",
+    "resolution": "none",
+    "contradictory": [],
+    "context": [],
+    "assumptions": [],
+    "unknown_stages": [
+      "initiating defect"
+    ],
+    "decision_summaries": [
+      "Incomplete or conflicting observations prevent a reliable decision.",
+      "Controller stopped with insufficient_evidence. Diagnosis is none."
+    ]
+  },
+  "timeline": [
+    {
+      "event_id": "50debddf-d55d-4e36-9564-d2a1b48a1014",
+      "timestamp": "2026-04-01T11:00:00Z",
+      "resource_id": "coldchain",
+      "description": "Reported anomaly",
+      "evidence_references": [],
+      "timestamp_precision": "unknown",
+      "timestamp_uncertainty_note": null,
+      "source": "intake",
+      "kind": "signal",
+      "status": "observed",
+      "clock": "signal",
+      "collected": null
+    },
+    {
+      "event_id": "1b2d0aa0-db35-428d-9346-d34c0f4c6389",
+      "timestamp": "2026-12-24T07:25:52.679384Z",
+      "resource_id": "coldchain",
+      "description": "logs succeeded",
+      "evidence_references": [],
+      "timestamp_precision": "unknown",
+      "timestamp_uncertainty_note": null,
+      "source": "audit_logs",
+      "kind": "read",
+      "status": "context",
+      "clock": "action",
+      "collected": "2026-12-24T07:25:52.679384Z"
+    }
+  ],
+  "dependency_nodes": [
+    {
+      "node_id": "e766b959-d252-528d-85dd-754c79936fc2",
+      "resource_name": "coldchain",
+      "resource_type": "resource",
+      "metadata": {}
+    }
+  ],
+  "dependency_edges": [],
+  "evidence_references": [],
+  "missing_evidence": [
+    "Independent confirmation of operational impact needed.",
+    "No causal relationship passed application verification.",
+    "No usable, recent observations for the signal."
+  ],
+  "investigation_summary": "inconclusive on coldchain. Incomplete or conflicting observations prevent a reliable decision.",
+  "usage_summary": {
+    "iterations": 0,
+    "tool_calls": 1,
+    "model_calls": 0,
+    "token_usage": 0,
+    "estimated_token_usage": 0
+  },
+  "termination_reason": "insufficient_evidence",
+  "impacts": [],
+  "assessment": {
+    "domains": [],
+    "investigation_id": "17d3126a-4cc6-4bf6-8b38-bc6804abe4b2",
+    "signal_id": "50debddf-d55d-4e36-9564-d2a1b48a1014",
+    "incident_status": "inconclusive",
+    "severity": "unknown",
+    "confidence": {
+      "level": "low",
+      "rationale": "Incomplete or conflicting observations prevent a reliable decision.",
+      "uncertainty": "Incomplete or conflicting coverage"
+    },
+    "rationale": "Incomplete or conflicting observations prevent a reliable decision.",
+    "findings": [],
+    "observed_impact": [],
+    "potential_impact": [],
+    "missing_evidence": [
+      "Independent confirmation of operational impact needed.",
+      "No usable, recent observations for the signal."
+    ],
+    "recommended_collection": [
+      "Collect a fresh, independent check for the same resource and time."
+    ],
+    "limitations": [
+      "Single-resource assessment. No cause or downstream propagation inferred."
+    ]
+  },
+  "execution": {
+    "investigation_id": "17d3126a-4cc6-4bf6-8b38-bc6804abe4b2",
+    "sequence": 1,
+    "plan_id": "e6e7d16e-da05-4cf6-890e-14df2bf02433",
+    "plan_digest": "cd06a4471279a6b56f5a46a07ea43376ca21631bce48da2daab52bc9f7c8f071",
+    "signal_digest": "81315a7d379561c4586fc6108b54b0e4dab8815230b1529e2c3d4b5b6bac02df",
+    "scope_digest": "b501cac4dd04b231ade54e9dc058ff83d53cc2e2ca1df281af5efdce9efd469e",
+    "history_digest": "b7927a561fc103791280444118b8c195fe6c4574218f8762779c8efe09306820",
+    "incomplete": false,
+    "call_count": 1,
+    "budget": {
+      "max_iterations": 12,
+      "max_tool_calls": 40,
+      "max_model_calls": 12,
+      "max_elapsed_seconds": 900,
+      "max_token_usage": 50000
+    },
+    "usage": {
+      "iterations": 0,
+      "tool_calls": 1,
+      "model_calls": 0,
+      "token_usage": 0,
+      "estimated_token_usage": 0
+    },
+    "limits": {
+      "iterations": 12,
+      "total_calls": 40,
+      "action_cost": 1,
+      "seconds": 900,
+      "records": 256
+    },
+    "deadline": "2026-12-24T07:40:52.662595Z",
+    "steps": [],
+    "pending": null,
+    "model_pending": false,
+    "reasoning_mode": "offline_deterministic",
+    "reasoning_events": [],
+    "active_hypotheses": [],
+    "outcome": "uncertain",
+    "reason": "insufficient_evidence"
+  },
+  "next_checks": [
+    "Collect a fresh, independent check for the same resource and time."
+  ],
+  "human_review": true,
+  "limitations": [
+    "Source clock precision and observation independence are unknown.",
+    "Temporal proximity alone does not establish causation."
+  ],
+  "traversal": {
+    "depth": 3,
+    "nodes": 24
+  },
+  "execution_duration_ms": 109
+}

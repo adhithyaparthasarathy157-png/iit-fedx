@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import structlog
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.api.routes import build_router
 from app.config.settings import Settings
@@ -37,6 +40,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     investigations = LocalInvestigationApplication(active_settings)
     application.state.investigations = investigations
     application.include_router(build_router(APP_VERSION, investigations))
+    assets = Path(__file__).resolve().parents[1] / "frontend" / "dist"
+    if (assets / "index.html").is_file():
+        application.mount("/", StaticFiles(directory=assets, html=True), name="console")
     logger.info("application_configured", version=APP_VERSION)
     return application
 
