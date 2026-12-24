@@ -149,15 +149,7 @@ def build_router(version: str, investigations) -> APIRouter:
                     pass
             else:
                 connection = "remote_unchecked"
-        rows = SQLiteStore(settings.database_path).report_summaries()
-        model_calls = reported = estimated = 0
-        for row in rows:
-            report = investigations.get(row["investigation_id"])
-            if report:
-                usage = report.execution.usage
-                model_calls += usage.model_calls
-                reported += usage.token_usage
-                estimated += usage.estimated_token_usage
+        usage = SQLiteStore(settings.database_path).usage_totals()
         return Runtime(
             resources=resources,
             demos=list(get_args(Demo)),
@@ -167,9 +159,9 @@ def build_router(version: str, investigations) -> APIRouter:
             model_available=available,
             connection_status=connection,
             reasoning_mode=settings.reasoning_mode,
-            model_calls=model_calls,
-            reported_tokens=reported,
-            estimated_tokens=estimated,
+            model_calls=usage["model_calls"],
+            reported_tokens=usage["reported_tokens"],
+            estimated_tokens=usage["estimated_tokens"],
         )
 
     @router.get("/investigations")

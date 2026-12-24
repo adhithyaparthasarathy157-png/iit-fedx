@@ -293,6 +293,18 @@ class SQLiteStore:
             """).fetchall()
         return [dict(dict(row), domains=json.loads(row["domains"])) for row in rows]
 
+    def usage_totals(self) -> dict[str, int]:
+        """Aggregate public usage counters without loading full historical reports."""
+        with self._connection() as db:
+            row = db.execute("""
+                SELECT
+                  coalesce(sum(json_extract(payload, '$.execution.usage.model_calls')), 0),
+                  coalesce(sum(json_extract(payload, '$.execution.usage.token_usage')), 0),
+                  coalesce(sum(json_extract(payload, '$.execution.usage.estimated_token_usage')), 0)
+                FROM reports
+            """).fetchone()
+        return {"model_calls": row[0], "reported_tokens": row[1], "estimated_tokens": row[2]}
+
     def save_report(self, report) -> None:
         from app.workflow.diagnose import Report
 
