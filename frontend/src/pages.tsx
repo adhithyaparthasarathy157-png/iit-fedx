@@ -32,6 +32,9 @@ import {
 	path,
 	stamp,
 	unique,
+	resourceName,
+	duration,
+	investigationTitle,
 	type Mode,
 	type Summary,
 	type Runtime,
@@ -194,7 +197,7 @@ function Options({
 			<option value="">All {name}</option>
 			{unique(values).map((x) => (
 				<option key={x} value={x}>
-					{label(x)}
+					{name.toLowerCase().includes("resource") ? resourceName(x) : label(x)}
 				</option>
 			))}
 		</select>
@@ -267,9 +270,9 @@ export function Overview({
 					<h1>{history ? "Investigation history" : "Dashboard"}</h1>
 					<p>
 						{history
-							? "Search completed investigations in local storage."
+							? "Search investigations saved in this workspace."
 							: total
-								? `${rows.filter((r) => r.severity === "critical" || r.severity === "high").length} high or critical \u00b7 ${Math.round(rows.reduce((n, r) => n + r.duration, 0) / total)} ms average duration`
+								? `${rows.filter((r) => r.severity === "critical" || r.severity === "high").length} high or critical incidents · ${duration(Math.round(rows.reduce((n, r) => n + r.duration, 0) / total))} average duration`
 								: "Investigation outcomes across your local workspace."}
 					</p>
 				</div>
@@ -416,10 +419,11 @@ export function Overview({
 															: "overview",
 													)}
 												>
-													<code>{short(r.investigation_id)}</code>
+													<strong>{investigationTitle(r)}</strong>
+													<small>{short(r.investigation_id)}</small>
 												</Link>
 											</td>
-											<td>{r.resource}</td>
+											<td>{resourceName(r.resource)}</td>
 											<td>
 												<Badge value={r.outcome} />
 											</td>
@@ -429,8 +433,8 @@ export function Overview({
 												</span>
 											</td>
 											<td>{r.domains.map(label).join(", ") || "—"}</td>
-											<td>{r.duration} ms</td>
-											<td>{stamp(r.created).slice(5, 19)}</td>
+											<td>{duration(r.duration)}</td>
+											<td>{stamp(r.created)}</td>
 											<td>
 												<ChevronRight />
 											</td>
@@ -672,7 +676,9 @@ export function Start({ runtime, mode, setMode, refresh }: Props) {
 									Resource
 									<select name="resource_id" defaultValue="transform" required>
 										{runtime.resources.map((r) => (
-											<option key={r}>{r}</option>
+											<option key={r} value={r}>
+												{resourceName(r)}
+											</option>
 										))}
 									</select>
 								</label>
@@ -683,7 +689,7 @@ export function Start({ runtime, mode, setMode, refresh }: Props) {
 									required
 									name="message"
 									maxLength={1000}
-									placeholder="Describe the observed anomaly"
+									placeholder="Describe the unexpected behavior you observed."
 								/>
 							</label>
 							<label>

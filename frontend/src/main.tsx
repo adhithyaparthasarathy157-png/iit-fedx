@@ -28,7 +28,17 @@ import {
 	X,
 } from "lucide-react";
 import "@fontsource-variable/inter/index.css";
-import { api, brand, modes, short, path, useLoad, type Mode } from "./api";
+import {
+	api,
+	brand,
+	modes,
+	short,
+	path,
+	useLoad,
+	label,
+	resourceName,
+	type Mode,
+} from "./api";
 import { Overview, Start } from "./pages";
 import { Workspace } from "./workspace";
 import "./style.css";
@@ -293,21 +303,39 @@ function App() {
 										</h2>
 										<p>
 											{online
-												? `Connected · v${health.value?.version}`
-												: "Connection unconfirmed"}
+												? `Backend is available. Version ${health.value?.version}.`
+												: "Backend availability has not been confirmed."}
 										</p>
-										<p>Selected mode · {modes[mode]}</p>
+										<p>Selected execution mode: {modes[mode]}</p>
 										<p>
-											AI provider ·{" "}
+											AI provider:{" "}
 											{runtime.value?.ai_configured
-												? runtime.value.provider + " configured"
-												: "Unconfigured"}
+												? `${label(runtime.value.provider)} is configured.`
+												: "No AI provider is configured."}
 										</p>
 										<p>
-											Authorized catalog ·{" "}
-											{runtime.value?.resources.join(", ") || "Unavailable"}
+											Model availability:{" "}
+											{runtime.value?.model_available
+												? "Available"
+												: "Not verified"}
 										</p>
-										<p>Investigation access · Read-only</p>
+										<p>
+											Provider connection:{" "}
+											{runtime.value
+												? label(runtime.value.connection_status)
+												: "Not checked"}
+										</p>
+										<p>
+											Model requests: {runtime.value?.model_calls ?? 0}; tokens:{" "}
+											{runtime.value?.reported_tokens ?? 0} reported,{" "}
+											{runtime.value?.estimated_tokens ?? 0} estimated.
+										</p>
+										<p>
+											Authorized resources:{" "}
+											{runtime.value?.resources.map(resourceName).join(", ") ||
+												"Unavailable"}
+										</p>
+										<p>Investigation access is read-only.</p>
 										<a href="/openapi.json">View OpenAPI schema ↗</a>
 									</div>
 								</>
@@ -330,15 +358,17 @@ function App() {
 										</p>
 										<h2>Reading a report</h2>
 										<p>
-											Check the outcome and the originating cause separately. A
-											failed task can block another task even when the
-											initiating defect is unknown. Open citation IDs to inspect
-											masked observations and collection times.
+											Review the incident outcome and root cause separately. An
+											immediate failure can be confirmed even when its
+											underlying cause remains unknown. Select an evidence
+											citation to inspect the sanitized observation and
+											collection details.
 										</p>
 										<p>
-											Confidence is ordinal. Dependency edges describe topology.
-											Potential impact requires confirmation. Recorded replay
-											shows persisted events after a synchronous run.
+											Confidence describes the strength of available evidence.
+											Dependency links show recorded topology; they do not prove
+											impact or causation. Recorded replay shows events saved
+											after the investigation completes.
 										</p>
 										<Link to="/new">Start an investigation →</Link>
 										<a href="/openapi.json">OpenAPI schema ↗</a>

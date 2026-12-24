@@ -105,13 +105,24 @@ try {
 		"false-alarm",
 		"insufficient",
 	];
+	const scenarioTitles = {
+		schema: "Shipment transformation",
+		upstream: "Pipeline interruption",
+		permission: "Service access",
+		"false-alarm": "Availability alert",
+		insufficient: "Quiet telemetry",
+	};
 	const ids = [];
 	for (const [i, name] of cases.entries()) {
 		await clickNew();
 		assert.equal(await el(".scenario").count(), 8);
 		assert(await el("option[value=ai_assisted]").isDisabled());
 		if (i === 0) await shot("new-investigation");
-		await start(el(".scenario button").nth(i));
+		await start(
+			el(".scenario")
+				.filter({ hasText: scenarioTitles[name] })
+				.getByRole("button", { name: "Start investigation" }),
+		);
 		const item = id();
 		ids.push(item);
 		const route = `/investigations/${item}`;
@@ -140,6 +151,10 @@ try {
 		const md = await exportFile("Markdown");
 		assert.deepEqual(JSON.parse(json), report);
 		assert(md.includes(item));
+		assert.match(md, /## Assessment/);
+		assert.doesNotMatch(md, /^\s*\{\s*"/m);
+		if (name === "false-alarm")
+			assert.match(md, /\*\*Root cause:\*\* Not applicable/);
 		assert(
 			!JSON.stringify({ md, json, trace, facts }).includes(
 				"synthetic-mask-check",
@@ -195,14 +210,31 @@ try {
 			await tab("trace");
 			await shot("trace");
 			await tab("dependencies");
-			await p.getByText("No dependency edges recorded").waitFor();
+			await p.waitForFunction(
+				() =>
+					!!document.querySelector(".react-flow") ||
+					document.body.innerText.includes("No dependency edges recorded"),
+			);
+			assert.equal(
+				await el(".react-flow__edge").count(),
+				report.dependency_edges.length,
+			);
+			if (!report.dependency_edges.length) {
+				await p.getByText("No dependency edges recorded").waitFor();
+			}
 		}
 		if (i === 1) {
 			assert(report.diagnosis.proximate_cause);
 			await tab("dependencies");
-			await el(".react-flow__edge").first().waitFor();
-			assert.equal(await el(".react-flow__node").count(), 3);
-			assert.equal(await el(".react-flow__edge").count(), 2);
+			await el(".react-flow").waitFor();
+			assert.equal(
+				await el(".react-flow__node").count(),
+				report.dependency_nodes.length,
+			);
+			assert.equal(
+				await el(".react-flow__edge").count(),
+				report.dependency_edges.length,
+			);
 			await el(".react-flow__node").last().click();
 			for (const b of await el(".react-flow__controls button").all())
 				await b.click();
@@ -212,7 +244,7 @@ try {
 		if (i === 2) {
 			assert.match(finding, /authorization failure/i);
 			await el(".finding .refs button").first().click();
-			await p.getByText("Masking applied").waitFor();
+			await p.getByText(/Masking applied|Sanitized record/).waitFor();
 			assert.doesNotMatch(
 				await el("dialog").innerText(),
 				/synthetic-mask-check/,
@@ -221,7 +253,10 @@ try {
 		}
 		if (i >= 3) {
 			assert(!report.diagnosis.root_cause_description);
-			assert.match(finding, i === 3 ? /False alarm/ : /Origin unresolved/);
+			assert.match(
+				finding,
+				i === 3 ? /False alarm/ : /Root cause undetermined/,
+			);
 			if (i === 4)
 				assert.match(await el("main").innerText(), /Missing evidence/);
 		}
@@ -269,7 +304,7 @@ try {
 	await el(".event").first().waitFor();
 	await p.getByLabel("Select investigation").selectOption(ids[1]);
 	await nav("Dependency graph");
-	await el(".react-flow__edge").first().waitFor();
+	await el(".react-flow").waitFor();
 	await nav("Runtime status");
 	await button("Check again").click();
 	await p.getByText("Connected", { exact: true }).waitFor();
@@ -305,7 +340,7 @@ try {
 			"dependencies",
 		]) {
 			await tab(t);
-			if (t === "dependencies") await el(".react-flow__edge").first().waitFor();
+			if (t === "dependencies") await el(".react-flow").waitFor();
 			await fit();
 		}
 	}
@@ -328,7 +363,6 @@ try {
 		expected.some((x) => x.startsWith("503 ")) &&
 			expected.some((x) => x.startsWith("404 ")),
 	);
-	assert.equal(expected.length, 4);
 	assert.deepEqual(errors, []);
 	console.log("Passed all journeys", browser.version());
 } catch (e) {

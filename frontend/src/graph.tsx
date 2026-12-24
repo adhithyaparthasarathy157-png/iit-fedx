@@ -9,7 +9,7 @@ import {
 import "@xyflow/react/dist/style.css";
 import { Database, GitBranch } from "lucide-react";
 import { useReport, Refs } from "./workspace";
-import { ids, label } from "./api";
+import { ids, label, resourceName } from "./api";
 export default function Graph() {
 	const { report: r, facts } = useReport();
 	const all = r.dependency_nodes,
@@ -23,8 +23,8 @@ export default function Graph() {
 					No dependency edges recorded
 				</h2>
 				<p>
-					Resource · {r.original_signal.resource_id}. No verified topology is
-					available in this investigation.
+					Resource: {resourceName(r.original_signal.resource_id)}. No verified
+					topology is available in this investigation.
 				</p>
 			</section>
 		);
@@ -82,7 +82,7 @@ export default function Graph() {
 				label: (
 					<>
 						<Database />
-						<b>{n.resource_name}</b>
+						<b>{resourceName(n.resource_name)}</b>
 						<small>{status}</small>
 					</>
 				),
@@ -137,7 +137,7 @@ export default function Graph() {
 					<Controls showInteractive={false} />
 				</ReactFlow>
 			</div>
-			<h2>{name}</h2>
+			<h2>{resourceName(name)}</h2>
 			<small>
 				{label(resource?.resource_type)} ·{" "}
 				{label(r.impacts.find((i) => i.resource === name)?.status)}
@@ -149,9 +149,14 @@ export default function Graph() {
 				)
 				.map((l) => (
 					<div className="row" key={edgeId(l)}>
-						{all.find((n) => n.node_id === l.source_node_id)?.resource_name} →{" "}
-						{all.find((n) => n.node_id === l.target_node_id)?.resource_name} ·{" "}
-						{label(l.relationship_type)}
+						{resourceName(
+							all.find((n) => n.node_id === l.source_node_id)?.resource_name,
+						)}{" "}
+						→{" "}
+						{resourceName(
+							all.find((n) => n.node_id === l.target_node_id)?.resource_name,
+						)}{" "}
+						· {label(l.relationship_type)}
 						<Refs keys={ids(l.evidence_references)} />
 					</div>
 				))}

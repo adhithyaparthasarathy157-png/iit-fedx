@@ -35,6 +35,16 @@ import {
 	modes,
 	stamp,
 	unique,
+	confidenceText,
+	duration,
+	resourceName,
+	toolName,
+	investigationTitle,
+	findingSummary,
+	presentText,
+	observationPreview,
+	utcMinute,
+	evidenceSourceName,
 	type Summary,
 	type Trace,
 	type Evidence,
@@ -61,20 +71,27 @@ export function useReport() {
 	return ctx;
 }
 export function Refs({ keys }: { keys: string[] }) {
-	const { open } = useReport();
+	const { open, facts } = useReport();
 	return (
 		<div className="refs">
-			{unique(keys).map((k) => (
-				<button
-					type="button"
-					title={`Open evidence ${k}`}
-					key={k}
-					onClick={() => open(k)}
-				>
-					<Database />
-					{short(k)}
-				</button>
-			))}
+			{unique(keys).map((k) => {
+				const fact = facts.find((item) => item.evidence_id === k);
+				const index = facts.findIndex((item) => item.evidence_id === k);
+				const name = fact
+					? `Evidence ${String(index + 1).padStart(2, "0")} — ${evidenceSourceName(fact.source_type)} · ${resourceName(fact.resource_id)}`
+					: "Evidence record";
+				return (
+					<button
+						type="button"
+						title={`Open ${name}`}
+						key={k}
+						onClick={() => open(k)}
+					>
+						<Database />
+						{name}
+					</button>
+				);
+			})}
 		</div>
 	);
 }
@@ -93,7 +110,7 @@ function bullets(lines: string[]) {
 			))}
 		</ul>
 	) : (
-		<p>None recorded.</p>
+		<p>No additional information was recorded.</p>
 	);
 }
 function EvidenceDetail({
@@ -177,11 +194,11 @@ function EvidenceDetail({
 			<pre>{pretty || "Retrieving observation…"}</pre>
 			<dl>
 				{[
-					["Resource", item.resource_id],
-					["Source", label(item.source_type)],
+					["Resource", resourceName(item.resource_id)],
+					["Source", evidenceSourceName(item.source_type)],
 					["Event", stamp(item.event_timestamp)],
 					["Retrieved", stamp(item.retrieved_at)],
-					["Tool", `${item.retrieval_tool} · ${item.tool_version}`],
+					["Tool", `${toolName(item.retrieval_tool)} · ${item.tool_version}`],
 					["Tool call", item.tool_call_id],
 					["Investigation", r.investigation_id],
 					["SHA-256", item.content_integrity_hash],
@@ -224,26 +241,21 @@ function SummaryView() {
 								? "False alarm"
 								: d.root_cause_description
 									? "Verified root cause"
-									: "Origin unresolved"}
+									: "Root cause undetermined"}
 						</h2>
 					</div>
 					<strong>
 						{alarm
 							? "No incident established"
-							: d.root_cause_description ||
-								d.unresolved_cause ||
+							: presentText(d.root_cause_description) ||
+								presentText(d.unresolved_cause) ||
 								"Insufficient evidence"}
 					</strong>
-					<p>
-						{r.investigation_summary.replace(
-							/^(confirmed|false_alarm|inconclusive)\b/,
-							label(r.incident_status),
-						)}
-					</p>
+					<p>{presentText(findingSummary(r))}</p>
 					{d.proximate_cause && (
 						<>
-							<h3>Proximate failure</h3>
-							<p>{d.proximate_cause}</p>
+							<h3>Immediate cause</h3>
+							<p>{presentText(d.proximate_cause)}</p>
 						</>
 					)}
 					<Refs keys={ids(d.supporting_evidence)} />
@@ -272,9 +284,10 @@ function SummaryView() {
 									<b>{label(c.role)}</b>
 									<Badge value={c.verification_status} />
 								</div>
-								<p>{c.description}</p>
+								<p>{presentText(c.description)}</p>
 								<code>
-									{c.source_resource} · {c.relationship?.replaceAll("->", "→")}
+									{resourceName(c.source_resource)} ·{" "}
+									{label(c.relationship?.replaceAll("->", "to"))}
 								</code>
 								{ids(c.supporting_evidence).map((key) => {
 									const fact = facts.find((f) => f.evidence_id === key);
@@ -299,29 +312,41 @@ function SummaryView() {
 					</h2>
 					<p>{r.original_signal.message}</p>
 					<small>
-						{r.original_signal.source} · {stamp(r.original_signal.timestamp)}
+						{label(r.original_signal.source)} ·{" "}
+						{stamp(r.original_signal.timestamp)}
 					</small>
 					<h3>Affected resources</h3>
-					{bullets(d.affected_resources)}
+					{bullets(d.affected_resources.map(resourceName))}
 					<h3>Contributing conditions & downstream symptoms</h3>
 					{bullets([
 						...d.contributing_conditions,
 						...d.causal_claims
 							.filter((c) => c.role === "downstream_symptom")
-							.map((c) => c.description),
+							.map((c) => presentText(c.description)),
 					])}
 				</section>
 			</div>
 			<div className="stack">
 				<section className="panel stack">
 					<div className="between">
-						<h2>Confidence</h2>
+						<h2>
+							{alarm
+								? "Incident classification confidence"
+								: "Root cause confidence"}
+						</h2>
 						<span className="badge blue">{label(d.confidence.level)}</span>
 					</div>
-					<p>{d.confidence.rationale}</p>
-					<small>{d.confidence.uncertainty}</small>
+					<p>{confidenceText(d.confidence.rationale)}</p>
+					{alarm && <small>Root cause confidence: Not applicable.</small>}
+					{d.confidence.uncertainty && (
+						<small>
+							{d.confidence.uncertainty.includes("Ordinal assessment")
+								? "Confidence reflects the strength of available evidence."
+								: d.confidence.uncertainty}
+						</small>
+					)}
 					<h3>Originating resource</h3>
-					<code>{d.originating_resource || "Unverified"}</code>
+					<p>{resourceName(d.originating_resource)}</p>
 				</section>
 				<section className="panel stack">
 					<h2>Missing evidence</h2>
@@ -350,7 +375,7 @@ function EvidenceList() {
 			(!source || source === f.source_type) &&
 			(!resource || resource === f.resource_id) &&
 			(!assoc || assoc === role(f, r)) &&
-			(!time || stamp(f.event_timestamp).startsWith(time.replace("T", " "))) &&
+			(!time || utcMinute(f.event_timestamp) === time) &&
 			[f.evidence_id, f.sanitized_content, f.retrieval_tool]
 				.join(" ")
 				.toLowerCase()
@@ -426,16 +451,16 @@ function EvidenceList() {
 												className="link"
 												onClick={() => open(f.evidence_id)}
 											>
-												{short(f.evidence_id)}
+												{`Evidence ${String(facts.indexOf(f) + 1).padStart(2, "0")}`}
 											</button>
 										</td>
-										<td>{label(f.source_type)}</td>
-										<td>{f.resource_id}</td>
+										<td>{evidenceSourceName(f.source_type)}</td>
+										<td>{resourceName(f.resource_id)}</td>
 										<td>{stamp(f.event_timestamp).slice(0, 19)}</td>
 										<td className="preview">
-											{f.sanitized_content.slice(0, 150)}
+											{observationPreview(f.sanitized_content)}
 										</td>
-										<td>{f.retrieval_tool}</td>
+										<td>{toolName(f.retrieval_tool)}</td>
 									</tr>
 								))}
 							</tbody>
@@ -483,8 +508,8 @@ function Timeline() {
 				</div>
 			</div>
 			<p>
-				Events in UTC. Read times show collection activity. Sequence alone
-				cannot establish a cause.
+				Event and collection times are shown in UTC. Sequence alone cannot
+				establish a cause.
 			</p>
 			{!events.length && <p>No matching events.</p>}
 			{events.map((e) => (
@@ -496,16 +521,16 @@ function Timeline() {
 					<div className="stack">
 						<div className="row">
 							<b>
-								{label(e.kind)} · {e.resource_id}
+								{label(e.kind)} · {resourceName(e.resource_id)}
 							</b>
 							<Badge value={e.status} />
 						</div>
-						<span>{e.description}</span>
+						<span>{presentText(e.description)}</span>
 						{e.timestamp_uncertainty_note && (
-							<small>{e.timestamp_uncertainty_note}</small>
+							<small>{presentText(e.timestamp_uncertainty_note)}</small>
 						)}
 						<small>
-							{e.source}
+							{label(e.source)}
 							{e.collected ? ` · Collected ${stamp(e.collected)}` : ""}
 						</small>
 						<Refs keys={ids(e.evidence_references)} />
@@ -547,8 +572,8 @@ function Hypotheses() {
 						</h2>
 						<Badge value={h.status} />
 					</div>
-					<b>{h.description}</b>
-					<p>{h.confidence.rationale}</p>
+					<b>{presentText(h.description)}</b>
+					<p>{confidenceText(presentText(h.confidence.rationale))}</p>
 					{[
 						["Supporting", h.supporting_evidence_ids],
 						["Contradictory", h.contradictory_evidence_ids],
@@ -564,7 +589,7 @@ function Hypotheses() {
 						</div>
 					))}
 					<h3>Evidence requested</h3>
-					{bullets(h.required_additional_evidence)}
+					{bullets(h.required_additional_evidence.map(presentText))}
 					{r.execution.reasoning_events.map((ev) =>
 						ev.revisions
 							.filter((v) => v.hypothesis_id === h.hypothesis_id)
@@ -603,9 +628,9 @@ function TraceView() {
 						{u.token_usage} reported + {u.estimated_token_usage} estimated
 						tokens
 					</code>
-					<code>{r.execution_duration_ms} ms</code>
+					<code>{duration(r.execution_duration_ms)}</code>
 				</div>
-				{bullets(trace.decision_summaries)}
+				{bullets(trace.decision_summaries.map(presentText))}
 				<p>
 					Stop reason · {label(cp.reason)} / {label(cp.outcome)}
 				</p>
@@ -618,15 +643,16 @@ function TraceView() {
 						<div className="claim" key={c.tool_call_id}>
 							<div className="between">
 								<b>
-									{c.tool_name} · {c.resource_id}
+									{toolName(c.tool_name)} · {resourceName(c.resource_id)}
 								</b>
 								<Badge value={c.execution_status} />
 							</div>
 							<p>
-								{stamp(c.started_at)} · {c.execution_duration_ms} ms ·{" "}
-								{step?.selection_summary || "Initial discovery"}
+								{stamp(c.started_at)} · {duration(c.execution_duration_ms)} ·{" "}
+								{presentText(step?.selection_summary) ||
+									"Started during initial evidence discovery."}
 							</p>
-							{c.sanitized_error && <p>{c.sanitized_error}</p>}
+							{c.sanitized_error && <p>{presentText(c.sanitized_error)}</p>}
 							<Refs keys={ids(c.retrieved_evidence)} />
 						</div>
 					);
@@ -634,22 +660,33 @@ function TraceView() {
 			</section>
 			<section className="panel stack">
 				<h2>Model activity</h2>
-				{!cp.reasoning_events.length && <p>No model events recorded.</p>}
+				{!cp.reasoning_events.length && (
+					<p>This investigation completed without AI model requests.</p>
+				)}
 				{cp.reasoning_events.map((ev) => (
 					<div className="claim" key={ev.request_id}>
 						<b>
-							{ev.provider} / {ev.model_id} · {ev.status}
-							{ev.fallback ? " · Fallback" : ""}
+							{label(ev.provider)} / {label(ev.model_id)} · {label(ev.status)}
+							{ev.fallback ? " · Used fallback" : ""}
 						</b>
 						<p>
-							{ev.summary} · Token usage {label(ev.usage_measurement)}
+							{presentText(ev.summary)} · Token usage:{" "}
+							{label(ev.usage_measurement)}
 						</p>
 						<Refs keys={ev.evidence_ids} />
-						{ev.revisions.map((v) => (
-							<p key={v.hypothesis_id}>
-								{short(v.hypothesis_id)} · {v.status}
-							</p>
-						))}
+						{ev.revisions.map((v) => {
+							const hypothesis = r.diagnosis.alternative_hypotheses.find(
+								(item) => item.hypothesis_id === v.hypothesis_id,
+							);
+							return (
+								<p key={v.hypothesis_id}>
+									Hypothesis:{" "}
+									{presentText(hypothesis?.description) ||
+										"Alternative explanation"}{" "}
+									· {label(v.status)}
+								</p>
+							);
+						})}
 					</div>
 				))}
 			</section>
@@ -670,9 +707,12 @@ export function Workspace({
 		id = r.investigation_id,
 		d = r.diagnosis,
 		cp = r.execution;
-	const text = markdown(r, trace);
+	const text = markdown(r, trace, facts);
 	const title =
-		r.failure_domains.map(label).join(" · ") ||
+		investigationTitle({
+			outcome: r.incident_status,
+			domains: r.failure_domains,
+		}) ||
 		(r.incident_status === "false_alarm"
 			? "False alarm"
 			: "Unclassified signal");
@@ -681,7 +721,7 @@ export function Workspace({
 			<div className="heading">
 				<div>
 					<div className="row">
-						<code>{r.original_signal.resource_id}</code>
+						<span>{resourceName(r.original_signal.resource_id)}</span>
 						<ChevronRight />
 						<select
 							className="id"
@@ -695,7 +735,7 @@ export function Workspace({
 							)}
 							{rows.map((row) => (
 								<option value={row.investigation_id} key={row.investigation_id}>
-									{short(row.investigation_id)} · {row.resource}
+									{short(row.investigation_id)} · {resourceName(row.resource)}
 								</option>
 							))}
 						</select>
@@ -756,12 +796,17 @@ export function Workspace({
 				<span className={`tone ${r.severity}`}>
 					{label(r.severity)} severity
 				</span>
-				<span>{label(d.confidence.level)} confidence</span>
+				<span>
+					Root cause confidence:{" "}
+					{r.incident_status === "false_alarm"
+						? "Not applicable"
+						: label(d.confidence.level)}
+				</span>
 				<span>
 					<Monitor />
 					{modes[cp.reasoning_mode]}
 				</span>
-				<span>{r.execution_duration_ms} ms</span>
+				<span>{duration(r.execution_duration_ms)}</span>
 				<span>{stamp(d.created)}</span>
 			</div>
 			{(cp.outcome === "interrupted" ||

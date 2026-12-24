@@ -4,9 +4,9 @@ export const brand = {
 	subtitle: "Incident Intelligence Platform",
 };
 export const modes = {
-	offline_deterministic: "Offline deterministic",
-	simulated_ai: "Simulated AI",
-	ai_assisted: "AI-assisted",
+	offline_deterministic: "Rules-Based Analysis",
+	simulated_ai: "AI Simulation",
+	ai_assisted: "AI-Assisted Investigation",
 };
 export type Mode = keyof typeof modes;
 export interface Runtime {
@@ -187,14 +187,228 @@ export interface Report {
 	};
 }
 export function label(s?: string | null) {
+	if (!s) return "Unknown";
+	const meanings: Record<string, string> = {
+		low_value: "Further investigation was unlikely to add useful evidence",
+		false_alarm: "False alarm",
+		confirmed: "Confirmed incident",
+		inconclusive: "Inconclusive investigation",
+		root_cause: "Root cause",
+		data_pipeline: "Data pipeline",
+		data_quality: "Data quality",
+		api_dependency: "API dependency",
+		schema_contract: "Schema compatibility",
+		sql_transformation: "SQL transformation",
+		rate_limit: "Rate limit",
+		cloud_service: "Cloud service",
+		ai_assisted: "AI-assisted",
+		openai: "OpenAI",
+		anthropic: "Anthropic",
+		google: "Google",
+		gpt: "GPT",
+		log: "Log analysis",
+		metric: "Metric review",
+		trace: "Trace review",
+		schema: "Schema inspection",
+		pipeline: "Pipeline run",
+		dependency: "Dependency analysis",
+		database: "Database record",
+		ticket: "Ticket",
+		configuration: "Configuration",
+		cloud_audit: "Cloud audit",
+		source_code: "Source code review",
+		application_code: "Application code",
+		service_access: "Service access",
+		no_supported_candidate: "No diagnosis was supported",
+		budget_exhausted: "Investigation budget reached",
+		deadline_exceeded: "Investigation time limit reached",
+		provider_error: "AI provider unavailable",
+		invalid_response: "Response could not be validated",
+		origin_unresolved: "Root cause undetermined",
+		connected: "Connected",
+		unconfigured: "Not configured",
+		remote_unchecked: "Not checked for remote provider",
+		model_unavailable: "Configured model not found",
+		unavailable: "Unavailable",
+		direct: "Direct impact",
+		potential: "Potential impact",
+		observed_propagation: "Observed propagation",
+	};
+	if (meanings[s]) return meanings[s];
 	return s
-		? s.charAt(0).toUpperCase() + s.slice(1).replaceAll("_", " ")
-		: "Unknown";
+		.replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+		.replace(/[_-]+/g, " ")
+		.replace(/\b(api|etl|gcp|iam|id|sql|utc)\b/gi, (word) => word.toUpperCase())
+		.replace(/\b\w/g, (word) => word.toUpperCase());
 }
-export const stamp = (s?: string | null) =>
-	s
-		? `${new Date(s).toISOString().replace("T", " ").slice(0, 19)} UTC`
-		: "Time unknown";
+const resourceNames: Record<string, string> = {
+	shipment_transformation: "Shipment Transformation",
+	"shipment-transformation": "Shipment Transformation",
+	billing_etl: "Billing ETL",
+	"billing-etl": "Billing ETL",
+	raw_shipments: "Raw Shipments",
+	"raw-shipments": "Raw Shipments",
+	delivery_dashboard: "Delivery Dashboard",
+	"delivery-dashboard": "Delivery Dashboard",
+	tracking_api: "Tracking API",
+	"tracking-api": "Tracking API",
+	transform: "Shipment Transformation",
+	orders: "Orders",
+};
+export const resourceName = (s?: string | null) =>
+	s ? resourceNames[s] || label(s) : "Resource not identified";
+const evidenceSources: Record<string, string> = {
+	log: "Log Analysis",
+	metric: "Metric Review",
+	trace: "Trace Review",
+	schema: "Schema Inspection",
+	pipeline: "Pipeline Run",
+	dependency: "Dependency Analysis",
+	database: "Database Record",
+	ticket: "Ticket",
+	configuration: "Configuration Record",
+	data_quality: "Data Quality Check",
+	cloud_audit: "Cloud Audit",
+	source_code: "Source Code Review",
+};
+export const evidenceSourceName = (s?: string | null) =>
+	s ? evidenceSources[s] || label(s) : "Evidence source";
+export function investigationTitle(
+	summary: Pick<Summary, "outcome" | "domains">,
+) {
+	if (summary.outcome === "false_alarm") return "False Alarm";
+	if (summary.outcome === "inconclusive") return "Investigation Inconclusive";
+	const titles: Record<string, string> = {
+		schema_contract: "Schema Compatibility Failure",
+		sql_transformation: "SQL Transformation Failure",
+		authorization: "Service Access Denied",
+		authentication: "Authentication Failure",
+		api_dependency: "API Dependency Failure",
+		rate_limit: "API Rate Limit Reached",
+		data_quality: "Data Quality Check Failed",
+		application_code: "Application Runtime Failure",
+		data_pipeline: "Data Pipeline Failure",
+		connectivity: "Service Connectivity Failure",
+		configuration: "Configuration Failure",
+	};
+	const domain = summary.domains[0];
+	return domain
+		? titles[domain] || `${label(domain)} Incident`
+		: label(summary.outcome);
+}
+const tools: Record<string, string> = {
+	audit_schema: "Schema Inspection",
+	audit_logs: "Log Analysis",
+	audit_dependencies: "Dependency Analysis",
+	audit_metrics: "Metric Review",
+	audit_configuration: "Configuration Review",
+	audit_data_quality: "Data Quality Review",
+	audit_pipelines: "Pipeline Review",
+	audit_cloud: "Cloud Audit",
+	audit_source_code: "Source Code Review",
+	feed_logs: "Log Analysis",
+	inspect_schema: "Schema Inspection",
+	inspect_metrics: "Metric Review",
+	inspect_dependencies: "Dependency Analysis",
+};
+export const toolName = (s?: string | null) =>
+	s ? tools[s] || label(s) : "Investigation action";
+export function presentText(value?: string | null) {
+	if (!value) return "";
+	return value
+		.replace(
+			/\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})\b/g,
+			(token) => stamp(token),
+		)
+		.replace(/\b[a-z][a-z0-9]*(?:[_-][a-z0-9]+)+\b/gi, (token) => {
+			const normalized = token.toLowerCase();
+			return (
+				resourceNames[normalized] || tools[normalized] || label(normalized)
+			);
+		});
+}
+export function observationPreview(value: string, maximum = 150) {
+	let readable = value;
+	try {
+		const parsed: unknown = JSON.parse(value);
+		if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+			readable =
+				Object.entries(parsed)
+					.filter(
+						([, item]) =>
+							item === null ||
+							["string", "number", "boolean"].includes(typeof item),
+					)
+					.map(([key, item]) => `${label(key)}: ${String(item)}`)
+					.join("; ") || "Structured observation recorded.";
+		} else if (Array.isArray(parsed)) {
+			readable = parsed.length
+				? `${parsed.length === 1 ? "One record was" : `${parsed.length} records were`} returned.`
+				: "No records were returned.";
+		} else if (typeof parsed === "string") readable = parsed;
+	} catch {
+		// Plain-text observations are already the most readable representation.
+	}
+	const text = presentText(readable).replace(/\s+/g, " ").trim();
+	return text.length > maximum ? `${text.slice(0, maximum - 1)}…` : text;
+}
+export const duration = (milliseconds: number) =>
+	milliseconds < 1000
+		? `${milliseconds} ms`
+		: `${(milliseconds / 1000).toFixed(milliseconds >= 10_000 ? 0 : 1)} s`;
+const countText = (count: number, singular: string, plural = `${singular}s`) =>
+	`${count} ${count === 1 ? singular : plural}`;
+export function confidenceText(rationale: string) {
+	const match = rationale.match(
+		/^(\d+) supporting observations across (\d+) source types, (\d+) counterobservations, (\d+) supported candidates and (\d+) gaps\.\s*(.*)$/,
+	);
+	if (!match) return rationale;
+	const [, observations, sources, contradictions, , gaps, conclusion] = match;
+	return [
+		`${countText(Number(observations), "observation")} from ${countText(Number(sources), "source category", "source categories")} ${Number(observations) === 1 ? "supports" : "support"} this assessment.`,
+		Number(contradictions)
+			? `${countText(Number(contradictions), "contradictory observation")} ${Number(contradictions) === 1 ? "was" : "were"} found.`
+			: "No contradictory evidence was found.",
+		Number(gaps)
+			? `${countText(Number(gaps), "evidence gap")} ${Number(gaps) === 1 ? "remains" : "remain"}.`
+			: "No evidence gaps remain.",
+		conclusion,
+	]
+		.filter(Boolean)
+		.join(" ");
+}
+export function findingSummary(report: Report) {
+	const resource = resourceName(report.original_signal.resource_id);
+	if (report.incident_status === "false_alarm")
+		return `The available evidence did not confirm an incident involving ${resource}.`;
+	if (report.diagnosis.root_cause_description)
+		return `The evidence verified the root cause: ${report.diagnosis.root_cause_description}`;
+	if (report.diagnosis.proximate_cause)
+		return `The investigation confirmed an operational failure involving ${resource}. Immediate cause: ${report.diagnosis.proximate_cause} The available evidence does not establish the underlying root cause.`;
+	return "The signal could not be classified from the available evidence.";
+}
+export const stamp = (s?: string | null) => {
+	if (!s) return "Time unavailable";
+	const date = new Date(s);
+	return Number.isNaN(date.valueOf())
+		? "Time unavailable"
+		: `${new Intl.DateTimeFormat("en-GB", {
+				day: "2-digit",
+				month: "short",
+				year: "numeric",
+				hour: "2-digit",
+				minute: "2-digit",
+				hour12: true,
+				timeZone: "UTC",
+			})
+				.format(date)
+				.replace(/\b(am|pm)\b/i, (period) => period.toUpperCase())} UTC`;
+};
+export const utcMinute = (s?: string | null) => {
+	if (!s) return "";
+	const date = new Date(s);
+	return Number.isNaN(date.valueOf()) ? "" : date.toISOString().slice(0, 16);
+};
 export const short = (s: string) => s.slice(0, 8);
 export const unique = (a: string[]) => [...new Set(a)];
 export const path = (id: string, tab = "overview") => `/report/${id}/${tab}`;
