@@ -40,6 +40,7 @@ def _execute(case):
             initial_reads=2,
         )
         report = investigate_incident(signal, config, BOUNDS)
+        cp = report.execution
         successful = {
             c.tool_call_id
             for c in store.history(report.investigation_id)
@@ -50,6 +51,12 @@ def _execute(case):
             for f in store.list_evidence(report.investigation_id, limit=256)
             if f.tool_call_id in successful and f.investigation_id == report.investigation_id
         }
+        plan_ids = {step.from_plan for step in cp.steps} | {cp.plan_id}
+        eligible_action_options = sum(
+            len(plan.actions)
+            for plan_id in plan_ids
+            if (plan := store.get_plan(report.investigation_id, plan_id)) is not None
+        )
     diagnosis = report.diagnosis
     cp = report.execution
     links = []
@@ -86,7 +93,9 @@ def _execute(case):
         "model_calls": cp.usage.model_calls,
         "duration_ms": report.execution_duration_ms,
         "actions": [[step.resource, step.tool, len(step.evidence)] for step in cp.steps],
-        "changed": sum(step.changed for step in cp.steps),
+        "changed": sum(step.decision_changed for step in cp.steps),
+        "eligible_action_options": eligible_action_options,
+        "executed_actions": len(cp.steps),
         "stop": cp.reason,
     }
 
@@ -161,6 +170,8 @@ def run(root=ROOT, dataset="level1-expanded"):
         ],
         "adaptive_cases": sum(bool(r["actions"]) for r in results.values()),
         "adaptive_steps": len(actions),
+        "eligible_action_options": sum(r["eligible_action_options"] for r in results.values()),
+        "executed_actions": sum(r["executed_actions"] for r in results.values()),
         "steps_with_evidence": sum(bool(a[2]) for a in actions),
         "changed_steps": sum(r["changed"] for r in results.values()),
         "correctly_inconclusive": {

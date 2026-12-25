@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from typing import Literal
 from uuid import UUID, uuid4
 
 from pydantic import Field, model_validator
@@ -32,6 +33,7 @@ class IncidentReport(StrictModel):
     investigation_summary: str = Field(min_length=1, max_length=10_000)
     usage_summary: UsageCounters
     termination_reason: TerminationReason
+    completion_status: Literal["complete", "partial", "interrupted", "unknown"] = "unknown"
 
     @model_validator(mode="after")
     def validate_report(self):

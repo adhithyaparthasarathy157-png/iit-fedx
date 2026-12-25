@@ -120,7 +120,7 @@ def test_multiple_independent_impacts_and_roundtrip(tmp_path):
 
 def test_authoritative_and_uncertain_outage(tmp_path):
     data = {"cloud": [health()]}
-    assert run(tmp_path, data).severity == "high"
+    assert run(tmp_path, data).severity == "medium"
     uncertain = run(tmp_path, data, authoritative_health_sources=[])
     assert uncertain.incident_status == "inconclusive" and uncertain.severity == "unknown"
     assert (
@@ -133,7 +133,7 @@ def test_conflict_and_recovery(tmp_path):
     assert conflict.incident_status == "inconclusive"
     assert conflict.references("support") and conflict.references("against")
     recovered = run(tmp_path, {"cloud": [health(), health("up", 30)]})
-    assert recovered.incident_status == "confirmed" and recovered.severity == "high"
+    assert recovered.incident_status == "confirmed" and recovered.severity == "medium"
 
 
 def test_repeated_alert_does_not_escalate(tmp_path):
@@ -290,8 +290,8 @@ def test_untrusted_text_and_log_concentration(tmp_path):
 def test_freshness_and_critical_duration(tmp_path):
     for t in (-781, 121):
         assert run(tmp_path, {"cloud": [health(t=t)]}).incident_status == "inconclusive"
-    assert run(tmp_path, {"cloud": [health(t=-780)]}).severity == "high"
-    assert run(tmp_path, {"cloud": [health(t=120)]}).severity == "high"
+    assert run(tmp_path, {"cloud": [health(t=-780)]}).severity == "medium"
+    assert run(tmp_path, {"cloud": [health(t=120)]}).severity == "medium"
     series = [health(t=t) for t in range(-600, 1, 120)]
     assert run(tmp_path, {"cloud": series}).severity == "critical"
     with pytest.raises(ValueError):
@@ -337,7 +337,7 @@ def test_end_to_end(tmp_path):
 def test_shared_correlation_does_not_raise_confidence(tmp_path):
     trace = {"correlations": {"trace": "request-A"}}
     result = run(tmp_path, {"cloud": [health() | trace], "pipelines": [task() | trace]})
-    assert result.confidence.level == "medium" and result.severity == "high"
+    assert result.confidence.level == "medium" and result.severity == "medium"
 
 
 def test_quality_threshold_direction_and_stale_signal(tmp_path):

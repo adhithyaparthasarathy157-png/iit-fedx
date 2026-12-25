@@ -20,7 +20,8 @@ RULES = (
         re.compile(
             r"sql (?:syntax error|compilation failed|transformation failed)"
             r"|query compilation failed|invalid query"
-            r"|\bsql\b.{0,40}(?:parse error|parser error|rejected by (?:the )?parser)",
+            r"|\bsql\b.{0,50}(?:parse error|parser error|rejected by (?:the )?parser)"
+            r"|\bsql\b.{0,50}parser.{0,30}(?:rejected|unexpected token)",
             re.I,
         ),
         "SQL transformation failure",
@@ -98,3 +99,28 @@ def classify_log_failure(message: str):
     return next(
         ((domain, label) for domain, pattern, label in RULES if pattern.search(message)), None
     )
+
+
+_TERMINAL_EFFECT = re.compile(
+    r"\b(?:worker|process|task|job|execution)\b.{0,60}"
+    r"\b(?:halted|terminated|aborted|exited|stopped)\b",
+    re.I,
+)
+
+
+def mentions_identifier(text: str, identifier: str) -> bool:
+    """Match a named resource when common separators differ in the log text."""
+    if not identifier or "[REDACTED]" in identifier:
+        return False
+    parts = [part for part in re.split(r"[-_.\s]+", identifier) if part]
+    if not parts:
+        return False
+    pattern = r"(?<![\w])" + r"[-_.\s]+".join(map(re.escape, parts)) + r"(?![\w])"
+    return bool(re.search(pattern, text, re.I))
+
+
+def has_terminal_execution_effect(message: str) -> bool:
+    """Whether an error log explicitly records an execution stopping."""
+    return not re.search(
+        r"\b(?:not halted|not terminated|did not stop|continued running)\b", message, re.I
+    ) and bool(_TERMINAL_EFFECT.search(message))

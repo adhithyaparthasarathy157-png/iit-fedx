@@ -4,7 +4,11 @@ import json
 from collections import defaultdict
 
 from app.adapters.models import SCHEMAS, Cloud, Edge, Log, Metric, Pipeline, Quality, Schema
-from app.assessment.log_failures import classify_log_failure
+from app.assessment.log_failures import (
+    classify_log_failure,
+    has_terminal_execution_effect,
+    mentions_identifier,
+)
 from app.assessment.models import Assessment, DomainAssessment, Finding, Policy
 from app.evidence.store import EvidenceRepository
 from app.hypotheses.models import ConfidenceAssessment
@@ -52,7 +56,7 @@ def collect(state, store, policy, gaps):
             or fact.source_type != OPERATIONS[call.operation][1]
         ):
             raise ValueError("inconsistent evidence provenance")
-        if stale or fact.resource_id != signal.resource_id:
+        if stale:
             continue
         t = fact.event_timestamp
         if (
@@ -84,11 +88,30 @@ def collect(state, store, policy, gaps):
             continue
         revisions[fact.event_id].append((t, key, row, call.tool_name))
     for versions in revisions.values():
-        if len(versions) > 1:
+        variants = {(row.model_dump_json(), source) for _, _, row, source in versions}
+        if len(variants) > 1:
             gaps.add("Multiple versions of one event require reconciliation.")
         else:
-            found.extend(versions)
-    return sorted(found)
+            found.append(versions[0])
+    direct_edges = [
+        row
+        for _, _, row, _ in found
+        if isinstance(row, Edge) and signal.resource_id in {row.resource, row.target}
+    ]
+    related_resources = {
+        row.resource if row.target == signal.resource_id else row.target for row in direct_edges
+    }
+    return sorted(
+        point
+        for point in found
+        if point[2].resource == signal.resource_id
+        or (isinstance(point[2], Edge) and point[2] in direct_edges)
+        or (
+            isinstance(point[2], Cloud)
+            and point[2].resource in related_resources
+            and point[3] in policy.authoritative_health_sources
+        )
+    )
 
 
 def seconds(points):
@@ -128,6 +151,7 @@ def assess_snapshot(state: InvestigationState, store: EvidenceRepository, policy
     related = set()
     conflict = False
     reassuring = False
+    reassuring_health = False
     covered = set()
     target = signal.source_metadata.get("availability_service")
     candidates = []
@@ -182,6 +206,33 @@ def assess_snapshot(state: InvestigationState, store: EvidenceRepository, policy
         else:
             note([point], "Context only. No operational effect established.")
 
+    correlated_cloud_logs = set()
+    for _, log_key, log, _source in observations:
+        if not isinstance(log, Log) or not log.timestamp:
+            continue
+        if classify_log_failure(log.message) != (
+            FailureDomain.API_DEPENDENCY,
+            "API dependency failure",
+        ):
+            continue
+        for _, _edge_key, edge, _edge_source in observations:
+            if not isinstance(edge, Edge) or edge.target != log.resource:
+                continue
+            for _, _cloud_key, cloud, cloud_source in observations:
+                if (
+                    not isinstance(cloud, Cloud)
+                    or cloud_source not in policy.authoritative_health_sources
+                    or cloud.status.casefold() not in {"down", "unavailable", "outage"}
+                    or cloud.kind.casefold() not in {"availability", "health"}
+                    or cloud.resource != edge.resource
+                    or edge.target != log.resource
+                    or edge.timestamp is None
+                    or cloud.timestamp is None
+                    or not cloud.timestamp <= log.timestamp <= policy.as_of
+                    or not mentions_identifier(log.message, cloud.service)
+                ):
+                    continue
+                correlated_cloud_logs.add(log_key)
     for group, points in groups.items():
         kind = group[0]
         if kind == "schema":
@@ -207,7 +258,20 @@ def assess_snapshot(state: InvestigationState, store: EvidenceRepository, policy
                     classification = classify_log_failure(point[2].message)
                     if classification:
                         domain, label = classification
+                        if (
+                            domain == FailureDomain.API_DEPENDENCY
+                            and point[1] in correlated_cloud_logs
+                        ):
+                            continue
                         classified[domain, label].append(point)
+                    elif has_terminal_execution_effect(point[2].message):
+                        note(
+                            [point],
+                            "Recorded execution halt",
+                            "support",
+                            "Recorded execution halt",
+                            Severity.LOW,
+                        )
                 for (domain, label), explicit in classified.items():
                     note(
                         explicit,
@@ -349,6 +413,7 @@ def assess_snapshot(state: InvestigationState, store: EvidenceRepository, policy
         if not failing:
             if counters:
                 reassuring = True
+                reassuring_health |= kind == "health"
             continue
         disputed = bool({p[0] for p in failing} & {p[0] for p in passing})
         domain = {
@@ -377,7 +442,7 @@ def assess_snapshot(state: InvestigationState, store: EvidenceRepository, policy
                 previous = stamp
                 sustained |= (stamp - start).total_seconds() >= policy.critical_outage_seconds
             impact = "Service unavailability"
-            severity = Severity.CRITICAL if sustained else Severity.HIGH
+            severity = Severity.CRITICAL if sustained else Severity.MEDIUM
         elif kind == "quality":
             impact = "Recorded data quality failure"
             severity = Severity.LOW
@@ -408,19 +473,38 @@ def assess_snapshot(state: InvestigationState, store: EvidenceRepository, policy
         corroborated = len(impacts) > 1 and len(impact_sources) > 1 and not shared_event
         confidence = "high" if corroborated and not gaps else "medium"
         severity = max(impacts.values(), key=list(Severity).index)
+        if len(impacts) > 1 and len(impact_sources) > 1 and not shared_event:
+            severity = max(severity, Severity.HIGH, key=list(Severity).index)
+        severity_rationale = (
+            f"{severity.value.title()} severity follows observed impacts: "
+            f"{', '.join(sorted(impacts))}. "
+            "Resource breadth, business criticality and financial impact are not inferred; "
+            "duration, data volume and downstream scope remain unstated unless observed."
+        )
     elif reassuring and not (unresolved or conflict or gaps):
         outcome = IncidentStatus.FALSE_ALARM
         rationale = (
             "Relevant healthy observations counter the alert without demonstrated disruption."
         )
         confidence = "medium"
-        severity = Severity.UNKNOWN
+        severity = Severity.LOW if reassuring_health else Severity.UNKNOWN
+        severity_rationale = (
+            "Low severity reflects an authoritative healthy service observation and no "
+            "observed operational impact; no incident impact is claimed."
+            if reassuring_health
+            else "Severity is unknown because the false alarm lacks authoritative service "
+            "health evidence and no operational impact was observed."
+        )
     else:
         outcome = IncidentStatus.INCONCLUSIVE
         rationale = "Incomplete or conflicting observations prevent a reliable decision."
         gaps.add("Independent confirmation of operational impact needed.")
         confidence = "low"
         severity = Severity.UNKNOWN
+        severity_rationale = (
+            "Severity is unknown because available observations do not establish "
+            "operational impact."
+        )
     assessment = Assessment(
         domains=[
             DomainAssessment(
@@ -436,6 +520,7 @@ def assess_snapshot(state: InvestigationState, store: EvidenceRepository, policy
         signal_id=signal.signal_id,
         incident_status=outcome,
         severity=severity,
+        severity_rationale=severity_rationale,
         rationale=rationale,
         confidence=ConfidenceAssessment(
             level=confidence,

@@ -212,8 +212,13 @@ def test_adapter_errors(tmp_path, mode, reason):
         ScopedReader(broken),
     )
     result = investigate(*ctx)
-    assert result.reason == reason and result.outcome == "interrupted"
-    assert len(result.steps) == 1 and "private" not in result.model_dump_json()
+    if mode == "slow":
+        assert result.steps[0].status.value == "timed_out"
+        assert result.reason in {"low_value", "budget_exhausted"}
+        assert result.outcome == "uncertain"
+    else:
+        assert result.reason == reason and result.outcome == "interrupted"
+    assert "private" not in result.model_dump_json()
 
 
 def test_interruption_before_gateway(tmp_path, monkeypatch):

@@ -20,13 +20,13 @@ from app.adapters.models import (
     Schema,
 )
 from app.assessment.engine import assess_snapshot
-from app.assessment.log_failures import classify_log_failure
+from app.assessment.log_failures import classify_log_failure, mentions_identifier
 from app.assessment.models import Assessment
 from app.evidence.models import EvidenceReference
 from app.evidence.store import SQLiteStore
 from app.hypotheses.models import ConfidenceAssessment
 from app.hypotheses.plan import Candidate
-from app.schemas.enums import FailureDomain, VerificationStatus
+from app.schemas.enums import ConfidenceLevel, FailureDomain, VerificationStatus
 from app.schemas.signal import AbnormalSignal
 from app.security.redaction import REDACTED
 from app.workflow.controller import _digest, _history
@@ -257,6 +257,70 @@ def _origins(plan, rows, sources):
                         relationship="schema type change -> matching projection type failure",
                         domain=domain,
                     )
+
+            type_matches = []
+            for dataset_name, table_name in {
+                (row.dataset, row.table) for _, row in prior if isinstance(row, Schema)
+            }:
+                versions = sorted(
+                    (
+                        (schema_id, schema)
+                        for schema_id, schema in prior
+                        if isinstance(schema, Schema)
+                        and (schema.dataset, schema.table) == (dataset_name, table_name)
+                    ),
+                    key=lambda item: (item[1].timestamp, item[1].version, str(item[0])),
+                )
+                for (before_id, before), (after_id, after) in zip(
+                    versions, versions[1:], strict=False
+                ):
+                    if (
+                        before.version == after.version
+                        or not _compatible(before, after, log)
+                        or before.timestamp is None
+                        or after.timestamp is None
+                        or before.timestamp >= after.timestamp
+                    ):
+                        continue
+                    after_columns = {column.name.casefold(): column for column in after.columns}
+                    for before_column in before.columns:
+                        after_column = after_columns.get(before_column.name.casefold())
+                        if (
+                            after_column is None
+                            or before_column.type.casefold() == after_column.type.casefold()
+                            or not _mentions(log.message, before_column.name)
+                            or not re.search(
+                                rf"\bexpected\s+{re.escape(before_column.type)}\s+for\s+"
+                                rf"{re.escape(before_column.name)}\b.{{0,40}}"
+                                rf"\b(?:got|found|received)\s+{re.escape(after_column.type)}\b",
+                                log.message,
+                                re.I,
+                            )
+                        ):
+                            continue
+                        type_matches.append(
+                            (before_id, after_id, before, after, before_column, after_column)
+                        )
+            if len(type_matches) == 1 and not _mentions(log.message, type_matches[0][3].table):
+                before_id, after_id, before, after, before_column, after_column = type_matches[0]
+                yield _claim(
+                    plan,
+                    "schema-type-change",
+                    f"The sole retrieved schema transition matching the consumer error changed "
+                    f"{before_column.name} from {before_column.type} to {after_column.type} "
+                    f"in {after.dataset}.{after.table}.",
+                    (before_id, after_id, key),
+                    role="originating_root_cause",
+                    status=VerificationStatus.VERIFIED,
+                    source=after.resource,
+                    target=log.resource,
+                    relationship="unique matching field type change -> projection type failure",
+                    domain=domain,
+                    uncertainty=(
+                        "The error omitted table identity; exactly one retrieved transition "
+                        "matches the field and type pair."
+                    ),
+                )
         elif domain == FailureDomain.AUTHORIZATION and log.error_code == "403":
             identity = log.payload.get("identity")
             permission = log.payload.get("permission")
@@ -392,7 +456,7 @@ def _origins(plan, rows, sources):
                         and (r.resource, r.service) == (cloud.resource, cloud.service)
                         and r.kind.lower() in {"health", "availability"}
                         and r.timestamp is not None
-                        and cloud.timestamp <= r.timestamp <= log.timestamp
+                        and cloud.timestamp <= r.timestamp < log.timestamp
                     ]
                     latest = max(states, key=lambda item: item[1].timestamp, default=None)
                     if (
@@ -484,21 +548,55 @@ def _evidence_causes(plan, rows, sources, impacts):
     roots = list(islice(_origins(plan, rows, sources), 2))
     against = set(plan.assessment.references("against"))
     if len(roots) > 1 or against or plan.assessment.incident_status != "confirmed":
-        roots = [
-            c.model_copy(
-                update={
-                    "verification_status": VerificationStatus.INCONCLUSIVE,
-                    "contradictory_evidence": refs(
-                        against - {r.evidence_id for r in c.supporting_evidence}
-                    ),
-                    "uncertainty": "The evidence does not isolate one cause.",
-                }
+        revised = []
+        for claim in roots:
+            if claim.verification_status != VerificationStatus.VERIFIED:
+                revised.append(claim)
+                continue
+            relevant_against = against - {ref.evidence_id for ref in claim.supporting_evidence}
+            if claim.failure_domain == FailureDomain.CLOUD_SERVICE:
+                support_cloud = [
+                    rows[ref.evidence_id]
+                    for ref in claim.supporting_evidence
+                    if isinstance(rows.get(ref.evidence_id), Cloud)
+                ]
+                latest_supported = max(
+                    support_cloud,
+                    key=lambda item: item.timestamp,
+                    default=None,
+                )
+                if latest_supported is not None:
+                    relevant_against = {
+                        key
+                        for key in relevant_against
+                        if not isinstance(rows.get(key), Cloud)
+                        or rows[key].resource != latest_supported.resource
+                        or rows[key].service != latest_supported.service
+                        or rows[key].timestamp is None
+                        or rows[key].timestamp >= latest_supported.timestamp
+                    }
+            revised.append(
+                claim.model_copy(
+                    update={
+                        "verification_status": VerificationStatus.INCONCLUSIVE,
+                        "contradictory_evidence": refs(relevant_against),
+                        "uncertainty": "The evidence does not isolate one cause.",
+                    }
+                )
+                if relevant_against or plan.assessment.incident_status != "confirmed"
+                else claim
             )
-            if c.verification_status == VerificationStatus.VERIFIED
-            else c
-            for c in roots
-        ]
+        roots = revised
     claims = list(roots)
+    root_log_ids = {
+        ref.evidence_id
+        for claim in roots
+        if claim.role == "originating_root_cause"
+        and claim.verification_status == VerificationStatus.VERIFIED
+        and claim.failure_domain == FailureDomain.CLOUD_SERVICE
+        for ref in claim.supporting_evidence
+        if isinstance(rows.get(ref.evidence_id), Log)
+    }
     pipeline = _pipeline_cause(plan, local)
     for key, row in local.items():
         if key not in plan.assessment.references("support"):
@@ -510,6 +608,8 @@ def _evidence_causes(plan, rows, sources, impacts):
             if not failure:
                 continue
             domain, label = failure
+            if key in root_log_ids and domain == FailureDomain.API_DEPENDENCY:
+                continue
             description = f"An explicit {label} was recorded for {row.resource}."
             relationship = "recorded operation failure"
             if pipeline:
@@ -545,6 +645,46 @@ def _evidence_causes(plan, rows, sources, impacts):
             description = f"Service {row.service} was reported {row.status}."
             relationship = "reported service degradation"
             domain = FailureDomain.CLOUD_SERVICE
+            matching_logs = []
+            for log_id, log in rows.items():
+                if not (
+                    isinstance(log, Log)
+                    and log.resource == plan.resource
+                    and (log.severity or "").casefold() in {"error", "fatal", "critical"}
+                    and log.timestamp is not None
+                    and row.timestamp is not None
+                    and row.timestamp < log.timestamp
+                    and mentions_identifier(log.message, row.service)
+                    and re.search(
+                        r"\b(?:did not respond|failed to respond|unavailable|outage|down)\b",
+                        log.message,
+                        re.I,
+                    )
+                ):
+                    continue
+                latest = max(
+                    (
+                        (health_id, health)
+                        for health_id, health in rows.items()
+                        if isinstance(health, Cloud)
+                        and health.resource == row.resource
+                        and health.service == row.service
+                        and health.kind.casefold() in {"health", "availability"}
+                        and health.timestamp is not None
+                        and health.timestamp < log.timestamp
+                    ),
+                    key=lambda item: item[1].timestamp,
+                    default=None,
+                )
+                if latest is not None and latest[0] == key:
+                    matching_logs.append((log_id, log))
+            ids.extend(log_id for log_id, _ in matching_logs)
+            if matching_logs:
+                description = (
+                    f"Service {row.service} was reported {row.status}, and the later "
+                    "consumer log records that this service did not respond."
+                )
+                relationship = "service outage -> matching consumer request failure"
         elif isinstance(row, Metric):
             rule = next(
                 (m for m in plan.policy.metrics if (m.metric, m.unit) == (row.metric, row.unit)),
@@ -562,6 +702,11 @@ def _evidence_causes(plan, rows, sources, impacts):
             role = "contributing_condition"
         else:
             continue
+        matching_log_times = [
+            local[log_id].timestamp
+            for log_id in ids
+            if log_id in local and isinstance(local[log_id], Log)
+        ]
         disputed = [
             k
             for k in against
@@ -570,6 +715,13 @@ def _evidence_causes(plan, rows, sources, impacts):
             and type(local[k]) is type(row)
             and local[k].timestamp >= row.timestamp
             and _compatible(row, local[k])
+            and not (
+                isinstance(row, Cloud)
+                and isinstance(local[k], Cloud)
+                and row.service == local[k].service
+                and local[k].status.casefold() in {"healthy", "available", "up"}
+                and any(stamp < local[k].timestamp for stamp in matching_log_times)
+            )
         ]
         claims.append(
             _claim(
@@ -768,6 +920,25 @@ def diagnose(
         level = "medium" if linked_pair and not contradictions else "low"
     else:
         level = "insufficient"
+    root_confidence = ConfidenceAssessment(
+        level=(
+            ConfidenceLevel.MEDIUM
+            if root_claim and len(root_claim.supporting_evidence) >= 3
+            else ConfidenceLevel.LOW
+            if root_claim
+            else ConfidenceLevel.INSUFFICIENT
+        ),
+        rationale=(
+            "A unique initiating mechanism is supported by cited evidence."
+            if root_claim
+            else "No originating cause passed verification."
+        ),
+        uncertainty=(
+            root_claim.uncertainty or "Confidence is ordinal, not a calibrated probability."
+            if root_claim
+            else "Additional source or execution correlation is needed."
+        ),
+    )
     d = Diagnosis(
         prerequisite_event=parent,
         blocked_event=child,
@@ -835,6 +1006,7 @@ def diagnose(
             ),
             uncertainty="Ordinal assessment only; no calibrated probability is claimed.",
         ),
+        root_cause_confidence=root_confidence,
     )
     reason = {
         "false_alarm": "completed",
@@ -846,6 +1018,17 @@ def diagnose(
     }.get(cp.reason, "tool_failure" if cp.outcome == "interrupted" else "insufficient_evidence")
     if root_verified and cp.reason in {"no_eligible_actions", "low_value"}:
         reason = "completed"
+    if cp.outcome == "interrupted":
+        completion_status = "interrupted"
+    elif cp.incomplete or reason in {
+        "budget_exhausted",
+        "security_policy_rejected",
+        "tool_failure",
+        "manual_stop",
+    }:
+        completion_status = "partial"
+    else:
+        completion_status = "complete"
     return Report(
         incident_id=uuid5(did, "report"),
         investigation_id=investigation_id,
@@ -866,6 +1049,7 @@ def diagnose(
         investigation_summary=f"{a.incident_status} on {p.resource}. {a.rationale}",
         usage_summary=cp.usage,
         termination_reason=reason,
+        completion_status=completion_status,
         human_review=a.incident_status != "false_alarm",
         next_checks=sorted(
             set(a.recommended_collection)

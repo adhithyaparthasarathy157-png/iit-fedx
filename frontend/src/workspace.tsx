@@ -304,6 +304,12 @@ function SummaryView() {
 								"Insufficient evidence"}
 					</strong>
 					<p>{presentText(findingSummary(r))}</p>
+					{r.assessment?.severity_rationale && (
+						<div className="claim">
+							<b>Severity basis</b>
+							<p>{presentText(r.assessment.severity_rationale)}</p>
+						</div>
+					)}
 					{d.proximate_cause && (
 						<>
 							<h3>Immediate cause</h3>
@@ -1151,7 +1157,7 @@ export function Workspace({
 					Root cause confidence:{" "}
 					{r.incident_status === "false_alarm"
 						? "Not applicable"
-						: label(d.confidence.level)}
+						: label((d.root_cause_confidence || d.confidence).level)}
 				</span>
 				<span>
 					<Monitor />

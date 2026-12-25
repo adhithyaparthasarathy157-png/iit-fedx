@@ -30,6 +30,7 @@ class Step(StrictModel, frozen=True):
     evidence: tuple[UUID, ...]
     changed: bool
     to_plan: UUID
+    decision_changed: bool = False
     selection_method: Literal["deterministic", "simulated_ai", "ai_assisted", "fallback"] = (
         "deterministic"
     )

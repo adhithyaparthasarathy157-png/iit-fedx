@@ -42,6 +42,52 @@ def _history(calls):
     return _digest([c.model_dump(mode="json") for c in calls])
 
 
+def _evidence_signature(store, investigation_id, evidence_ids):
+    signature = set()
+    for evidence_id in evidence_ids:
+        record = store.get(investigation_id, evidence_id)
+        if record is None:
+            signature.add(("missing", str(evidence_id)))
+        else:
+            signature.add(
+                (record.source_type.value, record.resource_id, record.content_integrity_hash)
+            )
+    return tuple(sorted(signature))
+
+
+def _decision_signature(plan, store):
+    candidate_state = tuple(
+        (
+            candidate.proposed_failure_domain.value,
+            candidate.description,
+            candidate.status,
+            candidate.priority,
+            candidate.confidence.level,
+            _evidence_signature(store, plan.investigation_id, candidate.supporting_evidence_ids),
+            _evidence_signature(store, plan.investigation_id, candidate.contradictory_evidence_ids),
+            _evidence_signature(store, plan.investigation_id, candidate.contextual_ids),
+        )
+        for candidate in plan.candidates
+    )
+    domains = tuple(
+        (
+            item.domain.value,
+            _evidence_signature(store, plan.investigation_id, item.support),
+            _evidence_signature(store, plan.investigation_id, item.against),
+        )
+        for item in plan.assessment.domains
+    )
+    return (
+        plan.assessment.incident_status.value,
+        plan.assessment.severity.value,
+        domains,
+        candidate_state,
+        tuple(
+            action.request.operation + ":" + str(action.request.resource) for action in plan.actions
+        ),
+    )
+
+
 def _next(cp, **updates):
     return Checkpoint.model_validate({**cp.model_dump(), "sequence": cp.sequence + 1, **updates})
 
@@ -120,11 +166,12 @@ def _incorporate(cp, p, state, store, gateway):
     ):
         raise ValueError("call does not match pending action")
     updated = build_plan(state, store, gateway, p.policy)
-    changed = (
+    decision_changed = _decision_signature(p, store) != _decision_signature(updated, store)
+    controller_changed = (
         p.assessment.domains != updated.assessment.domains
         or p.assessment.incident_status != updated.assessment.incident_status
-        or [(h.hypothesis_id, h.contextual_ids) for h in p.candidates]
-        != [(h.hypothesis_id, h.contextual_ids) for h in updated.candidates]
+        or [(candidate.hypothesis_id, candidate.contextual_ids) for candidate in p.candidates]
+        != [(candidate.hypothesis_id, candidate.contextual_ids) for candidate in updated.candidates]
     )
     step = Step(
         sequence=cp.sequence + 1,
@@ -135,8 +182,9 @@ def _incorporate(cp, p, state, store, gateway):
         resource=request.resource,
         status=call.execution_status,
         evidence=[r.evidence_id for r in call.retrieved_evidence],
-        changed=changed,
+        changed=controller_changed,
         to_plan=updated.plan_id,
+        decision_changed=decision_changed,
         selection_method=(
             cp.reasoning_events[-1].mode
             if cp.reasoning_events and cp.reasoning_events[-1].status == "succeeded"
@@ -165,11 +213,7 @@ def _incorporate(cp, p, state, store, gateway):
         case Status.BUDGET_EXHAUSTED:
             reason = "deadline_exceeded" if not gateway._seconds() else "budget_exhausted"
         case Status.TIMEOUT:
-            if (
-                updated.actions
-                and gateway._seconds()
-                and cp.reasoning_mode != "offline_deterministic"
-            ):
+            if updated.actions and gateway._seconds():
                 reason = None
             else:
                 reason = "timeout" if gateway._seconds() else "deadline_exceeded"
@@ -203,13 +247,13 @@ def _incorporate(cp, p, state, store, gateway):
                 # bounded source when one remains eligible.
                 reason = (
                     "low_value"
-                    if not changed
+                    if not controller_changed
                     and cp.steps
                     and not cp.steps[-1].changed
                     and updated.actions[0].value != "distinguish"
                     else None
                 )
-            elif not changed and not (
+            elif not controller_changed and not (
                 updated.actions
                 and (
                     updated.actions[0].value == "distinguish"

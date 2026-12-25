@@ -1337,3 +1337,57 @@ def test_a37_mock_http_schema_transport_runs_inside_controller_and_offline_stays
         provider=offline_provider,
     )
     assert not offline_provider.called
+
+
+def test_a17_offline_timed_out_source_replans_to_an_available_alternative(tmp_path):
+    import time
+
+    from app.tools.registry import ScopedReader
+
+    state, store, gateway = _case(
+        tmp_path,
+        {
+            "logs": [{"message": "unknown column route_id in schema", "severity": "error"}],
+            "schema": [
+                {
+                    "dataset": "ops",
+                    "table": "routes",
+                    "version": "v1",
+                    "columns": [{"name": "route_id", "type": "string", "nullable": False}],
+                }
+            ],
+            "repository": [
+                {"commit": "rev-43", "files": ["routes.sql"], "message": "Route contract update"}
+            ],
+        },
+    )
+    _read(state, gateway, "logs")
+    initial = _initial_plan(state, store, gateway)
+    assert len(initial.actions) >= 2
+    first, alternative = initial.actions[:2]
+    spec, reader = gateway._entries[first.request.tool_id]
+
+    def slow_read(resource, parameters, context):
+        time.sleep(0.04)
+        return reader.read(resource, parameters, context)
+
+    gateway._entries[spec.tool_name] = (
+        spec.model_copy(update={"timeout": 0.01}),
+        ScopedReader(slow_read),
+    )
+    result = investigate(
+        state,
+        store,
+        gateway,
+        initial,
+        limits=Limits(iterations=2),
+    )
+
+    assert [step.tool for step in result.steps] == [
+        first.request.tool_id,
+        alternative.request.tool_id,
+    ]
+    assert [step.status.value for step in result.steps] == ["timed_out", "succeeded"]
+    assert result.reason == "low_value"
+    assert result.outcome == "uncertain"
+    assert result.usage.tool_calls == 3

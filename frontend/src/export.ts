@@ -110,7 +110,11 @@ export function markdown(r: Report, t: Trace, facts: Evidence[] = []) {
 			`**Reported at:** ${stamp(r.original_signal.timestamp)}`,
 			`**Alert:** ${r.original_signal.message}`,
 		]),
-		block("Assessment", conclusions),
+		block("Assessment", [
+			...conclusions,
+			`**Severity basis:** ${presentText(r.assessment?.severity_rationale || "Not recorded")}`,
+			`**Investigation completion:** ${label(r.completion_status || "unknown")}`,
+		]),
 		block("Diagnosis", diagnosis),
 		block("Causal claims and evidence", claims),
 		block(

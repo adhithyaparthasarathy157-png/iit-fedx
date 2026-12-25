@@ -60,6 +60,9 @@ class Assessment(StrictModel, frozen=True):
     signal_id: UUID
     incident_status: IncidentStatus
     severity: Severity
+    severity_rationale: str = Field(
+        default="Severity has not been established from available evidence.", max_length=500
+    )
     confidence: ConfidenceAssessment
     rationale: str = Field(min_length=1, max_length=300)
     findings: tuple[Finding, ...] = Field(max_length=1024)
@@ -95,8 +98,11 @@ class Assessment(StrictModel, frozen=True):
                 or not self.observed_impact
             ):
                 raise ValueError("confirmed assessment requires impact and evidence")
-        elif self.severity != Severity.UNKNOWN:
-            raise ValueError("only supported incidents receive severity")
+        elif (
+            self.incident_status == IncidentStatus.INCONCLUSIVE
+            and self.severity != Severity.UNKNOWN
+        ):
+            raise ValueError("inconclusive investigations cannot assign severity")
         if self.incident_status == IncidentStatus.FALSE_ALARM and not self.references("against"):
             raise ValueError("false alarm requires counterevidence")
         return self

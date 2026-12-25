@@ -55,6 +55,7 @@ class RootCauseDiagnosis(StrictModel):
     supporting_evidence: list[EvidenceReference] = Field(default_factory=list)
     alternative_hypotheses: list[Hypothesis] = Field(default_factory=list)
     confidence: ConfidenceAssessment
+    root_cause_confidence: ConfidenceAssessment | None = None
     missing_evidence: list[str] = Field(default_factory=list)
     verification_status: VerificationStatus = VerificationStatus.INCONCLUSIVE
 

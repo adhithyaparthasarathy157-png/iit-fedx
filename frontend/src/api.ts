@@ -184,6 +184,8 @@ export interface Report {
 	missing_evidence: string[];
 	limitations: string[];
 	termination_reason: string;
+	completion_status?: "complete" | "partial" | "interrupted" | "unknown";
+	assessment?: { severity_rationale: string };
 	diagnosis: {
 		created: string;
 		root_cause_description: string | null;
@@ -191,6 +193,7 @@ export interface Report {
 		originating_resource: string | null;
 		unresolved_cause: string | null;
 		confidence: Confidence;
+		root_cause_confidence?: Confidence | null;
 		resolution: string;
 		causal_claims: Claim[];
 		causal_chain: string[];
