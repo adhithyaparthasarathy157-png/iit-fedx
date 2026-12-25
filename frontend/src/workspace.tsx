@@ -686,16 +686,58 @@ function WorkflowReplay() {
 			active = false;
 		};
 	}, [r.investigation_id]);
+	type PhaseId =
+		| "signal"
+		| "evidence"
+		| "hypotheses"
+		| "diagnosis"
+		| "remediation"
+		| "risk"
+		| "validation"
+		| "package"
+		| "review";
 	type Stage = {
+		id: string;
+		phase: PhaseId;
 		name: string;
 		explanation: string;
 		status: string;
 		evidence: string[];
 		sequence: number;
-		time?: string;
+		time: string | null;
 	};
+	const level2Phase: Record<
+		import("./api").Level2Event["stage"],
+		PhaseId
+	> = {
+		eligibility_assessed: "remediation",
+		remediation_proposed: "remediation",
+		risk_assessed: "risk",
+		impact_assessed: "risk",
+		validation_planned: "validation",
+		rollback_planned: "validation",
+		safety_checked: "remediation",
+		package_generated: "package",
+		awaiting_human_review: "review",
+		human_approved: "review",
+		human_rejected: "review",
+		revision_requested: "review",
+	};
+	const phases: { id: PhaseId; name: string }[] = [
+		{ id: "signal", name: "Signal and detection" },
+		{ id: "evidence", name: "Evidence investigation" },
+		{ id: "hypotheses", name: "Hypothesis evaluation" },
+		{ id: "diagnosis", name: "Root cause diagnosis" },
+		{ id: "remediation", name: "Remediation planning" },
+		{ id: "risk", name: "Risk and impact assessment" },
+		{ id: "validation", name: "Validation and rollback" },
+		{ id: "package", name: "Approval package" },
+		{ id: "review", name: "Human decision boundary" },
+	];
 	const stages: Stage[] = [
 		{
+			id: "signal-received",
+			phase: "signal",
 			name: "Signal received",
 			explanation: `${label(r.original_signal.source)} reported a signal for ${resourceName(r.original_signal.resource_id)}.`,
 			status: "recorded",
@@ -711,6 +753,8 @@ function WorkflowReplay() {
 				...(step
 					? [
 							{
+								id: `tool-selection-${call.tool_call_id}`,
+								phase: "evidence" as const,
 								name: "Tool selection",
 								explanation: decisionSummary(step.selection_summary),
 								status: step.selection_method,
@@ -721,6 +765,8 @@ function WorkflowReplay() {
 						]
 					: []),
 				{
+					id: `tool-call-${call.tool_call_id}`,
+					phase: "evidence" as const,
 					name: i === 0 ? "Evidence discovery" : "Evidence retrieval",
 					explanation: `${toolName(call.tool_name)} for ${resourceName(call.resource_id)}. Status: ${label(call.execution_status)}.`,
 					status: call.execution_status,
@@ -731,62 +777,30 @@ function WorkflowReplay() {
 			];
 		}),
 		...r.execution.reasoning_events.map((event) => ({
+			id: `reasoning-${event.request_id}`,
+			phase: "hypotheses" as const,
 			name: event.revisions.length
-				? "Hypothesis revision"
-				: "Hypothesis generation",
+				? "Hypothesis evaluation and revision"
+				: "Hypothesis evaluation",
 			explanation: `${label(event.provider)} ${label(event.model_id)}: ${presentText(event.summary) || "No summary was recorded."} ${event.fallback ? "A fallback was recorded." : ""}`,
 			status: event.status,
 			evidence: event.evidence_ids,
 			sequence: event.sequence,
-			time: undefined,
+			time: null,
 		})),
-		...(r.execution.reasoning_events.length
-			? []
-			: [
-					{
-						name: "Hypothesis generation",
-						explanation:
-							"No model reasoning event was recorded for this investigation mode.",
-						status: "not_recorded",
-						evidence: [],
-						sequence: Number.MAX_SAFE_INTEGER - 7,
-					},
-				]),
-		...(trace.calls.some((call) => call.tool_name.includes("dependenc"))
-			? []
-			: [
-					{
-						name: "Dependency analysis",
-						explanation: "No separate dependency analysis action was recorded.",
-						status: "not_recorded",
-						evidence: [],
-						sequence: Number.MAX_SAFE_INTEGER - 6,
-					},
-				]),
 		{
-			name: "Incident assessment",
-			explanation: `Recorded incident classification: ${label(r.incident_status)}. The report does not record a separate assessment event time.`,
+			id: "investigation-report",
+			phase: "diagnosis",
+			name: "Investigation finding recorded",
+			explanation: `${label(r.incident_status)}. ${presentText(findingSummary(r))}`,
 			status: r.incident_status,
 			evidence: ids(r.diagnosis.supporting_evidence),
-			sequence: Number.MAX_SAFE_INTEGER - 5,
-		},
-		{
-			name: "Diagnosis verification",
-			explanation: r.diagnosis.causal_claims.length
-				? `${r.diagnosis.causal_claims.filter((claim) => claim.verification_status === "verified").length} causal claims marked verified in the final report.`
-				: "No causal claim was marked verified in the final report.",
-			status: r.diagnosis.root_cause_description ? "verified" : "inconclusive",
-			evidence: ids(r.diagnosis.supporting_evidence),
-			sequence: Number.MAX_SAFE_INTEGER - 4,
-		},
-		{
-			name: "Investigation report",
-			explanation: presentText(findingSummary(r)),
-			status: r.incident_status,
-			evidence: ids(r.diagnosis.supporting_evidence),
-			sequence: Number.MAX_SAFE_INTEGER - 100,
+			sequence: 0,
+			time: r.diagnosis.created,
 		},
 		...level2Events.map((event, i) => ({
+			id: `level2-${event.event_id}`,
+			phase: level2Phase[event.stage],
 			name: {
 				eligibility_assessed: "Remediation eligibility assessed",
 				remediation_proposed: "Remediation proposed",
@@ -804,19 +818,31 @@ function WorkflowReplay() {
 			explanation: `${event.actor === "human" ? "Human review decision" : "Recorded Level 2 event"}: ${event.summary}`,
 			status: event.actor === "human" ? "Human decision recorded" : event.stage,
 			evidence: [],
-			sequence: Number.MAX_SAFE_INTEGER - 80 + i,
+			sequence: i,
 			time: event.occurred_at,
 		})),
-	].sort((a, b) => a.sequence - b.sequence);
-	const active = stages[Math.min(index, stages.length - 1)];
+	];
+	const orderedStages = phases.flatMap((phase) => {
+		const phaseStages = stages.filter((stage) => stage.phase === phase.id);
+		if (phase.id === "review")
+			phaseStages.sort((a, b) => {
+				const left = a.time ? Date.parse(a.time) : 0;
+				const right = b.time ? Date.parse(b.time) : 0;
+				return left - right || a.sequence - b.sequence;
+			});
+		else phaseStages.sort((a, b) => a.sequence - b.sequence);
+		return phaseStages;
+	});
+	const safeIndex = Math.min(index, orderedStages.length - 1);
+	const active = orderedStages[safeIndex];
 	useEffect(() => {
 		if (!playing) return;
 		const timer = window.setTimeout(() => {
-			if (index >= stages.length - 1) setPlaying(false);
+			if (index >= orderedStages.length - 1) setPlaying(false);
 			else setIndex(index + 1);
 		}, 1800 / speed);
 		return () => window.clearTimeout(timer);
-	}, [playing, index, speed, stages.length]);
+	}, [playing, index, speed, orderedStages.length]);
 	return (
 		<div className="stack">
 			<section className="panel stack">
@@ -831,37 +857,60 @@ function WorkflowReplay() {
 					tools or request a model.
 				</p>
 				{level2Error && <p role="alert" className="warning">{level2Error}</p>}
-				<ol
-					className="workflow-steps"
-					aria-label="Recorded investigation steps"
+				<div
+					className="workflow-phases"
+					role="group"
+					aria-label="Recorded investigation phases"
 				>
-					{stages.map((stage, i) => (
-						<li key={`${stage.name}-${stage.sequence}`}>
-							<button
-								type="button"
-								className={`workflow-step ${i === index ? "selected" : ""}`}
-								onClick={() => {
-									setPlaying(false);
-									setIndex(i);
-								}}
-								aria-current={i === index ? "step" : undefined}
-							>
-								<span>{i + 1}</span>
-								<b>{stage.name}</b>
-								<small>{label(stage.status)}</small>
-							</button>
-						</li>
-					))}
-				</ol>
+					{phases.map((phase) => {
+						const phaseStages = orderedStages.filter(
+							(stage) => stage.phase === phase.id,
+						);
+						return (
+							<section className="workflow-phase" key={phase.id}>
+								<div className="between workflow-phase-heading">
+									<h3>{phase.name}</h3>
+									<span>{phaseStages.length} recorded</span>
+								</div>
+								{phaseStages.length ? (
+									<ol className="workflow-steps">
+										{phaseStages.map((stage) => {
+										const stageIndex = orderedStages.indexOf(stage);
+										return (
+											<li key={stage.id}>
+												<button
+													type="button"
+													className={`workflow-step ${stageIndex === safeIndex ? "selected" : ""}`}
+													onClick={() => {
+														setPlaying(false);
+														setIndex(stageIndex);
+													}}
+													aria-current={stageIndex === safeIndex ? "step" : undefined}
+												>
+													<span>{stageIndex + 1}</span>
+													<b>{stage.name}</b>
+													<small>{label(stage.status)}</small>
+												</button>
+											</li>
+										);
+									})}
+									</ol>
+								) : (
+									<p className="workflow-empty">No separate event was recorded in this phase.</p>
+								)}
+							</section>
+						);
+					})}
+				</div>
 				<div
 					className="workflow-progress"
 					role="progressbar"
 					aria-label="Replay progress"
 					aria-valuemin={1}
-					aria-valuemax={stages.length}
-					aria-valuenow={index + 1}
+					aria-valuemax={orderedStages.length}
+					aria-valuenow={safeIndex + 1}
 				>
-					<span style={{ width: `${((index + 1) / stages.length) * 100}%` }} />
+					<span style={{ width: `${((safeIndex + 1) / orderedStages.length) * 100}%` }} />
 				</div>
 				<div className="row replay-controls">
 					<button
@@ -887,7 +936,7 @@ function WorkflowReplay() {
 						type="button"
 						className="primary"
 						onClick={() => {
-							if (index === stages.length - 1) setIndex(0);
+						if (safeIndex === orderedStages.length - 1) setIndex(0);
 							setPlaying(!playing);
 						}}
 					>
@@ -895,10 +944,10 @@ function WorkflowReplay() {
 					</button>
 					<button
 						type="button"
-						disabled={index >= stages.length - 1}
+						disabled={safeIndex >= orderedStages.length - 1}
 						onClick={() => {
 							setPlaying(false);
-							setIndex(Math.min(index + 1, stages.length - 1));
+							setIndex(Math.min(safeIndex + 1, orderedStages.length - 1));
 						}}
 					>
 						Next step
@@ -918,11 +967,11 @@ function WorkflowReplay() {
 				</div>
 			</section>
 			<section className="panel stack">
-				<h2>{active.name}</h2>
-				<p>{active.explanation}</p>
-				{active.time && <small>{stamp(active.time)}</small>}
+				<h2>{active?.name ?? "No replay event"}</h2>
+				<p>{active?.explanation ?? "No recorded workflow event is available."}</p>
+				{active?.time && <small>{stamp(active.time)}</small>}
 				<h3>Related evidence</h3>
-				{active.evidence.length ? (
+				{active?.evidence.length ? (
 					<Refs keys={active.evidence} />
 				) : (
 					<p>No evidence reference was recorded for this step.</p>

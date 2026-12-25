@@ -1,4 +1,4 @@
-# NEXUS — Level 1 system design
+# NEXUS — Level 1 and Level 2 system design
 
 ## Problem and solution
 
@@ -54,10 +54,34 @@ Live file settings pair an explicit file path with an authorized resource name. 
 
 ## Causal verification, uncertainty and security
 
-Assessment validates evidence against the call that retrieved it. Causal claims must cite records in the current investigation and pass existing application verification. Time proximity alone does not establish causation. Missing, delayed, unavailable and contradictory observations remain explicit gaps. Confidence is ordinal, not a calibrated probability. The new unfamiliar dataset surfaced weak generalization: 17 visible cases scored 11/17 on detection, 9/13 on primary hypotheses and 0/2 supported root causes in the recorded run. The schema-type case remained inconclusive. No blind or organizer evaluation has been performed.
+Assessment validates evidence against the call that retrieved it. Causal claims must cite records in the current investigation and pass existing application verification. Time proximity alone does not establish causation. Missing, delayed, unavailable and contradictory observations remain explicit gaps. Confidence is ordinal, not a calibrated probability. The separately authored 16-case unfamiliar set scored 9/16 on detection, 7/12 on primary hypotheses and 0/2 on root causes in its corrected run. No blind or organizer evaluation has been performed.
 
 Inputs are bounded, schema-checked, sanitized and authorization-scoped. Error responses do not echo submitted content. No credentials are read or changed. The current connector is a local file, not GCP, OpenTelemetry or production streaming. Regex-style masking has limits; do not upload credentials or personal data. Authentication and multi-tenant access control are outside this local demo.
 
 ## Evaluation and limitations
 
 Run `uv run --locked python -m evaluation.phase4_benchmark` for the separate synthetic set. Its answer key is read after each runtime execution, but the visible developer-authored cases do not prove hidden generalization. Detailed scores and historical results are in [evaluation notes](evaluation.md). Tests, startup and current sample artifacts are listed in the [submission checklist](submission/submission-checklist.md).
+
+## Level 2 recommendation and human review
+
+```mermaid
+flowchart LR
+  Report[Verified Level 1 report] --> Plan[Evidence-bound recommendation]
+  Plan --> Risk[Risk, impact, validation and rollback]
+  Risk --> Gate[Readiness and safety checks]
+  Gate --> Package[Immutable package version]
+  Package --> Human[Human decision]
+  Human --> Stop[Workflow stops]
+  Human -. decision and replay only .-> Store[(SQLite review history)]
+```
+
+The deterministic Level 2 planner requires a verified originating cause for a
+corrective recommendation. It distinguishes originating and affected resources,
+uses evidence-linked current/proposed state, and leaves unsupported values
+unknown. A single backend readiness assessment controls package status and
+approval permissions. SQLite records versioned packages and reviewer decisions
+atomically; stale or duplicate decisions are rejected. Revision feedback can
+create a new snapshot while preserving its prior version. Review and replay
+cannot invoke an operational tool. The controlled local demo uses a separate
+synthetic producer and an authorized read-only catalog to supply actual local
+execution logs and schema observations.

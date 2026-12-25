@@ -1,5 +1,34 @@
 # Local examination and submission checklist
 
+## Consolidated product-upgrade verification — 25 December 2026
+
+The Level 1 and Level 2 implementation was checked on a fresh isolated local
+SQLite database. The controlled processor run and the browser test records
+were kept under the ignored `output/` workspace. Its pending approval package
+was not approved, rejected or revised during final screenshot capture.
+
+| Gate | Result | Scope and limits |
+| --- | --- | --- |
+| Backend suite | **331 passed** | `.venv\Scripts\python.exe -m pytest -q`; includes API, review, diagnosis, safety and controlled-producer integration. |
+| Ruff | **Pass** | `ruff check app tests examples evaluation`; `ruff format --check app tests examples evaluation`. |
+| Frontend | **Pass** | `npm run typecheck`, `npm run build`, `npm test`, `npm run test:level2`, and `npm run test:live` passed. Vite emitted existing `use client` directive warnings for React Router and React Flow. |
+| Browser layout | **Pass at checked widths** | 360, 390, 414, 1024, 1280, 1366, 1440 and 1920 CSS pixels; final 390px replay page width equalled viewport width. |
+| Controlled operational demo | **Pass, local synthetic source** | Two read calls; four evidence references; verified removed-column cause; zero model calls/tokens. The separate producer database was left in the observed failed state. |
+| Level 2 review safety | **Pass for covered paths** | Readiness-gated approval, immutable reviewed report, stale/duplicate checks, decision/replay, version/export checks, and revision request without a fabricated version. Tests used isolated storage; no final demo decision was recorded. |
+| JSON, Markdown and print | **Pass** | JSON retains claim identifiers; human-readable package uses causal descriptions and evidence labels. Browser journey checked JSON/Markdown download and print invocation. |
+| Design PDF | **Regenerated, 4 pages** | Editable design source has four fixed A4 sections; generated PDF contains four page objects. |
+| Independent unfamiliar set | **Partial, visible synthetic cases** | 16 cases: detection 10/16, domains 12/16, severity 10/16, top hypothesis 8/12, roots 1/2, causal links 6/11, cited refs 21/21, bounded 16/16. Not an organizer-held blind test. |
+| Genuine AI | **Unverified** | No external model request or credential access. Controlled and evaluation runs recorded zero model calls. |
+
+Final screenshots are in [`output/playwright/`](../../output/playwright/):
+`final-dashboard.png`, `final-investigation-overview.png`,
+`final-remediation.png`, `final-risk-impact.png`,
+`final-validation-rollback.png`, `final-approval-package.png`,
+`final-workflow-replay.png` and `final-workflow-mobile.png`.
+
+This verification does not establish organizer benchmark performance, external
+AI participation or production cloud integration. Docker remains unverified.
+
 Examined in headless Chrome 159.0.8154.113 on Windows using Python 3.11.16, Node 24.14 and npm 11.9. The browser drove the local FastAPI application. Only the health-outage response was deliberately substituted. The unknown investigation produced a real HTTP 404.
 
 ## Product journeys

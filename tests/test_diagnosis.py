@@ -186,7 +186,8 @@ def test_schema_change_plus_explicit_missing_column_verifies_origin(tmp_path):
             }
         ],
     }
-    report = finish(prepare(tmp_path, exports, [("schema", "dispatch"), ("logs", "dispatch")]))
+    context = prepare(tmp_path, exports, [("schema", "dispatch"), ("logs", "dispatch")])
+    report = finish(context)
 
     root = next(
         claim for claim in report.diagnosis.causal_claims if claim.role == "originating_root_cause"
@@ -200,6 +201,65 @@ def test_schema_change_plus_explicit_missing_column_verifies_origin(tmp_path):
     assert any("Observation gap" in gap for gap in report.missing_evidence)
     assert report.diagnosis.confidence.level == "medium"
     assert Report.model_validate_json(report.model_dump_json()) == report
+
+
+def test_later_correlated_recovery_does_not_erase_verified_schema_origin(tmp_path):
+    correlation = {"job": "job-77"}
+    exports = {
+        "schema": [
+            {
+                "dataset": "landing",
+                "table": "shipments",
+                "version": version,
+                "timestamp": timestamp,
+                "correlations": correlation,
+                "columns": columns,
+            }
+            for version, timestamp, columns in (
+                (
+                    "rev1",
+                    "2026-04-01T10:58:00Z",
+                    [
+                        {"name": "shipment_id", "type": "STRING", "nullable": False},
+                        {"name": "zone", "type": "STRING", "nullable": True},
+                    ],
+                ),
+                (
+                    "rev2",
+                    "2026-04-01T10:59:00Z",
+                    [{"name": "shipment_id", "type": "STRING", "nullable": False}],
+                ),
+            )
+        ],
+        "logs": [
+            {
+                "timestamp": "2026-04-01T11:01:00Z",
+                "severity": "ERROR",
+                "message": "SQL transformation failed: unknown column zone in shipments",
+                "correlations": correlation,
+            },
+            {
+                "timestamp": "2026-04-01T11:02:00Z",
+                "severity": "INFO",
+                "message": "shipment job recovered; retry succeeded",
+                "correlations": correlation,
+                "payload": {"status": "succeeded"},
+            },
+        ],
+    }
+    context = prepare(tmp_path, exports, [("schema", "dispatch"), ("logs", "dispatch")])
+    report = finish(context)
+
+    root = next(
+        claim for claim in report.diagnosis.causal_claims if claim.role == "originating_root_cause"
+    )
+    assert report.diagnosis.resolution == "supported"
+    assert root.verification_status == "verified"
+    _, store, _ = context
+    assert any(
+        "recovered" in item.sanitized_content
+        for item in store.list_evidence(report.investigation_id, limit=32)
+    )
 
 
 def test_configuration_change_requires_explicit_setting_failure(tmp_path):

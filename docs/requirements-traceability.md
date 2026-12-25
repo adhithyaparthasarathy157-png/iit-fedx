@@ -279,3 +279,18 @@ External evaluation, presentation delivery and publication remain outstanding.
 
 See the [Level 2 workflow guide](level2-implementation.md) for demonstration
 steps and remaining scope.
+
+## Consolidated product-upgrade checkpoint
+
+| Area | Implemented evidence | Current boundary |
+| --- | --- | --- |
+| Evidence-specific Level 2 proposals | Planner now ties each proposal and target to the verified cause; planner and safety tests cover schema, permission, configuration, deployment, incomplete evidence and unsupported references. | Unknown technical values remain explicit; no write operations exist. |
+| Approval and exports | A shared backend readiness predicate gates status and decisions. Human packages expose readable verified claims and evidence labels while JSON retains claim IDs; missing-information entries are deduplicated. | A real person must record any decision; this checkpoint leaves the demonstration package pending. |
+| Replay | Recorded events are grouped into workflow phases and retain their recorded order. | Unrecorded stages are not presented as executed. |
+| Controlled operational demonstration | Disposable processor produced a baseline, schema revisions and actual SQL failure. NEXUS retrieved four evidence records with two read calls, verified the removed-column cause, and produced a safety-ready package pending human review. | Local synthetic producer and file catalog only; no production/cloud integration. |
+| Unfamiliar incidents | Independent 16-case Level 1 set, isolated observations and answer key, evaluated with temporary stores. Corrected run: detection 10/16, domains 12/16, severity 10/16, top hypothesis 8/12, roots 1/2, causal links 6/11, cited references 21/21 valid, bounded 16/16. | Visible synthetic cases; no Level 2 gate metric or organizer-held evaluation. |
+| Genuine AI participation | Offline run recorded zero model calls and zero tokens. | No external model requests were made; genuine provider compatibility remains unverified. |
+
+These results are not a claim of competition readiness. Final consolidated
+backend, frontend, browser and export checks are recorded only after the
+current implementation checkpoint is integrated.

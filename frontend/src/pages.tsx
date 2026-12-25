@@ -39,6 +39,7 @@ import {
 	type Signal,
 	type EvidenceUpload,
 	type UploadCategory,
+	type ApprovalSummary,
 } from "./api";
 const scenarios = [
 	[
@@ -220,6 +221,25 @@ export function Overview({
 		[page, p] = useState(0),
 		[order, sort] = useState("Newest");
 	const [params] = useSearchParams();
+	const [packages, setPackages] = useState<ApprovalSummary[] | null>(null);
+	const [packageError, setPackageError] = useState(false);
+	const [packageRefresh, reloadPackages] = useState(0);
+	useEffect(() => {
+		if (history) return;
+		let active = true;
+		setPackageError(false);
+		api
+			.approvalPackages()
+			.then((next) => {
+				if (active) setPackages(next);
+			})
+			.catch(() => {
+				if (active) setPackageError(true);
+			});
+		return () => {
+			active = false;
+		};
+	}, [history, packageRefresh]);
 	const filtered = rows.filter(
 		(r) =>
 			(!outcome || outcome === r.outcome) &&
@@ -244,6 +264,15 @@ export function Overview({
 	const list = history
 		? filtered.slice(page * 10, page * 10 + 10)
 		: rows.slice(0, 6);
+	const latestPackages = [...(packages || [])]
+		.sort((left, right) => right.version - left.version)
+		.filter(
+			(item, index, all) =>
+				all.findIndex(
+					(candidate) =>
+						candidate.investigation_id === item.investigation_id,
+				) === index,
+		)
 	function bars(items: string[]) {
 		const entries = unique(items)
 			.map((k) => ({ key: k, n: items.filter((i) => i === k).length }))
@@ -278,7 +307,10 @@ export function Overview({
 				</div>
 				<button
 					type="button"
-					onClick={refresh}
+					onClick={() => {
+						refresh();
+						reloadPackages((current) => current + 1);
+					}}
 					className="refresh"
 					aria-label="Refresh history"
 				>
@@ -300,6 +332,53 @@ export function Overview({
 						</div>
 					))}
 				</div>
+			)}
+			{!history && (
+				<section className="panel stack review-summary" aria-live="polite">
+					<div className="between">
+						<h2>Approval package status</h2>
+						<strong>
+							{packages
+								? `${latestPackages.filter((item) => item.review_status === "pending_review").length} pending review`
+								: "Checking status"}
+						</strong>
+					</div>
+					{packageError ? (
+						<p role="status">Approval package status is unavailable.</p>
+					) : !packages ? (
+						<p role="status">Loading review status…</p>
+					) : latestPackages.length ? (
+						<div className="review-summary-list">
+							{latestPackages.slice(0, 5).map((item) => {
+								const row = rows.find(
+									(candidate) =>
+										candidate.investigation_id === item.investigation_id,
+								);
+								return (
+									<Link
+										className="review-summary-item"
+										to={path(item.investigation_id, "remediation")}
+										key={item.package_id}
+									>
+										<span>
+											<strong>
+												{row ? investigationTitle(row) : "Investigation review"}
+											</strong>
+											<small>
+												Version {item.version} · {stamp(item.created_at)}
+											</small>
+										</span>
+										<span className={`badge ${item.review_status}`}>
+											{label(item.review_status)}
+										</span>
+									</Link>
+								);
+							})}
+						</div>
+					) : (
+						<p>No approval packages have been prepared.</p>
+					)}
+				</section>
 			)}
 			{!total ? (
 				<>
@@ -388,7 +467,7 @@ export function Overview({
 							)}
 						</div>
 						<div className="scroll">
-							<table>
+							<table className="investigation-table">
 								<thead>
 									<tr>
 										{[
@@ -422,18 +501,32 @@ export function Overview({
 													<strong>{investigationTitle(r)}</strong>
 												</Link>
 											</td>
-											<td>{resourceName(r.resource)}</td>
 											<td>
+												<span className="mobile-cell-label">Resource</span>
+												{resourceName(r.resource)}
+											</td>
+											<td>
+												<span className="mobile-cell-label">Outcome</span>
 												<Badge value={r.outcome} />
 											</td>
 											<td>
+												<span className="mobile-cell-label">Severity</span>
 												<span className={`tone ${r.severity}`}>
 													{label(r.severity)}
 												</span>
 											</td>
-											<td>{r.domains.map(label).join(", ") || "—"}</td>
-											<td>{duration(r.duration)}</td>
-											<td>{stamp(r.created)}</td>
+											<td>
+												<span className="mobile-cell-label">Domain</span>
+												{r.domains.map(label).join(", ") || "—"}
+											</td>
+											<td>
+												<span className="mobile-cell-label">Duration</span>
+												{duration(r.duration)}
+											</td>
+											<td>
+												<span className="mobile-cell-label">Created UTC</span>
+												{stamp(r.created)}
+											</td>
 											<td>
 												<ChevronRight />
 											</td>

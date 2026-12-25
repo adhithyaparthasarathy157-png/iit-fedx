@@ -28,3 +28,19 @@ uv run --locked python -m app.demo_level1 --case insufficient
 ```
 
 If the machine cannot run the application, identify the [schema report](sample-reports/schema.md), [trace](investigation-traces/schema.json) and [screenshots](screenshots/) as previously captured runs. Never present them as a live result. Stop the foreground server with Ctrl+C.
+
+## Level 2 and controlled local operations
+
+For the full local operational demonstration, follow the repeatable producer,
+catalog and one-signal workflow in [controlled-ops-demo.md](../../examples/controlled-ops-demo.md).
+The verified local run used two NEXUS read calls and six evidence references,
+including the producer's observed schema transition, SQL failure and later
+recovery. This is synthetic local telemetry; do not describe it as production
+or cloud integration.
+
+After the report is stored, open **Remediation and review** and inspect the
+specific target, evidence, risk and impact, validation checks, rollback
+uncertainty, and approval package. The package can be exported as JSON,
+Markdown or a print view. Human review is the terminal stage. No source-system
+change is applied. The demo leaves the package pending review unless a human
+reviewer explicitly chooses and records a decision.

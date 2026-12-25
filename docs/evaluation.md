@@ -276,3 +276,34 @@ comparable with guided v1. Initial selection is evidence-aware and deterministic
 bounded to five reads, and has no model-driven follow-up. The zero changed-step
 denominator means the autonomous run did not produce eligible adaptive steps;
 it is not evidence that replanning is effective.
+# Independently authored competition cases
+
+An independent worker authored 16 unfamiliar Level 1 observations and a
+separate answer key before reviewing implementation-specific diagnosis rules.
+The observations and labels are in `evaluation/competition/`; the existing
+Level 1 scorer ran the execution first and read labels afterward. The first
+attempt exposed that the observation timestamps were outside the scorer's
+fixed policy window. Observation times were aligned to that documented window.
+One schema case was also made explicit about its table and execution
+correlation, both of which its expected causal claim requires; the answer
+claim's evidence IDs were normalized to the scorer's sorted format. Results
+below use temporary SQLite stores and zero model calls.
+
+| Metric | Result |
+| --- | ---: |
+| Detection agreement | 10/16 |
+| Exact failure domains | 12/16 |
+| Severity agreement | 10/16 |
+| Top hypothesis | 8/12 |
+| Expected root causes | 1/2 |
+| Expected verified causal links | 6/11 |
+| Correctly inconclusive | 2/2 |
+| Valid citations | 21/21 cited references |
+| Bounded investigations | 16/16 |
+| Model calls | 0 |
+
+This score exposes weak handling of several unfamiliar mechanisms and causes.
+The scorer measures Level 1 outputs; it does not measure stale-package review,
+revision quality or approval enforcement. Those remain covered by focused
+approval workflow tests, not by this data set. The cases are developer-visible
+and do not establish performance on organizer-held incidents.

@@ -4,13 +4,13 @@
 
 - An alert identifies a symptom, not necessarily its initiating cause.
 - On-call engineers must correlate logs, jobs, schemas, permissions and dependencies while avoiding unsupported conclusions.
-- Level 1 asks for observation, incident detection and evidence-backed diagnosis.
+- Level 1 asks for observation, incident detection and evidence-backed diagnosis. Level 2 adds risk-aware remediation advice and human review.
 
 ## 2. NEXUS solution
 
 - One signal starts a bounded, read-only investigation.
 - Use predefined scenarios, upload sanitized evidence exports or opt in to a configured local log file.
-- Reports show classification, evidence, competing explanations, missing information and confidence separately.
+- Reports show classification, evidence, competing explanations, missing information and confidence separately. Level 2 adds recommendation, impact, validation, rollback and a versioned approval package.
 
 ## 3. Architecture
 
@@ -22,7 +22,7 @@
 
 - Signal validation → evidence discovery → assessment → hypotheses → bounded follow-up reads → timeline/dependencies → causal verification → report.
 - Replay controls show recorded execution events.
-- No tool can apply remediation or modify an investigated source.
+- The approval stage records a human decision and stops. No tool applies remediation or modifies an investigated source.
 
 ## 5. Evidence-backed diagnosis
 
@@ -32,18 +32,18 @@
 
 ## 6. Live demonstration
 
-- Use the optional synthetic log producer with the explicitly configured read-only file and resource.
-- Show opt-in monitoring state and generated report; label producer events as synthetic.
-- Briefly show CSV upload preview, category, record count and evidence provenance.
+- Use the separate disposable shipment processor and point NEXUS at its generated scoped read-only catalog.
+- Show the successful baseline, observed schema change, actual SQLite failure and recovery correlated to one job; label all records synthetic local telemetry.
+- Open remediation, risk, validation/rollback and the approval package. Stop at pending human review unless a reviewer chooses a decision.
 
 ## 7. Evaluation and security
 
-- The new 17-case visible synthetic set scored 11/17 detection agreement, 13/17 exact domains, 9/13 primary hypotheses and 0/2 supported roots in its recorded run.
-- 17/17 citation sets resolved and 17/17 runs stayed in bounds; zero model calls and zero adaptive steps.
+- The separately authored 16-case unfamiliar set scored 10/16 detection, 12/16 exact domains, 8/12 top hypotheses and 1/2 expected roots.
+- 21/21 cited references resolved and 16/16 investigations stayed in bounds; zero model calls. Level 2 approval safety is covered by focused workflow tests, not this Level 1 scorer.
 - Limits, masking, investigation isolation and read-only tools have targeted tests. The dataset is not blind.
 
 ## 8. Limitations and next work
 
 - No genuine AI provider, cloud account, OpenTelemetry collector or managed production connector was used.
-- Resource-renamed and mixed evidence cases exposed low diagnostic generalization, especially root-cause verification.
+- Unfamiliar failure classes still expose weak diagnosis generalization, especially root-cause verification.
 - Next validation should use organizer-held incidents and independently labeled evidence, then address unsupported mechanisms without tuning to this visible set.

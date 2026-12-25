@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>NEXUS | Level 1 system design</title>
+<title>NEXUS | Level 1 and Level 2 system design</title>
 <style>
 @page { size:A4; margin:0 }
 * { box-sizing:border-box }
@@ -31,16 +31,16 @@ code {font-size:9.6pt}
 <body>
 <section>
 <header>NEXUS &nbsp; / &nbsp; Incident Intelligence <span>System design</span></header>
-<h1>From alert to diagnosis</h1>
+<h1>From alert to human review</h1>
 <p class="lead">A single signal can describe a symptom several steps away from its source. NEXUS helps an engineer decide whether an incident occurred, what failed and how far the evidence supports an explanation.</p>
 <div class="flow">
 <div class="row"><div><strong>Engineer</strong>Single signal</div>→<div><strong>FastAPI</strong>Validate scope</div>→<div><strong>Controller</strong>Choose reads</div></div>
 <p>↓ &nbsp; Registered tools through a read-only gateway &nbsp; ↓</p><br>
 <div class="row"><div><strong>Local sources</strong>Authorized exports</div>→<div><strong>SQLite</strong>Masked facts + calls</div>→<div><strong>Verifier</strong>Replay claims</div></div>
-<p>Report → evidence explorer, dependency map, timeline and export</p>
+<p>Report → recommendation, risk, validation and rollback → package → human review → STOP</p>
 </div>
-<h2>Level 1 objective</h2>
-<p>Classify the signal as confirmed, false alarm or inconclusive. Record severity, failure domains, competing hypotheses and missing evidence. Distinguish a verified initiating event from a condition that explains only the immediate failure.</p>
+<h2>Level 1 and Level 2 objective</h2>
+<p>Classify the signal as confirmed, false alarm or inconclusive. Record severity, failure domains, competing hypotheses and missing evidence. Distinguish a verified initiating event from a condition that explains only the immediate failure. Level 2 adds an evidence-bound corrective proposal, impact review, validation, rollback considerations and a versioned human decision.</p>
 <h2>Implementation boundaries</h2>
 <p>React and TypeScript render reports using React Router and React Flow. Vite builds static assets served by the Python API. Pydantic validates contracts. A local SQLite store keeps reports, evidence, calls and checkpoints linked by investigation ID.</p>
 <h2>Operating model</h2>
@@ -93,23 +93,23 @@ code {font-size:9.6pt}
 <h1>What the local runs establish</h1>
 <p class="lead">Internal deterministic results on visible synthetic cases. The two suites have different eligibility rules and link definitions.</p>
 <table>
-<tr><th>Measure</th><th>Preserved v1</th><th>Expanded Level 1</th></tr>
-<tr><td>Detection</td><td>24 / 24</td><td>18 / 18</td></tr>
-<tr><td>Exact domains</td><td>20 / 24</td><td>16 / 18</td></tr>
-<tr><td>Severity</td><td>24 / 24</td><td>16 / 18</td></tr>
-<tr><td>First hypothesis</td><td>15 / 17</td><td>12 / 14</td></tr>
-<tr><td>Positive links</td><td>2 / 2 scheduler pairs</td><td>12 / 12 targeted links</td></tr>
-<tr><td>Resolved citations</td><td>46 / 46</td><td>49 / 49</td></tr>
+<tr><th>Independent unfamiliar cases</th><th>Result</th></tr>
+<tr><td>Detection</td><td>10 / 16</td></tr>
+<tr><td>Exact domains</td><td>12 / 16</td></tr>
+<tr><td>Top hypothesis</td><td>8 / 12</td></tr>
+<tr><td>Expected root causes</td><td>1 / 2</td></tr>
+<tr><td>Cited evidence resolved</td><td>21 / 21</td></tr>
+<tr><td>Within bounds</td><td>16 / 16</td></tr>
 </table>
-<p>Only four expanded cases had a scored identifiable origin. All four matched. Citation resolution measures membership. It cannot establish that a cited fact proves a claim. See <code>docs/evaluation.md</code> for label history, eligibility and missed domains.</p>
-<h2>Reproduce the five demonstrations</h2>
-<p>Run <code>scripts/start.ps1</code> from the repository with uv, Python 3.11 and Node 24. Open the dashboard on loopback port 8000. Use New investigation in offline mode. Compare the schema origin, blocked pipeline, masked denial, healthy alert and missing telemetry.</p>
-<aside><b>Five saved investigations</b> &nbsp; / &nbsp; 8 tool calls &nbsp; / &nbsp; 0 model calls &nbsp; / &nbsp; 0 model tokens<br>Three confirmed, one false alarm and one inconclusive. Separate simulation tests exercise the provider contract locally.</aside>
+<p>The cases are visible synthetic evidence, not an organizer-held test. Citation resolution measures evidence membership, not proof quality. The Level 1 scorer does not measure Level 2 approval gates. See <code>docs/evaluation.md</code> for limits and missed domains.</p>
+<h2>Reproduce both levels</h2>
+<p>Run <code>scripts/start.ps1</code> from the repository with uv, Python 3.11 and Node 24. Open the loopback console for the schema, blocked pipeline, masked denial, healthy alert and missing telemetry. Follow <code>examples/controlled-ops-demo.md</code> to start the disposable producer and NEXUS against its generated read-only catalog.</p>
+<aside><b>Controlled local demo</b> &nbsp; / &nbsp; 4 evidence refs &nbsp; / &nbsp; 2 read calls &nbsp; / &nbsp; 0 model calls<br>Verified schema cause from observed SQLite history; package pending human review.</aside>
 <h2>Limits and next evaluation</h2>
-<p>Fixed initial ordering, explicit causal patterns and uncalibrated confidence limit generalization. Independent blind cases, a genuine provider and production cloud access remain unverified. Repeat the two offline scorers before comparing future changes.</p>
-<h2>Future Level 2 boundary</h2>
-<p>Any future remediation would require a separately authorized executor, human approval, impact checks and rollback. This release stops at diagnosis.</p>
-<footer>Internal evidence &nbsp; / &nbsp; December 2026 <span>Level 1 &nbsp; / &nbsp; 04</span></footer>
+<p>Fixed initial ordering, explicit causal patterns and uncalibrated confidence limit generalization. Organizer-held cases, a genuine provider and production cloud access remain unverified.</p>
+<h2>Level 2 safety boundary</h2>
+<p>A single readiness predicate gates the immutable package and backend decision. Stale versions and duplicate decisions are rejected. Human review records approve, reject or request-revision feedback and stops there. No remediation, deployment, validation or rollback executor exists. These gates have focused workflow tests; no decision was recorded for the controlled demo.</p>
+<footer>Internal evidence &nbsp; / &nbsp; December 2026 <span>Levels 1 and 2 &nbsp; / &nbsp; 04</span></footer>
 </section>
 </body>
 </html>

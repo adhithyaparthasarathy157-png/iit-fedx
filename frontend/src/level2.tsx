@@ -8,6 +8,7 @@ import {
 	RefreshCw,
 	ShieldCheck,
 } from "lucide-react";
+import { stamp } from "./api";
 
 export type Level2Plan = {
 	investigation_id: string;
@@ -97,6 +98,10 @@ export type ApprovalPackage = {
 	version: number;
 	created_at: string;
 	causal_chain: string[];
+	causal_claim_ids?: string[];
+	causal_claim_evidence?: Record<string, string[]>;
+	evidence_labels?: Record<string, string>;
+	executive_summary?: string;
 	original_signal: {
 		resource_id: string;
 		message: string;
@@ -215,9 +220,11 @@ export function Level2Overview({
 function EvidenceLinks({
 	ids,
 	onOpenEvidence,
+	labels,
 }: {
 	ids: string[];
 	onOpenEvidence: (id: string) => void;
+	labels?: Record<string, string>;
 }) {
 	return ids.length ? (
 		<div className="refs">
@@ -225,10 +232,10 @@ function EvidenceLinks({
 				<button
 					key={id}
 					type="button"
-					title={`Open cited investigation evidence ${index + 1}`}
+					title={`Open ${labels?.[id] || `cited investigation evidence ${index + 1}`}`}
 					onClick={() => onOpenEvidence(id)}
 				>
-					<FileText /> Evidence {String(index + 1).padStart(2, "0")}
+					<FileText /> {labels?.[id] || `Evidence ${String(index + 1).padStart(2, "0")}`}
 				</button>
 			))}
 		</div>
@@ -482,19 +489,19 @@ export function Level2Panel({
 
 			{section === "approval" && (
 				<section className="panel stack">
-					<div className="between"><div><h2>Approval package · Version {pkg.version}</h2><p>Created {new Date(pkg.created_at).toLocaleString()}</p></div><div className="row"><button type="button" disabled={busy} onClick={() => void exportPackage("json")}><Download /> JSON</button><button type="button" disabled={busy} onClick={() => void exportPackage("markdown")}><Download /> Markdown</button><button type="button" disabled={busy} onClick={() => void printPackage()}><FileText /> Print package</button><button type="button" disabled={busy} onClick={() => refresh((n) => n + 1)}><RefreshCw /> Refresh</button></div></div>
+					<div className="between"><div><h2>Approval package · Version {pkg.version}</h2><p>Created {stamp(pkg.created_at)}</p></div><div className="row"><button type="button" disabled={busy} onClick={() => void exportPackage("json")}><Download /> JSON</button><button type="button" disabled={busy} onClick={() => void exportPackage("markdown")}><Download /> Markdown</button><button type="button" disabled={busy} onClick={() => void printPackage()}><FileText /> Print package</button><button type="button" disabled={busy} onClick={() => refresh((n) => n + 1)}><RefreshCw /> Refresh</button></div></div>
 					<div className="notice"><ShieldCheck /><div><strong>Human review is the final workflow stage.</strong><p>{pkg.read_only_statement}</p></div></div>
-					<h3>Executive summary</h3><p>{plan.reason}</p>
+					<h3>Executive summary</h3><p>{pkg.executive_summary || plan.reason}</p>
 					<h3>Original signal</h3><p>{readable(pkg.original_signal.resource_id)} · {pkg.original_signal.message}</p>
 					<dl className="details"><dt>Investigation result</dt><dd>{readable(pkg.investigation_outcome)}</dd><dt>Incident severity</dt><dd>{readable(pkg.severity)}</dd><dt>Root cause</dt><dd>{pkg.root_cause || "Not verified from available evidence"}</dd><dt>Failure domains</dt><dd>{pkg.failure_domains.map(readable).join(", ") || "Not established"}</dd><dt>Diagnosis confidence</dt><dd>{readable(pkg.diagnosis_confidence)}</dd><dt>Package status</dt><dd>{readable(pkg.review_status)}</dd></dl>
-					{pkg.causal_chain.length > 0 && <><h3>Verified causal chain</h3>{bullets(pkg.causal_chain)}</>}
-					<h3>Supporting evidence</h3><EvidenceLinks ids={pkg.supporting_evidence} onOpenEvidence={onOpenEvidence} />
-					{pkg.contradictory_evidence.length > 0 && <><h3>Contradictory evidence</h3><EvidenceLinks ids={pkg.contradictory_evidence} onOpenEvidence={onOpenEvidence} /></>}
+					{pkg.causal_chain.length > 0 && <><h3>Verified causal chain</h3>{pkg.causal_chain.map((claim, index) => { const claimId = pkg.causal_claim_ids?.[index]; const evidenceIds = claimId ? pkg.causal_claim_evidence?.[claimId] || [] : []; const isRawId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(claim); return <article className="subpanel stack" key={claimId || `${claim}-${index}`}><p>{isRawId ? "Verified causal claim" : claim}</p>{isRawId && <Link to={`/report/${investigationId}/overview`}>Open the investigation causal chain</Link>}<EvidenceLinks ids={evidenceIds} onOpenEvidence={onOpenEvidence} labels={pkg.evidence_labels} /></article>; })}</>}
+					<h3>Supporting evidence</h3><EvidenceLinks ids={pkg.supporting_evidence} onOpenEvidence={onOpenEvidence} labels={pkg.evidence_labels} />
+					{pkg.contradictory_evidence.length > 0 && <><h3>Contradictory evidence</h3><EvidenceLinks ids={pkg.contradictory_evidence} onOpenEvidence={onOpenEvidence} labels={pkg.evidence_labels} /></>}
 					<h3>Missing information</h3>{bullets(pkg.missing_information)}
 					<h3>Safety checks</h3>{plan.safety_checks.map((check) => <p key={check.name}><span className={`tone ${check.passed ? "low" : "unknown"}`}>{check.passed ? "Passed" : "Needs review"}</span> · {check.name}: {check.detail}</p>)}
 					{plan.eligibility_reasons.length > 0 && <><h3>Why approval is unavailable</h3>{bullets(plan.eligibility_reasons)}</>}
-					<h3>Decision history</h3>{pkg.decision_history.length ? pkg.decision_history.map((decision) => <article className="subpanel stack" key={decision.decision_id}><p><strong>{readable(decision.action)}</strong> · {decision.reviewer || "Reviewer not identified"} · {new Date(decision.decided_at).toLocaleString()}</p><p>Status: {readable(decision.previous_status)} → {readable(decision.current_status)}</p>{decision.comments && <p>{decision.comments}</p>}</article>) : <p>No human decision has been recorded.</p>}
-					<h3>Package version history</h3>{versions.map((version) => <article className="subpanel" key={version.package_id}><strong>Version {version.version}</strong> · {readable(version.review_status)} · {new Date(version.created_at).toLocaleString()}{version.material_changes?.length ? bullets(version.material_changes) : null}</article>)}
+					<h3>Decision history</h3>{pkg.decision_history.length ? pkg.decision_history.map((decision) => <article className="subpanel stack" key={decision.decision_id}><p><strong>{readable(decision.action)}</strong> · {decision.reviewer || "Reviewer not identified"} · {stamp(decision.decided_at)}</p><p>Status: {readable(decision.previous_status)} → {readable(decision.current_status)}</p>{decision.comments && <p>{decision.comments}</p>}</article>) : <p>No human decision has been recorded.</p>}
+					<h3>Package version history</h3>{versions.map((version) => <article className="subpanel" key={version.package_id}><strong>Version {version.version}</strong> · {readable(version.review_status)} · {stamp(version.created_at)}{version.material_changes?.length ? bullets(version.material_changes) : null}</article>)}
 					{Object.keys(pkg.investigation_usage).length > 0 && <><h3>Investigation usage</h3><dl className="details">{Object.entries(pkg.investigation_usage).flatMap(([key, value]) => [<dt key={`${key}-term`}>{readable(key)}</dt>, <dd key={`${key}-value`}>{String(value)}</dd>])}</dl></>}
 					{pkg.review_status === "revision_requested" && <div className="notice"><AlertTriangle /><div><strong>Revision requested. The previous package has been preserved.</strong><p>Reviewer feedback: {pkg.decision_history.at(-1)?.comments || "No feedback recorded."}</p><p>A new version is generated only when the persisted evidence supports a material change to the recommendation.</p></div></div>}
 					{pkg.review_status === "pending_review" && (

@@ -1,5 +1,7 @@
 from datetime import timedelta
 
+import pytest
+
 from app.config import Settings
 from app.demo_level1 import run_demo
 from app.remediation.planner import plan_remediation
@@ -122,6 +124,27 @@ def test_recommendation_changes_with_verified_failure_class():
     assert permission.recommendation is not None
     assert schema.recommendation.title != permission.recommendation.title
     assert schema.recommendation.target_resource != permission.recommendation.target_resource
+
+
+@pytest.mark.parametrize("case", ["schema", "permission", "upstream", "deployment"])
+def test_recommendation_names_the_verified_cause_and_target(case):
+    investigation = report(case)
+    plan = plan_remediation(investigation)
+
+    assert plan.recommendation is not None
+    recommendation = plan.recommendation
+    assert recommendation.verified_problem == investigation.diagnosis.root_cause_description
+    if case == "schema":
+        assert "landing.shipments" in recommendation.proposed_change
+        assert "column zone" in recommendation.proposed_change
+        assert "unknown" in recommendation.proposed_change
+    else:
+        assert investigation.diagnosis.root_cause_description in recommendation.proposed_change
+    assert recommendation.target_resource in recommendation.proposed_change
+    assert recommendation.target_resource in recommendation.objective
+    assert recommendation.target_resource in recommendation.preview.reason
+    assert "Correct the verified issue" not in recommendation.objective
+    assert "Correct the verified issue" not in recommendation.proposed_change
 
 
 def test_configuration_and_deployment_regressions_get_class_specific_proposals():

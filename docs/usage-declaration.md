@@ -38,3 +38,15 @@ Direct dependency versions and transitive metadata are pinned in [uv.lock](../uv
 | Uvicorn 0.58.0, NetworkX 3.6.1 and HTTPX 0.29.0 | BSD-3-Clause |
 
 SQLite supplies local storage through Python's standard library. Retain third-party notices when distributing a build. The repository includes source, synthetic artifacts and dependency metadata. It excludes installed dependencies and compiled assets.
+
+## Controlled local operational demonstration
+
+One end-to-end run used the separate disposable shipment producer under
+`output/controlled-ops-demo-v3/`. The producer wrote a local SQLite database,
+two schema snapshots observed with `PRAGMA table_info`, and two correlated
+execution log records. NEXUS read the generated JSON/JSONL catalog through its
+existing local read-only catalog adapter. The persisted report recorded four
+evidence references, two tool calls, zero model calls, zero tokens and a
+verified schema-contract root cause. Its approval package passed all safety
+checks and remained pending review. No external model or service participated.
+These are synthetic local observations, not production telemetry.

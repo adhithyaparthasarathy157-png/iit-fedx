@@ -134,6 +134,13 @@ export type Level2Event = {
 	summary: string;
 	occurred_at: string;
 };
+export type ApprovalSummary = {
+	package_id: string;
+	investigation_id: string;
+	version: number;
+	created_at: string;
+	review_status: string;
+};
 export type Signal = {
 	source: string;
 	resource_id: string;
@@ -666,6 +673,7 @@ export const api = {
 		}),
 	level2Events: (id: string) =>
 		request<Level2Event[]>(`/investigations/${id}/level2-events`),
+	approvalPackages: () => request<ApprovalSummary[]>("/approval-packages"),
 	workspace: async (id: string) => {
 		if (!/^[a-f0-9-]{36}$/i.test(id))
 			throw new Error("Investigation not found.");

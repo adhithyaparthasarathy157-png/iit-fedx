@@ -1,0 +1,253 @@
+{
+  "package_id": "cdead432-30cb-46c6-a8e3-db4f93d84aab",
+  "investigation_id": "4fe97a18-97d2-40eb-8acc-9fa792cf551c",
+  "investigation_version": "a0e5fa100fc182a2d20e70014e86be2ae268079070bf97f39cbb1e41dac600a0",
+  "version": 1,
+  "created_at": "2026-12-25T17:57:26.778799Z",
+  "original_signal": {
+    "signal_id": "8531d932-7407-4e39-b051-acb590cdbd9f",
+    "source": "shipment-processor-monitor",
+    "timestamp": "2026-12-25T17:53:17Z",
+    "resource_id": "shipment-processor",
+    "message": "Shipment transformation exceeded its expected run outcome",
+    "severity_hint": "high",
+    "correlation_id": "shipment-job-47e86963",
+    "observed_metrics": {},
+    "correlation_ids": {
+      "event": "shipment-job-47e86963"
+    },
+    "source_metadata": {}
+  },
+  "investigation_outcome": "confirmed",
+  "severity": "medium",
+  "failure_domains": [
+    "schema_contract"
+  ],
+  "root_cause": "Column zone was removed from landing.shipments before the consumer reported that column missing.",
+  "causal_chain": [
+    "Column zone was removed from landing.shipments before the consumer reported that column missing.",
+    "An explicit schema contract failure was recorded for shipment-processor."
+  ],
+  "causal_claim_ids": [
+    "1880b18e-3d59-5f36-ab13-ee3a4c39a682",
+    "b4649ed3-3b66-5c38-8373-30de1ac8e185"
+  ],
+  "causal_claim_evidence": {
+    "1880b18e-3d59-5f36-ab13-ee3a4c39a682": [
+      "148cf799-bd7a-4354-880b-5dd018ffaf78",
+      "32901687-07c8-4a38-a6cc-d04c827cc11b",
+      "bb098de1-edfb-4118-8c12-1d95c5320dc5"
+    ],
+    "b4649ed3-3b66-5c38-8373-30de1ac8e185": [
+      "32901687-07c8-4a38-a6cc-d04c827cc11b"
+    ]
+  },
+  "evidence_labels": {
+    "148cf799-bd7a-4354-880b-5dd018ffaf78": "Evidence 01",
+    "32901687-07c8-4a38-a6cc-d04c827cc11b": "Evidence 02",
+    "780a9150-08d3-4148-9fae-cf32a099d633": "Evidence 03",
+    "bb098de1-edfb-4118-8c12-1d95c5320dc5": "Evidence 04"
+  },
+  "executive_summary": "shipment-processor-monitor reported Shipment transformation exceeded its expected run outcome for shipment-processor. Verified root cause: Column zone was removed from landing.shipments before the consumer reported that column missing. Proposed remediation: Reintroduce zone in landing.shipments for shipment-processor: On shipment-processor, reintroduce column zone in landing.shipments after confirming its type, nullability and constraints against the current consumer contract. The retrieved evidence does not establish the required definition; leave those values unknown until an authorized source confirms them. Major risks: A schema or transformation contract change can affect other consumers. Expected impact: The verified failure mechanism no longer occurs and the affected operation completes as intended. Validation: The verified failure mechanism no longer occurs and the affected operation completes as intended.; The repeated operation has no original failure and required dependency checks pass. Rollback readiness: unknown; No verified prior healthy state or exact restoration version is established. Human review status: pending review.",
+  "diagnosis_confidence": "medium",
+  "supporting_evidence": [
+    "148cf799-bd7a-4354-880b-5dd018ffaf78",
+    "32901687-07c8-4a38-a6cc-d04c827cc11b",
+    "bb098de1-edfb-4118-8c12-1d95c5320dc5"
+  ],
+  "contradictory_evidence": [],
+  "missing_information": [],
+  "affected_resources": [
+    "shipment-processor"
+  ],
+  "plan": {
+    "investigation_id": "4fe97a18-97d2-40eb-8acc-9fa792cf551c",
+    "investigation_digest": "a0e5fa100fc182a2d20e70014e86be2ae268079070bf97f39cbb1e41dac600a0",
+    "eligibility": "eligible",
+    "reason": "A specific corrective proposal is supported by the verified originating cause and its retrieved evidence.",
+    "eligibility_evidence": [
+      "148cf799-bd7a-4354-880b-5dd018ffaf78",
+      "32901687-07c8-4a38-a6cc-d04c827cc11b",
+      "bb098de1-edfb-4118-8c12-1d95c5320dc5"
+    ],
+    "missing_information": [],
+    "additional_checks": [],
+    "recommendation": {
+      "title": "Reintroduce zone in landing.shipments",
+      "objective": "On shipment-processor, restore landing.shipments.zone with a consumer-compatible definition.",
+      "target_resource": "shipment-processor",
+      "affected_component": "landing.shipments.zone schema contract",
+      "verified_problem": "Column zone was removed from landing.shipments before the consumer reported that column missing.",
+      "proposed_change": "On shipment-processor, reintroduce column zone in landing.shipments after confirming its type, nullability and constraints against the current consumer contract. The retrieved evidence does not establish the required definition; leave those values unknown until an authorized source confirms them.",
+      "technical_justification": "The verified cause links removal of landing.shipments.zone to the consumer error using 3 retrieved records. Evidence does not establish the replacement type or constraints, so confirm them before a change.",
+      "evidence_ids": [
+        "148cf799-bd7a-4354-880b-5dd018ffaf78",
+        "32901687-07c8-4a38-a6cc-d04c827cc11b",
+        "bb098de1-edfb-4118-8c12-1d95c5320dc5"
+      ],
+      "preconditions": [
+        "Confirm the affected component and current state against an authorized source.",
+        "Confirm all dependencies and obtain the required human change approval."
+      ],
+      "assumptions": [
+        "The verified causal finding still describes the active condition at implementation time."
+      ],
+      "expected_outcome": "The verified failure mechanism no longer occurs and the affected operation completes as intended.",
+      "risk_level": "medium",
+      "impact_summary": [
+        "Recorded schema contract failure",
+        "The verified failure mechanism no longer occurs and the affected operation completes as intended.",
+        "Medium risk: A schema or transformation contract change can affect other consumers."
+      ],
+      "confidence": "medium",
+      "uncertainty": [
+        "Source clock precision and observation independence are unknown.",
+        "Temporal proximity alone does not establish causation."
+      ],
+      "preview": {
+        "current_state": "The latest retrieved schema revision for landing.shipments omits column zone.",
+        "proposed_state": "Column zone is present in landing.shipments with a consumer-compatible type, nullability and constraints confirmed before any change.",
+        "reason": "This proposal is tied to the verified cause on shipment-processor. Implementation values not established by the evidence remain unknown and must be confirmed before change.",
+        "evidence_ids": [
+          "148cf799-bd7a-4354-880b-5dd018ffaf78",
+          "32901687-07c8-4a38-a6cc-d04c827cc11b",
+          "bb098de1-edfb-4118-8c12-1d95c5320dc5"
+        ],
+        "conceptual_only": true
+      },
+      "alternatives": [],
+      "preferred_rationale": "This proposal addresses the verified originating finding on shipment-processor and names shipment-processor as the linked affected resource. No alternate change is proposed because the report does not establish a distinct evidence-backed option."
+    },
+    "risk_level": "medium",
+    "risks": [
+      {
+        "category": "backward_incompatibility",
+        "description": "A schema or transformation contract change can affect other consumers.",
+        "applicability": "The diagnosis concerns a data contract or transformation.",
+        "consequence": "A downstream consumer may reject the changed output.",
+        "severity": "medium",
+        "mitigation": "Validate identified consumers against the proposed contract before rollout; use a compatible transition if consumers are not all known.",
+        "evidence_ids": [
+          "148cf799-bd7a-4354-880b-5dd018ffaf78",
+          "32901687-07c8-4a38-a6cc-d04c827cc11b",
+          "bb098de1-edfb-4118-8c12-1d95c5320dc5"
+        ],
+        "assumption": "The retrieved dependency graph may not represent every consumer."
+      }
+    ],
+    "impact": {
+      "current_confirmed": [
+        "Recorded schema contract failure"
+      ],
+      "expected_benefit": [
+        "The verified failure mechanism no longer occurs and the affected operation completes as intended."
+      ],
+      "potential_negative": [
+        "Medium risk: A schema or transformation contract change can affect other consumers."
+      ],
+      "directly_affected": [
+        "shipment-processor"
+      ],
+      "potential_downstream": [],
+      "requiring_validation": [
+        "shipment-processor"
+      ],
+      "unknowns": [
+        "Business impact and customer counts were not measured by the investigation.",
+        "Dependency links identify possible downstream exposure, not confirmed impact."
+      ]
+    },
+    "validation": {
+      "before_change": [
+        "Confirm the target's current state and record a baseline before any change.",
+        "Confirm preconditions and identify affected dependencies to protect."
+      ],
+      "after_change": [
+        "Verify the intended condition against the proposed change preview.",
+        "Repeat the failed operation and check relevant data integrity.",
+        "Check affected and connected resources for compatibility and new errors."
+      ],
+      "success_criteria": [
+        "The verified failure mechanism no longer occurs and the affected operation completes as intended.",
+        "The repeated operation has no original failure and required dependency checks pass."
+      ],
+      "failure_criteria": [
+        "The original failure persists or the intended condition is not observable.",
+        "A dependency fails, data integrity is uncertain, or a new material error appears."
+      ]
+    },
+    "rollback": {
+      "reversibility": "unknown",
+      "prior_state": "No verified prior healthy state or exact restoration version is established.",
+      "prerequisites": [
+        "Identify and preserve the exact prior state using the approved recovery process.",
+        "Confirm restoration is compatible with data written after the proposed change."
+      ],
+      "triggers": [
+        "The original failure persists after validation.",
+        "Validation finds a new service or data-integrity failure attributable to the change."
+      ],
+      "restoration": [
+        "If prerequisites are met, restore the prior state using the approved procedure."
+      ],
+      "verification": [
+        "Repeat the operation and confirm the restored state and dependencies are healthy."
+      ],
+      "residual_risk": "Recovery depends on a prior state that must be verified before action.",
+      "limitations": [
+        "No exact snapshot, backup or restoration version was established."
+      ]
+    },
+    "safety_checks": [
+      {
+        "name": "Investigation identity",
+        "passed": true,
+        "detail": "Recommendation is bound to a consistent investigation identity."
+      },
+      {
+        "name": "Evidence provenance",
+        "passed": true,
+        "detail": "Every cited recommendation record exists in this investigation."
+      },
+      {
+        "name": "Verified root cause",
+        "passed": true,
+        "detail": "The proposal cites a verified originating cause."
+      },
+      {
+        "name": "Target resource",
+        "passed": true,
+        "detail": "The target and preview link to known investigation resources and evidence."
+      },
+      {
+        "name": "Contradictory evidence",
+        "passed": true,
+        "detail": "Cited evidence does not conflict with the verified root claim."
+      },
+      {
+        "name": "Required planning",
+        "passed": true,
+        "detail": "Preconditions, validation and rollback considerations are present."
+      },
+      {
+        "name": "Sensitive information",
+        "passed": true,
+        "detail": "Proposal text contains no recognizable unmasked sensitive values."
+      }
+    ],
+    "approval_eligible": true,
+    "eligibility_reasons": []
+  },
+  "review_status": "pending_review",
+  "decision_history": [],
+  "investigation_usage": {
+    "iterations": 0,
+    "tool_calls": 2,
+    "model_calls": 0,
+    "token_usage": 0,
+    "estimated_token_usage": 0
+  },
+  "read_only_statement": "NEXUS is advisory. No operational changes are applied.",
+  "previous_package_id": null,
+  "material_changes": []
+}

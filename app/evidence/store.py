@@ -525,7 +525,7 @@ class SQLiteStore:
                 raise ValueError("package is not awaiting review")
             if value.previous_status != row["current_status"]:
                 raise ValueError("stale review status")
-            if value.action == "approve" and not package.plan.approval_eligible:
+            if value.action == "approve" and not package.plan.approval_ready:
                 raise ValueError("incomplete package cannot be approved")
             if value.action == "approve":
                 status = "approved"

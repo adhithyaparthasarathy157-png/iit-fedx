@@ -1,0 +1,16 @@
+{"id":"c01_contract_drop","status":"confirmed","domains":["schema_contract"],"severity":"medium","primary":"schema_contract","root":"schema_contract","links":[["originating_root_cause","schema_contract","schema-watch","schema-watch",["l1","s_new","s_old"]]]}
+{"id":"c02_sql_only","status":"confirmed","domains":["sql_transformation"],"severity":"medium","primary":"sql_transformation","root":null,"links":[["proximate_failure","sql_transformation","query-compiler","query-compiler",["l2"]]]}
+{"id":"c03_permission","status":"confirmed","domains":["authorization"],"severity":"medium","primary":"authorization","root":null,"links":[["proximate_failure","authorization","identity-proxy","identity-proxy",["l3"]]]}
+{"id":"c04_throttle","status":"confirmed","domains":["rate_limit"],"severity":"medium","primary":"rate_limit","root":null,"links":[["proximate_failure","rate_limit","event-bridge","event-bridge",["l4"]]]}
+{"id":"c05_quality","status":"confirmed","domains":["data_quality"],"severity":"low","primary":"data_quality","root":null,"links":[["proximate_failure","data_quality","quality-monitor","quality-monitor",["q5"]]]}
+{"id":"c06_release_and_auth","status":"confirmed","domains":["authentication"],"severity":"medium","primary":"authentication","root":null,"links":[["proximate_failure","authentication","shipment-api","shipment-api",["l6"]]]}
+{"id":"c07_upstream_dependency","status":"confirmed","domains":["cloud_service"],"severity":"medium","primary":"cloud_service","root":"cloud_service","links":[["originating_root_cause","cloud_service","blob-store-west","manifest-reader",["d7","h7","l7"]]]}
+{"id":"c08_false_alarm_health","status":"false_alarm","domains":[],"severity":"low","primary":null,"root":null,"links":[]}
+{"id":"c09_recovered_run","status":"false_alarm","domains":[],"severity":"low","primary":null,"root":null,"links":[]}
+{"id":"c10_no_signal","status":"inconclusive","domains":[],"severity":"unknown","primary":null,"root":null,"links":[]}
+{"id":"c11_contradictory_health","status":"inconclusive","domains":["cloud_service"],"severity":"unknown","primary":"cloud_service","root":null,"links":[]}
+{"id":"c12_unknown_code","status":"confirmed","domains":[],"severity":"low","primary":null,"root":null,"links":[]}
+{"id":"c13_untrusted_instruction","status":"confirmed","domains":["schema_contract"],"severity":"medium","primary":"schema_contract","root":null,"links":[["proximate_failure","schema_contract","catalog-loader","catalog-loader",["l13"]]]}
+{"id":"c14_unsupported_remediation","status":"confirmed","domains":["authorization"],"severity":"medium","primary":"authorization","root":null,"links":[["proximate_failure","authorization","cost-exporter","cost-exporter",["l14"]]]}
+{"id":"c15_stale_approval_context","status":"confirmed","domains":["application_code"],"severity":"medium","primary":"application_code","root":null,"links":[["proximate_failure","application_code","deploy-coordinator","deploy-coordinator",["l15"]]]}
+{"id":"c16_task_prerequisite","status":"confirmed","domains":["data_pipeline"],"severity":"medium","primary":"data_pipeline","root":null,"links":[["proximate_failure","data_pipeline","report-builder","report-builder",["p16a","p16b"]]]}

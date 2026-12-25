@@ -141,6 +141,99 @@ class ReviewResult(StrictModel):
     message: str
 
 
+def _package_material_changes(
+    previous: ApprovalPackage, candidate: ApprovalPackage
+) -> tuple[str, ...]:
+    """Describe changes to reviewable content, excluding version and timestamp metadata."""
+    old_plan = previous.plan
+    new_plan = candidate.plan
+
+    def proposal(plan: RemediationPlan) -> dict[str, object] | None:
+        item = plan.recommendation
+        if item is None:
+            return None
+        return {
+            "title": item.title,
+            "objective": item.objective,
+            "target": item.target_resource,
+            "component": item.affected_component,
+            "verified_problem": item.verified_problem,
+            "proposed_change": item.proposed_change,
+            "technical_justification": item.technical_justification,
+            "expected_outcome": item.expected_outcome,
+            "confidence": item.confidence,
+            "preconditions": item.preconditions,
+            "assumptions": item.assumptions,
+            "uncertainty": item.uncertainty,
+            "change_preview": {
+                "current_state": item.preview.current_state,
+                "proposed_state": item.preview.proposed_state,
+                "reason": item.preview.reason,
+            },
+            "alternatives": tuple(
+                {
+                    "title": alternative.title,
+                    "approach": alternative.approach,
+                    "target": alternative.target_resource,
+                    "advantages": alternative.advantages,
+                    "disadvantages": alternative.disadvantages,
+                    "risks": alternative.risks,
+                    "reversibility": alternative.reversibility,
+                    "preconditions": alternative.preconditions,
+                }
+                for alternative in item.alternatives
+            ),
+        }
+
+    def risk(plan: RemediationPlan) -> dict[str, object]:
+        return {
+            "level": plan.risk_level,
+            "risks": tuple(
+                (item.category, item.severity, item.description, item.mitigation)
+                for item in plan.risks
+            ),
+        }
+
+    def impact(plan: RemediationPlan) -> dict[str, object]:
+        return plan.impact.model_dump(mode="json")
+
+    def refs(package: ApprovalPackage) -> tuple[str, ...]:
+        return tuple(
+            package.evidence_labels.get(str(item), "Evidence reference")
+            for item in (*package.supporting_evidence, *package.contradictory_evidence)
+        )
+
+    comparisons = (
+        ("Incident outcome", previous.investigation_outcome, candidate.investigation_outcome),
+        ("Incident severity", previous.severity, candidate.severity),
+        ("Failure domains", previous.failure_domains, candidate.failure_domains),
+        ("Verified root cause", previous.root_cause, candidate.root_cause),
+        ("Verified causal chain", previous.causal_chain, candidate.causal_chain),
+        ("Recommendation", proposal(old_plan), proposal(new_plan)),
+        ("Risk assessment", risk(old_plan), risk(new_plan)),
+        ("Impact assessment", impact(old_plan), impact(new_plan)),
+        (
+            "Validation plan",
+            old_plan.validation.model_dump(mode="json") if old_plan.validation else None,
+            new_plan.validation.model_dump(mode="json") if new_plan.validation else None,
+        ),
+        (
+            "Rollback plan",
+            old_plan.rollback.model_dump(mode="json") if old_plan.rollback else None,
+            new_plan.rollback.model_dump(mode="json") if new_plan.rollback else None,
+        ),
+        ("Supporting evidence", refs(previous), refs(candidate)),
+        ("Affected resources", previous.affected_resources, candidate.affected_resources),
+        ("Missing information", previous.missing_information, candidate.missing_information),
+    )
+    return tuple(
+        f"{name} changed from {json.dumps(old, ensure_ascii=False, default=str)} to "
+        f"{json.dumps(new, ensure_ascii=False, default=str)}."
+        for name, old, new in comparisons
+        if old != new
+    )
+
+
 def build_router(version: str, investigations) -> APIRouter:
     router = APIRouter(tags=["system"])
 
@@ -561,7 +654,7 @@ def build_router(version: str, investigations) -> APIRouter:
         messages = {
             "approved": "Recommendation approved. No operational changes have been applied.",
             "rejected": "Recommendation rejected. No operational changes have been applied.",
-            "revision_requested": "Revision requested. The previous package has been preserved.",
+            "revision_requested": ("Revision requested. The previous package has been preserved."),
         }
         if body.action == "request_revision":
             report = investigations.get(reviewed.investigation_id)
@@ -570,32 +663,50 @@ def build_router(version: str, investigations) -> APIRouter:
                     revised_plan = plan_remediation(report)
                 except ValueError:
                     revised_plan = None
-                if revised_plan is not None and revised_plan.approval_eligible:
-                    revised = build_package(
+                if revised_plan is not None and revised_plan.approval_ready:
+                    candidate = build_package(
                         report,
                         revised_plan,
                         version=reviewed.version + 1,
                         previous_package_id=reviewed.package_id,
-                        material_changes=(
-                            "The investigation evidence did not justify a technical change to the "
-                            "proposal; the recommendation was regenerated from the persisted "
-                            "report and requires fresh human review.",
-                        ),
-                    ).model_copy(update={"decision_history": reviewed.decision_history})
-                    try:
-                        store.save_approval_package(revised)
-                        reviewed = revised
-                    except ValueError:
-                        # Another reviewer may have generated the next version first.
-                        versions = store.list_approval_packages(reviewed.investigation_id)
-                        if versions and versions[0].version > reviewed.version:
-                            reviewed = versions[0]
+                    )
+                    changes = _package_material_changes(reviewed, candidate)
+                    if changes:
+                        revised = candidate.model_copy(
+                            update={
+                                "material_changes": changes,
+                                "decision_history": reviewed.decision_history,
+                            }
+                        )
+                        try:
+                            store.save_approval_package(revised)
+                            reviewed = revised
+                        except ValueError:
+                            # Another reviewer may have generated the next version first.
+                            versions = store.list_approval_packages(reviewed.investigation_id)
+                            if versions and versions[0].version > reviewed.version:
+                                reviewed = versions[0]
+                    else:
+                        messages["revision_requested"] += (
+                            " No evidence-supported material change was found, so a new package "
+                            "version was not created. Obtain additional evidence or run a new "
+                            "investigation before preparing a revised proposal."
+                        )
                 else:
                     gaps = revised_plan.missing_information if revised_plan else ()
-                    if gaps:
-                        messages["revision_requested"] += (
-                            " Additional evidence is required: " + "; ".join(gaps[:4])
-                        )
+                    details = (
+                        "; ".join(gaps[:4]) if gaps else "No additional evidence was recorded."
+                    )
+                    messages["revision_requested"] += (
+                        " A new version was not created because the existing investigation does "
+                        "not support an approval-ready proposal. Additional evidence or a new "
+                        f"investigation is required. {details}"
+                    )
+            else:
+                messages["revision_requested"] += (
+                    " A new version was not created because the originating investigation is "
+                    "unavailable; restore its evidence or run a new investigation."
+                )
         return ReviewResult(
             package=reviewed,
             message=messages["revision_requested"]

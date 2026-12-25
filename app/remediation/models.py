@@ -153,6 +153,19 @@ class RemediationPlan(StrictModel, frozen=True):
             raise ValueError("approval eligibility requires a complete recommendation")
         return self
 
+    @property
+    def approval_ready(self) -> bool:
+        """Single backend readiness predicate used for package status and decisions."""
+        return bool(
+            self.approval_eligible
+            and self.eligibility == "eligible"
+            and self.recommendation is not None
+            and self.validation is not None
+            and self.rollback is not None
+            and all(check.passed for check in self.safety_checks)
+            and not self.eligibility_reasons
+        )
+
 
 class ReviewDecision(StrictModel, frozen=True):
     decision_id: UUID
@@ -207,7 +220,12 @@ class ApprovalPackage(StrictModel, frozen=True):
     severity: str
     failure_domains: tuple[str, ...] = Field(default=(), max_length=64)
     root_cause: str | None = None
+    # Human-facing descriptions are kept separate from stable machine identity.
     causal_chain: tuple[str, ...] = Field(default=(), max_length=128)
+    causal_claim_ids: tuple[UUID, ...] = Field(default=(), max_length=128)
+    causal_claim_evidence: dict[str, tuple[UUID, ...]] = Field(default_factory=dict)
+    evidence_labels: dict[str, str] = Field(default_factory=dict)
+    executive_summary: str = Field(default="", max_length=10_000)
     diagnosis_confidence: str
     supporting_evidence: tuple[UUID, ...] = Field(default=(), max_length=512)
     contradictory_evidence: tuple[UUID, ...] = Field(default=(), max_length=512)

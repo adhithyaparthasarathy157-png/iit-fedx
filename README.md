@@ -1,8 +1,9 @@
 # NEXUS · Incident Intelligence Platform
 
-A local, read-only investigation console for Level 1 of the IITM FedEx SMART
-Center Hackathon. Start with one alert, inspect what the system read and see
-which causes the evidence actually supports.
+A local, read-only investigation and human review console for Levels 1 and 2 of
+the IITM FedEx SMART Center Hackathon. Start with one alert, inspect what the
+system read, review evidence-backed causes and evaluate an advisory corrective
+proposal before making a human decision.
 
 ## Launch on Windows
 
@@ -48,6 +49,14 @@ tool decisions. Click a citation for the sanitized observation. **Export**
 offers JSON, Markdown and browser printing. History uses the server's SQLite
 database. Share a report file with a reviewer who lacks that database.
 
+Open **Remediation and review** on an eligible report to inspect the
+recommendation, risk and impact, validation and rollback considerations, and
+versioned approval package. NEXUS records a reviewer decision but provides no
+operational remediation, deployment or rollback endpoint. The [controlled
+local operations demo](examples/controlled-ops-demo.md) exercises a disposable
+shipment processor and a scoped read-only catalog using observed logs and
+schema history; it is not a production integration.
+
 ```mermaid
 flowchart LR
  UI[React console] --> API[FastAPI]
@@ -71,10 +80,12 @@ and trace are replayed from recorded events. No remediation endpoints exist.
 
 - [Design document](docs/design-document.md), [four-page PDF](docs/submission/design-document.pdf) and [editable HTML](docs/submission/design-document.html)
 - [Four-minute walkthrough](docs/demo-script.md), [usage and attribution](docs/usage-declaration.md), [eight-slide outline](docs/presentation-outline.md) and [examination checklist](docs/submission/submission-checklist.md)
+- [Controlled operations demo](examples/controlled-ops-demo.md), [sample Level 2 JSON package](docs/submission/sample-reports/controlled-ops-level2.json) and [human-readable package](docs/submission/sample-reports/controlled-ops-level2.md)
 - [Screenshots](docs/submission/screenshots/), [sample reports](docs/submission/sample-reports/) and [tool traces](docs/submission/investigation-traces/)
-- [Evaluation](docs/evaluation.md) records historical results and the new 17-case synthetic unfamiliar-evidence run. That run scored 11/17 on detection and 0/2 on supported root cause; it is visible developer-authored data, not a blind set.
+- [Evaluation](docs/evaluation.md) records historical results and a separate 16-case unfamiliar-evidence run. The latest corrected run scored 10/16 on detection and 1/2 on expected root cause; it is visible synthetic data, not an organizer-held set.
 
-`app/` contains the API, adapters, gateway, controller, persistence and diagnosis.
+`app/` contains the API, adapters, gateway, controller, persistence, diagnosis,
+recommendation and approval workflow.
 `frontend/src/` holds the console and `frontend/tests/` the browser journeys.
 `evaluation/` holds offline datasets and scorers. `tests/` covers Python.
 `scripts/` contains the launcher. `docs/` records design, limitations and audits.

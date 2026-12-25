@@ -542,6 +542,38 @@ def _pipeline_cause(plan, rows):
     ), (parent_id, child_id)
 
 
+def _later_same_execution_recovery(claim, observation, rows):
+    """A later successful retry resolves an incident; it does not erase its cause."""
+    if (
+        not isinstance(observation, Log)
+        or observation.timestamp is None
+        or (observation.severity or "").casefold() in {"error", "fatal", "critical"}
+        or not re.search(
+            r"\b(?:recover(?:ed|y)|healthy|retry\s+(?:succeeded|completed)|"
+            r"(?:completed|succeeded|successful)\s+(?:after\s+)?(?:retry|recovery))\b",
+            observation.message,
+            re.I,
+        )
+    ):
+        return False
+    if claim.target_resource and observation.resource != claim.target_resource:
+        return False
+    for reference in claim.supporting_evidence:
+        failure = rows.get(reference.evidence_id)
+        if (
+            isinstance(failure, Log)
+            and failure.timestamp is not None
+            and failure.timestamp < observation.timestamp
+            and failure.resource == observation.resource
+            and classify_log_failure(failure.message)
+            and (failure.severity or "").casefold() in {"error", "fatal", "critical"}
+            and set(failure.correlations).intersection(observation.correlations)
+            and _compatible(failure, observation)
+        ):
+            return True
+    return False
+
+
 def _evidence_causes(plan, rows, sources, impacts):
     local = {k: r for k, r in rows.items() if r.resource == plan.resource}
     # Two matches are sufficient to withhold promotion and avoid an unbounded join.
@@ -554,6 +586,12 @@ def _evidence_causes(plan, rows, sources, impacts):
                 revised.append(claim)
                 continue
             relevant_against = against - {ref.evidence_id for ref in claim.supporting_evidence}
+            if claim.role in {"originating_root_cause", "proximate_failure"}:
+                relevant_against = {
+                    key
+                    for key in relevant_against
+                    if not _later_same_execution_recovery(claim, rows.get(key), rows)
+                }
             if claim.failure_domain == FailureDomain.CLOUD_SERVICE:
                 support_cloud = [
                     rows[ref.evidence_id]

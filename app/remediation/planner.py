@@ -16,79 +16,76 @@ from app.workflow.diagnose import Report
 
 _STRATEGIES: dict[FailureDomain, tuple[str, str]] = {
     FailureDomain.DATA_PIPELINE: (
-        "Restore the verified pipeline contract",
-        "Correct the verified upstream pipeline condition and validate its downstream consumers.",
+        "Repair the evidenced pipeline condition",
+        "Repair the pipeline stage or source condition named in the causal finding. Confirm the "
+        "failed run and downstream contract before selecting an implementation.",
     ),
     FailureDomain.SCHEMA_CONTRACT: (
-        "Restore schema compatibility",
-        "Align the verified producer and consumer schema contract using retrieved field and type "
-        "evidence. "
-        "Do not introduce unobserved definitions.",
+        "Restore the evidenced schema contract",
+        "Review the observed field or type change against the consumer contract, then restore "
+        "compatibility for the evidenced change. Confirm required types and defaults before "
+        "editing the schema.",
     ),
     FailureDomain.SQL_TRANSFORMATION: (
-        "Correct the verified SQL transformation",
-        "Update the transformation implicated by the verified root cause. Validate its output "
-        "against "
-        "the observed input contract and downstream consumers.",
+        "Repair the evidenced SQL transformation",
+        "Update the SQL operation named in the causal finding while preserving observed input "
+        "and output requirements. Confirm the intended query behavior before changing it.",
     ),
     FailureDomain.CONFIGURATION: (
-        "Correct the verified configuration regression",
-        "Correct only the configuration behavior identified by the verified causal evidence. "
-        "Confirm "
-        "the active environment and revision before changing it.",
+        "Resolve the evidenced configuration regression",
+        "Compare the setting named in the causal finding with approved configuration history. "
+        "Restore or change it only after confirming the active environment and intended value.",
     ),
     FailureDomain.AUTHORIZATION: (
-        "Correct the verified permission mismatch",
-        "Adjust only the permission or scope established by evidence. Preserve least privilege and "
-        "verify the affected operation without broadening unrelated access.",
+        "Resolve the evidenced authorization mismatch",
+        "Review the identity, policy and permission named in the causal finding against an "
+        "approved access record. Restore only the verified required scope and preserve least "
+        "privilege.",
     ),
     FailureDomain.AUTHENTICATION: (
-        "Correct the verified authentication condition",
-        "Address the verified authentication mechanism without exposing credential material. "
-        "Validate "
-        "the affected identity flow without exposing secrets.",
+        "Resolve the evidenced authentication condition",
+        "Repair the authentication condition named in the causal finding without exposing or "
+        "reusing credential material. Confirm the intended identity flow with its owner.",
     ),
     FailureDomain.CONNECTIVITY: (
-        "Correct the verified connectivity condition",
-        "Correct the evidenced connectivity boundary or dependency condition. Validate the "
-        "affected "
-        "path and dependent services.",
+        "Repair the evidenced connectivity path",
+        "Inspect the path or dependency condition named in the causal finding. Confirm endpoint, "
+        "route and dependency state before changing the path, then validate dependent services.",
     ),
     FailureDomain.CLOUD_SERVICE: (
-        "Address the verified dependency outage",
-        "Change only the verified dependency condition. Confirm recovery and validate downstream "
-        "behavior before considering the incident resolved.",
+        "Address the evidenced cloud service condition",
+        "Use provider and dependent-service observations to address the service condition named "
+        "in the causal finding. Confirm recovery before treating the incident as resolved.",
     ),
     FailureDomain.API_DEPENDENCY: (
-        "Address the verified API dependency condition",
-        "Correct the evidenced API dependency behavior. Verify the dependent request path and "
-        "downstream consumers.",
+        "Repair the evidenced API dependency behavior",
+        "Review the request or dependency behavior named in the causal finding against the "
+        "observed API contract. Validate the caller path and downstream consumers.",
     ),
     FailureDomain.RATE_LIMIT: (
-        "Correct the verified rate-limit handling",
-        "Change evidenced request handling only after confirming the active limit and caller "
-        "scope. "
-        "Do not assume a higher quota is available.",
+        "Improve the evidenced rate-limit handling",
+        "Adjust the caller behavior identified by the causal finding after confirming the active "
+        "limit and caller scope. Do not assume that a higher quota is available.",
     ),
     FailureDomain.DATA_QUALITY: (
-        "Correct the verified data-quality condition",
-        "Correct the verified producer or transformation behavior behind the violation. Validate "
-        "affected records and downstream use.",
+        "Repair the evidenced data-quality source",
+        "Review the producer or transformation behavior named in the causal finding against the "
+        "observed failing records. Validate corrected records and downstream use.",
     ),
     FailureDomain.APPLICATION_CODE: (
-        "Correct the verified application defect",
-        "Change the application behavior established by the verified causal evidence. Validate the "
-        "affected operation and compatibility boundaries.",
+        "Correct the evidenced application defect",
+        "Review the component or deployed change named in the causal finding and update that "
+        "behavior only after confirming the intended behavior and compatibility boundaries.",
     ),
     FailureDomain.INFRASTRUCTURE: (
-        "Correct the verified infrastructure condition",
-        "Address only the infrastructure condition established by root-cause evidence. Validate "
-        "dependent services and recovery behavior.",
+        "Repair the evidenced infrastructure condition",
+        "Inspect the resource or infrastructure setting named in the causal finding. Confirm the "
+        "desired state and recovery path before changing it, then validate dependent services.",
     ),
     FailureDomain.OTHER: (
-        "Correct the verified originating condition",
-        "Address the originating condition described by verified causal evidence. Validate the "
-        "affected operation and dependencies.",
+        "Address the evidenced originating condition",
+        "Use the verified causal finding to identify the component and behavior that need "
+        "attention. Confirm a concrete intended state before selecting a change.",
     ),
 }
 
@@ -125,11 +122,21 @@ def _strategy(domain: FailureDomain) -> tuple[str, str]:
     return _STRATEGIES.get(
         domain,
         (
-            "Address the verified originating condition",
-            "Address the exact mechanism in the verified root-cause finding. Keep the proposal "
-            "limited to the affected component and validate dependencies.",
+            "Address the evidenced originating condition",
+            "Use the verified causal finding to identify the component and behavior that need "
+            "attention. Confirm a concrete intended state before selecting a change.",
         ),
     )
+
+
+def _schema_removal(problem: str):
+    match = re.search(
+        r"^Column (?P<column>.+?) was removed from "
+        r"(?P<dataset>[A-Za-z0-9_-]+)\.(?P<table>[A-Za-z0-9_-]+)\b",
+        problem,
+        re.IGNORECASE,
+    )
+    return match.groupdict() if match else None
 
 
 def _recovery_evidence(report: Report) -> tuple:
@@ -285,6 +292,11 @@ def plan_remediation(report: Report) -> RemediationPlan:
                     "cause and its retrieved evidence."
                 )
                 problem = report.diagnosis.root_cause_description
+                schema_removal = (
+                    _schema_removal(problem)
+                    if root.failure_domain == FailureDomain.SCHEMA_CONTRACT
+                    else None
+                )
                 target = (
                     root.source_resource
                     or report.diagnosis.originating_resource
@@ -293,20 +305,54 @@ def plan_remediation(report: Report) -> RemediationPlan:
                 component = root.failure_domain.value.replace("_", " ")
                 if root.target_resource and root.target_resource != target:
                     component = f"{component} affecting {root.target_resource}"
-                proposal = (
-                    f"{action} Verified root cause: {problem} "
-                    "This is a human-reviewed proposal only; implementation details must be "
-                    "confirmed against current state."
-                )
-                justification = (
-                    f"The diagnosis marks this originating cause as verified and cites "
-                    f"{len(support_ids)} retrieved record(s). "
-                    "The proposal is limited to the verified cause; it does not infer "
-                    "undocumented values or permissions."
-                )
+                affected = root.target_resource or target
+                preview_current = problem
+                preview_proposed = None
+                objective = f"Address the verified causal condition on {target}."
+                if schema_removal:
+                    field = schema_removal["column"]
+                    table = f"{schema_removal['dataset']}.{schema_removal['table']}"
+                    title = f"Reintroduce {field} in {table}"
+                    component = f"{table}.{field} schema contract"
+                    objective = (
+                        f"On {target}, restore {table}.{field} with a "
+                        "consumer-compatible definition."
+                    )
+                    proposal = (
+                        f"On {target}, reintroduce column {field} in {table} after confirming "
+                        "its type, "
+                        "nullability and constraints against the current consumer contract. "
+                        "The retrieved evidence does not establish the required definition; "
+                        "leave those values unknown until an authorized source confirms them."
+                    )
+                    preview_current = (
+                        f"The latest retrieved schema revision for {table} omits column {field}."
+                    )
+                    preview_proposed = (
+                        f"Column {field} is present in {table} with a consumer-compatible type, "
+                        "nullability and constraints confirmed before any change."
+                    )
+                    justification = (
+                        f"The verified cause links removal of {table}.{field} to the consumer "
+                        f"error using {len(support_ids)} retrieved records. Evidence does not "
+                        "establish the replacement type or constraints, so confirm them before "
+                        "a change."
+                    )
+                else:
+                    proposal = (
+                        f"On {target}, {action} Verified originating cause: {problem} "
+                        f"The finding links this source to {affected}. Confirm the current state "
+                        "and required values against an authorized source before any change."
+                    )
+                    justification = (
+                        f"The verified originating claim states: {root.description} "
+                        f"It is supported by {len(support_ids)} retrieved record(s). The proposal "
+                        "names the source and affected resource but leaves unobserved values and "
+                        "permissions unresolved."
+                    )
                 recommendation = Recommendation(
                     title=title,
-                    objective=f"Correct the verified issue affecting {target}.",
+                    objective=objective,
                     target_resource=target,
                     affected_component=component,
                     verified_problem=problem,
@@ -334,19 +380,21 @@ def plan_remediation(report: Report) -> RemediationPlan:
                         dict.fromkeys((*report.diagnosis.missing_evidence, *report.limitations))
                     ),
                     preview=ChangePreview(
-                        current_state=problem,
-                        proposed_state=proposal,
+                        current_state=preview_current,
+                        proposed_state=preview_proposed or proposal,
                         reason=(
-                            "Only the verified causal mechanism is used; exact implementation "
-                            "values are not inferred."
+                            f"This proposal is tied to the verified cause on {target}. "
+                            "Implementation values not established by the evidence remain "
+                            "unknown and must be confirmed before change."
                         ),
                         evidence_ids=support_ids,
                         conceptual_only=True,
                     ),
                     preferred_rationale=(
-                        "This proposal follows the verified root cause and limits scope to its "
-                        "target without inventing implementation values. No alternative is offered "
-                        "because evidence does not support a distinct approach."
+                        f"This proposal addresses the verified originating finding on {target} "
+                        f"and names {affected} as the linked affected resource. No alternate "
+                        "change is proposed because the report does not establish a distinct "
+                        "evidence-backed option."
                     ),
                 )
                 missing = tuple(report.missing_evidence)

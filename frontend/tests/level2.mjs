@@ -40,7 +40,7 @@ try {
 	await page.getByText(/Originating cause verified/).waitFor();
 	await page.getByRole("link", { name: "Open review workspace" }).click();
 	await page.getByRole("heading", { name: "Remediation and human review" }).waitFor();
-	await page.getByText("Restore schema compatibility", { exact: true }).waitFor();
+	await page.getByText("Reintroduce zone in landing.shipments", { exact: true }).waitFor();
 	await page.getByText("Validation and rollback", { exact: true }).click();
 	await page.getByText("Human validation plan", { exact: true }).waitFor();
 	await page.getByText("Rollback considerations", { exact: true }).waitFor();
@@ -105,11 +105,13 @@ try {
 	);
 	assert.equal(revised.status(), 200);
 	const next = (await revised.json()).package;
-	assert.equal(next.version, original.version + 1);
-	assert.equal(next.review_status, "pending_review");
-	assert.equal(next.previous_package_id, original.package_id);
+	assert.equal(next.version, original.version);
+	assert.equal(next.review_status, "revision_requested");
+	assert.equal(next.package_id, original.package_id);
+	assert.match((await revised.json()).message, /additional evidence|new investigation/i);
 	const history = await json(`/approval-packages/${original.package_id}/versions`);
-	assert.deepEqual(history.map((item) => item.version), [1, 2]);
+	assert.deepEqual(history.map((item) => item.version), [1]);
+	assert.equal(history[0].plan.recommendation.proposed_change, original.plan.recommendation.proposed_change);
 
 	assert.deepEqual(errors, []);
 	console.log("Passed Level 2 approval, revision, export, and replay journeys.");
