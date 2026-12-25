@@ -267,3 +267,15 @@ read-only from the investigated-system perspective; only the separate
 synthetic producer writes its explicitly named demo file.
 
 External evaluation, presentation delivery and publication remain outstanding.
+
+## Level 2 recommendation and human review
+
+| Requirement | Implementation | Verification and boundary |
+| --- | --- | --- |
+| Evidence-backed recommendation eligibility and abstention | `app/remediation/planner.py` and `app/remediation/safety.py` | Planner and safety tests cover schema, configuration, permission, false alarm, incomplete evidence, recovery and fabricated citations. Corrective proposals require a verified originating cause. |
+| Risk, impact, validation, rollback and safety gate | Typed Level 2 contracts and dependency-aware safety assessment | Targeted tests cover unknown prior state, potential downstream exposure, contradictory evidence, sensitive text and mandatory planning. No execution operations exist. |
+| Versioned approval, human decisions and replay events | `app/remediation/approval.py`, `app/evidence/store.py`, `/approval-packages/*` | Approval tests cover persistence, migration, exports, feedback, revision, stale/duplicate decisions and report immutability. Human events are persisted and replayed. |
+| Integrated review UI and exports | Investigation tab in `frontend/src/level2.tsx` | Level 2 Playwright journey covers recommendation, review, approval, revision, exports and replay. Runtime remains local and provider-mock. |
+
+See the [Level 2 workflow guide](level2-implementation.md) for demonstration
+steps and remaining scope.

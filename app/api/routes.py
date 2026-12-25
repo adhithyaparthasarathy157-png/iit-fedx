@@ -3,14 +3,14 @@
 import json
 import re
 from collections import OrderedDict
-from datetime import datetime
+from datetime import UTC, datetime
 from hashlib import sha256
 from time import monotonic
-from typing import Literal, get_args
+from typing import Annotated, Literal, get_args
 from urllib.error import URLError
 from urllib.request import Request as URLRequest
 from urllib.request import urlopen
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response, status
 from pydantic import Field
@@ -24,6 +24,9 @@ from app.ingestion import UploadPreview, UploadRequest, normalize_upload, regist
 from app.live_source import LiveLogSource
 from app.providers.base import ProviderError
 from app.providers.openai_compatible import configured_provider
+from app.remediation.approval import build_package, package_markdown
+from app.remediation.models import ApprovalPackage, Level2Event, RemediationPlan, ReviewDecision
+from app.remediation.planner import plan_remediation
 from app.schemas.base import StrictModel
 from app.schemas.signal import AbnormalSignal
 from app.tools.records import ToolCallRecord
@@ -101,6 +104,7 @@ class TraceView(StrictModel):
     reasoning_mode: str
     execution: Checkpoint
     decision_summaries: list[str]
+    level2_events: list[Level2Event] = Field(default_factory=list)
 
 
 class UploadedReport(StrictModel):
@@ -123,6 +127,18 @@ class LiveStatus(StrictModel):
     resource: str | None = None
     recent_observations: int
     rejected_records: int
+
+
+class ReviewRequest(StrictModel):
+    expected_version: int = Field(ge=1)
+    action: Literal["approve", "reject", "request_revision"]
+    reviewer: str | None = Field(default=None, max_length=200)
+    comments: str | None = Field(default=None, max_length=4000)
+
+
+class ReviewResult(StrictModel):
+    package: ApprovalPackage
+    message: str
 
 
 def build_router(version: str, investigations) -> APIRouter:
@@ -447,6 +463,173 @@ def build_router(version: str, investigations) -> APIRouter:
             raise HTTPException(status_code=404, detail="Investigation not found")
         return report
 
+    @router.get("/investigations/{investigation_id}/remediation", response_model=RemediationPlan)
+    def remediation(investigation_id: UUID) -> RemediationPlan:
+        report = investigations.get(investigation_id)
+        if report is None:
+            raise HTTPException(status_code=404, detail="Investigation not found")
+        try:
+            return plan_remediation(report)
+        except ValueError:
+            raise HTTPException(
+                status_code=422, detail="Remediation could not be grounded in this investigation"
+            ) from None
+
+    @router.post(
+        "/investigations/{investigation_id}/approval-packages",
+        response_model=ApprovalPackage,
+        status_code=status.HTTP_201_CREATED,
+    )
+    def create_approval_package(investigation_id: UUID, response: Response) -> ApprovalPackage:
+        report = investigations.get(investigation_id)
+        if report is None:
+            raise HTTPException(status_code=404, detail="Investigation not found")
+        store = SQLiteStore(settings.database_path)
+        packages = store.list_approval_packages(investigation_id)
+        if packages:
+            response.status_code = status.HTTP_200_OK
+            return packages[0]
+        try:
+            package = build_package(report, plan_remediation(report), version=1)
+            store.save_approval_package(package)
+            return package
+        except ValueError:
+            # Concurrent creation is safe: return the persisted winner.
+            existing = store.list_approval_packages(investigation_id)
+            if existing:
+                response.status_code = status.HTTP_200_OK
+                return existing[0]
+            raise HTTPException(
+                status_code=422, detail="Approval package could not be created"
+            ) from None
+
+    @router.get("/approval-packages", response_model=list[ApprovalPackage])
+    def approval_queue(
+        investigation_id: Annotated[UUID | None, Query()] = None,
+    ) -> list[ApprovalPackage]:
+        return SQLiteStore(settings.database_path).list_approval_packages(investigation_id)
+
+    @router.get("/approval-packages/{package_id}", response_model=ApprovalPackage)
+    def get_approval_package(package_id: UUID) -> ApprovalPackage:
+        package = SQLiteStore(settings.database_path).get_approval_package(package_id)
+        if package is None:
+            raise HTTPException(status_code=404, detail="Approval package not found")
+        return package
+
+    @router.get("/approval-packages/{package_id}/versions", response_model=list[ApprovalPackage])
+    def approval_package_versions(package_id: UUID) -> list[ApprovalPackage]:
+        store = SQLiteStore(settings.database_path)
+        package = store.get_approval_package(package_id)
+        if package is None:
+            raise HTTPException(status_code=404, detail="Approval package not found")
+        return sorted(
+            store.list_approval_packages(package.investigation_id), key=lambda item: item.version
+        )
+
+    @router.post("/approval-packages/{package_id}/review", response_model=ReviewResult)
+    def review_approval_package(
+        package_id: UUID, body: ReviewRequest, request: Request
+    ) -> ReviewResult:
+        if request.headers.get("sec-fetch-site") not in (None, "same-origin", "none"):
+            raise HTTPException(status_code=403, detail="Cross-origin review rejected")
+        store = SQLiteStore(settings.database_path)
+        package = store.get_approval_package(package_id)
+        if package is None:
+            raise HTTPException(status_code=404, detail="Approval package not found")
+        now = datetime.now(UTC)
+        try:
+            decision = ReviewDecision(
+                decision_id=uuid4(),
+                package_id=package_id,
+                package_version=body.expected_version,
+                action=body.action,
+                reviewer=body.reviewer,
+                comments=body.comments,
+                decided_at=now,
+                previous_status=package.review_status,
+                current_status={
+                    "approve": "approved",
+                    "reject": "rejected",
+                    "request_revision": "revision_requested",
+                }[body.action],
+            )
+            reviewed = store.review_approval_package(package_id, decision)
+        except LookupError:
+            raise HTTPException(status_code=404, detail="Approval package not found") from None
+        except ValueError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from None
+        messages = {
+            "approved": "Recommendation approved. No operational changes have been applied.",
+            "rejected": "Recommendation rejected. No operational changes have been applied.",
+            "revision_requested": "Revision requested. The previous package has been preserved.",
+        }
+        if body.action == "request_revision":
+            report = investigations.get(reviewed.investigation_id)
+            if report is not None:
+                try:
+                    revised_plan = plan_remediation(report)
+                except ValueError:
+                    revised_plan = None
+                if revised_plan is not None and revised_plan.approval_eligible:
+                    revised = build_package(
+                        report,
+                        revised_plan,
+                        version=reviewed.version + 1,
+                        previous_package_id=reviewed.package_id,
+                        material_changes=(
+                            "The investigation evidence did not justify a technical change to the "
+                            "proposal; the recommendation was regenerated from the persisted "
+                            "report and requires fresh human review.",
+                        ),
+                    ).model_copy(update={"decision_history": reviewed.decision_history})
+                    try:
+                        store.save_approval_package(revised)
+                        reviewed = revised
+                    except ValueError:
+                        # Another reviewer may have generated the next version first.
+                        versions = store.list_approval_packages(reviewed.investigation_id)
+                        if versions and versions[0].version > reviewed.version:
+                            reviewed = versions[0]
+                else:
+                    gaps = revised_plan.missing_information if revised_plan else ()
+                    if gaps:
+                        messages["revision_requested"] += (
+                            " Additional evidence is required: " + "; ".join(gaps[:4])
+                        )
+        return ReviewResult(
+            package=reviewed,
+            message=messages["revision_requested"]
+            if body.action == "request_revision"
+            else messages[reviewed.review_status],
+        )
+
+    @router.get("/approval-packages/{package_id}/export")
+    def export_approval_package(
+        package_id: UUID, format: Literal["json", "markdown"] = Query(default="json")
+    ) -> Response:
+        package = SQLiteStore(settings.database_path).get_approval_package(package_id)
+        if package is None:
+            raise HTTPException(status_code=404, detail="Approval package not found")
+        if format == "markdown":
+            return Response(
+                package_markdown(package),
+                media_type="text/markdown; charset=utf-8",
+                headers={
+                    "Content-Disposition": (
+                        f'attachment; filename="nexus-approval-v{package.version}.md"'
+                    )
+                },
+            )
+        return Response(
+            package.model_dump_json(indent=2),
+            media_type="application/json",
+            headers={
+                "Content-Disposition": (
+                    f'attachment; filename="nexus-approval-v{package.version}.json"'
+                )
+            },
+        )
+
     @router.get("/investigations/{investigation_id}/evidence", response_model=list[EvidenceView])
     def get_evidence(
         investigation_id: UUID,
@@ -505,6 +688,15 @@ def build_router(version: str, investigations) -> APIRouter:
             reasoning_mode=report.execution.reasoning_mode,
             execution=report.execution,
             decision_summaries=report.diagnosis.decision_summaries,
+            level2_events=SQLiteStore(settings.database_path).level2_events(investigation_id),
         )
+
+    @router.get(
+        "/investigations/{investigation_id}/level2-events", response_model=list[Level2Event]
+    )
+    def get_level2_events(investigation_id: UUID) -> list[Level2Event]:
+        if investigations.get(investigation_id) is None:
+            raise HTTPException(status_code=404, detail="Investigation not found")
+        return SQLiteStore(settings.database_path).level2_events(investigation_id)
 
     return router

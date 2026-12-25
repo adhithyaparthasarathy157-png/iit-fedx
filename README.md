@@ -347,3 +347,9 @@ Run `python -m evaluation.benchmark` for a local, twice-repeated synthetic
 benchmark. See [metrics and limitations](docs/evaluation.md) and
 [security and reliability](docs/security-reliability.md). The 24 scenarios
 include only two verifiable local causes. The expanded benchmark is scored separately.
+
+## Level 2 remediation review
+
+See the [Level 2 workflow guide](docs/level2-implementation.md) for the
+evidence-grounded recommendation, risk and rollback assessment, immutable
+approval packages, human review, local exports and browser verification steps.

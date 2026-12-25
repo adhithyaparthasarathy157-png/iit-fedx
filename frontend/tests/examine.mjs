@@ -3,7 +3,7 @@ import { mkdir, writeFile, readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 
 // Run against a separate local server with a disposable database and no model credentials.
-const base = "http://127.0.0.1:8019";
+const base = process.env.NEXUS_TEST_URL || "http://127.0.0.1:8019";
 const capture = process.argv.includes("--capture");
 const output = "../docs/submission";
 const browser = await chromium.launch({ channel: "chrome" });

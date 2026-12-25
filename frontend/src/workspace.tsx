@@ -23,6 +23,7 @@ import {
 	ScanSearch,
 	Search,
 	ShieldCheck,
+	Wrench,
 	Terminal,
 	X,
 } from "lucide-react";
@@ -54,6 +55,7 @@ import {
 } from "./api";
 import { Badge, Options } from "./pages";
 import { download, markdown } from "./export";
+import { Level2Overview, Level2Panel } from "./level2";
 const Graph = lazy(() => import("./graph"));
 const tabs = [
 	["overview", "Overview", Layers],
@@ -63,6 +65,7 @@ const tabs = [
 	["dependencies", "Dependencies", GitBranch],
 	["hypotheses", "Hypotheses", Lightbulb],
 	["trace", "Investigation activity", Terminal],
+	["remediation", "Remediation and review", Wrench],
 ] as const;
 type Data = { report: Report; facts: Evidence[]; trace: Trace };
 const Context = createContext<(Data & { open: (id: string) => void }) | null>(
@@ -337,6 +340,11 @@ function SummaryView() {
 						</>
 					)}
 				</section>
+				<Level2Overview
+					investigationId={r.investigation_id}
+					rootCauseVerified={!!d.root_cause_description}
+					falseAlarm={alarm}
+				/>
 				<section className="panel stack">
 					<div className="between">
 						<h2>
@@ -660,9 +668,24 @@ function Timeline() {
 }
 function WorkflowReplay() {
 	const { report: r, trace } = useReport();
+	const [level2Events, setLevel2Events] = useState(trace.level2_events || []);
+	const [level2Error, setLevel2Error] = useState("");
 	const [index, setIndex] = useState(0),
 		[playing, setPlaying] = useState(false),
 		[speed, setSpeed] = useState(1);
+	useEffect(() => {
+		let active = true;
+		api.level2Events(r.investigation_id)
+			.then((events) => {
+				if (active) setLevel2Events(events);
+			})
+			.catch(() => {
+				if (active) setLevel2Error("Recorded Level 2 events could not be loaded.");
+			});
+		return () => {
+			active = false;
+		};
+	}, [r.investigation_id]);
 	type Stage = {
 		name: string;
 		explanation: string;
@@ -757,12 +780,33 @@ function WorkflowReplay() {
 			sequence: Number.MAX_SAFE_INTEGER - 4,
 		},
 		{
-			name: "Final report",
+			name: "Investigation report",
 			explanation: presentText(findingSummary(r)),
 			status: r.incident_status,
 			evidence: ids(r.diagnosis.supporting_evidence),
-			sequence: Number.MAX_SAFE_INTEGER,
+			sequence: Number.MAX_SAFE_INTEGER - 100,
 		},
+		...level2Events.map((event, i) => ({
+			name: {
+				eligibility_assessed: "Remediation eligibility assessed",
+				remediation_proposed: "Remediation proposed",
+				risk_assessed: "Remediation risk assessed",
+				impact_assessed: "Change impact assessed",
+				validation_planned: "Validation plan recorded",
+				rollback_planned: "Rollback plan recorded",
+				safety_checked: "Safety checks completed",
+				package_generated: "Approval package generated",
+				awaiting_human_review: "Awaiting human review",
+				human_approved: "Human approved recommendation",
+				human_rejected: "Human rejected recommendation",
+				revision_requested: "Human requested revision",
+			}[event.stage],
+			explanation: `${event.actor === "human" ? "Human review decision" : "Recorded Level 2 event"}: ${event.summary}`,
+			status: event.actor === "human" ? "Human decision recorded" : event.stage,
+			evidence: [],
+			sequence: Number.MAX_SAFE_INTEGER - 80 + i,
+			time: event.occurred_at,
+		})),
 	].sort((a, b) => a.sequence - b.sequence);
 	const active = stages[Math.min(index, stages.length - 1)];
 	useEffect(() => {
@@ -786,6 +830,7 @@ function WorkflowReplay() {
 					This replay reads persisted investigation records. It does not run
 					tools or request a model.
 				</p>
+				{level2Error && <p role="alert" className="warning">{level2Error}</p>}
 				<ol
 					className="workflow-steps"
 					aria-label="Recorded investigation steps"
@@ -1194,6 +1239,7 @@ export function Workspace({
 				),
 				hypotheses: <Hypotheses />,
 				trace: <TraceView />,
+				remediation: <Level2Panel investigationId={id} onOpenEvidence={open} />,
 			}[tab] || <Link to={path(id)}>Open overview</Link>}
 			{item && <EvidenceDetail item={item} close={() => open("")} />}
 			<pre className="print">{text}</pre>

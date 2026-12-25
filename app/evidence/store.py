@@ -2,10 +2,10 @@ import hashlib
 import json
 import sqlite3
 from contextlib import closing, contextmanager
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Protocol
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from app.evidence.models import EvidenceRecord, EvidenceReference
 from app.schemas.base import require_aware_utc
@@ -45,6 +45,38 @@ _REPORTS = """
 CREATE TABLE reports(i TEXT PRIMARY KEY NOT NULL REFERENCES investigations(i),
  payload TEXT NOT NULL) STRICT;
 PRAGMA user_version=4;
+"""
+
+_APPROVALS = """
+CREATE TABLE approval_packages(
+ package_id TEXT PRIMARY KEY NOT NULL,
+ investigation_id TEXT NOT NULL REFERENCES reports(i),
+ version INTEGER NOT NULL CHECK(version > 0),
+ current_status TEXT NOT NULL,
+ payload TEXT NOT NULL,
+ UNIQUE(investigation_id, version)
+) STRICT;
+CREATE INDEX approval_queue ON approval_packages(current_status, investigation_id, version);
+CREATE TABLE approval_decisions(
+ decision_id TEXT PRIMARY KEY NOT NULL,
+ package_id TEXT NOT NULL REFERENCES approval_packages(package_id),
+ version INTEGER NOT NULL CHECK(version > 0),
+ payload TEXT NOT NULL
+) STRICT;
+PRAGMA user_version=5;
+"""
+
+_LEVEL2_EVENTS = """
+CREATE TABLE level2_events(
+ event_id TEXT PRIMARY KEY NOT NULL,
+ investigation_id TEXT NOT NULL REFERENCES reports(i),
+ package_id TEXT NOT NULL REFERENCES approval_packages(package_id),
+ package_version INTEGER NOT NULL CHECK(package_version > 0),
+ stage TEXT NOT NULL,
+ payload TEXT NOT NULL
+) STRICT;
+CREATE INDEX level2_event_order ON level2_events(investigation_id, package_version, stage);
+PRAGMA user_version=6;
 """
 
 
@@ -100,6 +132,8 @@ class SQLiteStore:
                 _V1 + _PLANS,
                 _V1 + _PLANS + _RUNS,
                 _V1 + _PLANS + _RUNS + _REPORTS,
+                _V1 + _PLANS + _RUNS + _REPORTS + _APPROVALS,
+                _V1 + _PLANS + _RUNS + _REPORTS + _APPROVALS + _LEVEL2_EVENTS,
             )
             if version not in range(len(versions)):
                 raise ValueError("unsupported evidence database")
@@ -108,7 +142,7 @@ class SQLiteStore:
                 expected.executescript(versions[version])
                 if schema(db) != schema(expected):
                     raise ValueError("unsupported evidence database")
-            for migration in (_V1, _PLANS, _RUNS, _REPORTS)[version:]:
+            for migration in (_V1, _PLANS, _RUNS, _REPORTS, _APPROVALS, _LEVEL2_EVENTS)[version:]:
                 for statement in migration.strip().split(";"):
                     if statement.strip():
                         db.execute(statement)
@@ -332,6 +366,234 @@ class SQLiteStore:
         if report.investigation_id != investigation_id:
             raise ValueError("report identity mismatch")
         return report
+
+    def save_approval_package(self, package) -> None:
+        """Persist an immutable package snapshot for an existing investigation."""
+        from app.remediation.models import ApprovalPackage
+
+        value = ApprovalPackage.model_validate(package.model_dump())
+        payload = value.model_dump_json()
+        with self._connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            report = db.execute(
+                "SELECT payload FROM reports WHERE i=?", (str(value.investigation_id),)
+            ).fetchone()
+            if not report:
+                raise ValueError("approval package requires a persisted investigation")
+            if (
+                hashlib.sha256(report["payload"].encode("utf-8")).hexdigest()
+                != value.investigation_version
+            ):
+                raise ValueError(
+                    "approval package does not match the persisted investigation version"
+                )
+            row = db.execute(
+                "SELECT coalesce(max(version),0) FROM approval_packages WHERE investigation_id=?",
+                (str(value.investigation_id),),
+            ).fetchone()
+            if value.version != row[0] + 1:
+                raise ValueError("stale approval package version")
+            db.execute(
+                "INSERT INTO approval_packages VALUES(?,?,?,?,?)",
+                (
+                    str(value.package_id),
+                    str(value.investigation_id),
+                    value.version,
+                    value.review_status,
+                    payload,
+                ),
+            )
+            from app.remediation.models import Level2Event
+
+            now = datetime.now(UTC)
+            events = [
+                (
+                    "eligibility_assessed",
+                    "Remediation eligibility was assessed against the persisted investigation.",
+                ),
+                ("risk_assessed", "Recommendation risk was assessed."),
+                ("impact_assessed", "Current and proposed change impact were assessed."),
+                ("safety_checked", "Mandatory recommendation safety checks were recorded."),
+            ]
+            if value.plan.recommendation:
+                events.insert(
+                    1,
+                    (
+                        "remediation_proposed",
+                        "An evidence-grounded remediation proposal was generated for human review.",
+                    ),
+                )
+            if value.plan.validation:
+                events.append(
+                    ("validation_planned", "A proposed human validation plan was recorded.")
+                )
+            if value.plan.rollback:
+                events.append(
+                    ("rollback_planned", "Rollback considerations were recorded for human review.")
+                )
+            events.append(
+                ("package_generated", "A versioned approval package snapshot was created.")
+            )
+            if value.review_status == "pending_review":
+                events.append(
+                    ("awaiting_human_review", "The workflow is waiting for a human decision.")
+                )
+            for stage, summary in events:
+                event = Level2Event(
+                    event_id=uuid4(),
+                    investigation_id=value.investigation_id,
+                    package_id=value.package_id,
+                    package_version=value.version,
+                    stage=stage,
+                    actor="nexus",
+                    summary=summary,
+                    occurred_at=now,
+                )
+                db.execute(
+                    "INSERT INTO level2_events VALUES(?,?,?,?,?,?)",
+                    (
+                        str(event.event_id),
+                        str(event.investigation_id),
+                        str(event.package_id),
+                        event.package_version,
+                        event.stage,
+                        event.model_dump_json(),
+                    ),
+                )
+
+    @staticmethod
+    def _approval_package(db, package_id: UUID):
+        from app.remediation.models import ApprovalPackage, ReviewDecision
+
+        row = db.execute(
+            "SELECT current_status,payload FROM approval_packages WHERE package_id=?",
+            (str(package_id),),
+        ).fetchone()
+        if not row:
+            return None
+        base = ApprovalPackage.model_validate_json(row["payload"])
+        decisions = tuple(
+            ReviewDecision.model_validate_json(item[0])
+            for item in db.execute(
+                "SELECT payload FROM approval_decisions WHERE package_id=? ORDER BY rowid",
+                (str(package_id),),
+            )
+        )
+        return base.model_copy(
+            update={
+                "review_status": row["current_status"],
+                "decision_history": (*base.decision_history, *decisions),
+            }
+        )
+
+    def get_approval_package(self, package_id: UUID):
+        with self._connection() as db:
+            return self._approval_package(db, package_id)
+
+    def list_approval_packages(self, investigation_id: UUID | None = None):
+        with self._connection() as db:
+            if investigation_id:
+                rows = db.execute(
+                    "SELECT package_id FROM approval_packages "
+                    "WHERE investigation_id=? ORDER BY version DESC",
+                    (str(investigation_id),),
+                )
+            else:
+                rows = db.execute("SELECT package_id FROM approval_packages ORDER BY rowid DESC")
+            return [self._approval_package(db, UUID(row[0])) for row in rows]
+
+    def review_approval_package(self, package_id: UUID, decision) -> object:
+        """Record one human decision only, with version/status checks under a writer lock."""
+        from app.remediation.models import ApprovalPackage, ReviewDecision
+        from app.security.redaction import sanitize_value
+
+        value = ReviewDecision.model_validate(sanitize_value(decision.model_dump(mode="json")))
+        if value.package_id != package_id:
+            raise ValueError("decision package identity mismatch")
+        with self._connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute(
+                "SELECT version,current_status,payload FROM approval_packages WHERE package_id=?",
+                (str(package_id),),
+            ).fetchone()
+            if not row:
+                raise LookupError("approval package not found")
+            package = ApprovalPackage.model_validate_json(row["payload"])
+            if row["version"] != value.package_version:
+                raise ValueError("stale approval package version")
+            if row["current_status"] != "pending_review":
+                raise ValueError("package is not awaiting review")
+            if value.previous_status != row["current_status"]:
+                raise ValueError("stale review status")
+            if value.action == "approve" and not package.plan.approval_eligible:
+                raise ValueError("incomplete package cannot be approved")
+            if value.action == "approve":
+                status = "approved"
+            elif value.action == "reject":
+                status = "rejected"
+            else:
+                status = "revision_requested"
+            value = value.model_copy(update={"current_status": status})
+            db.execute(
+                "INSERT INTO approval_decisions VALUES(?,?,?,?)",
+                (
+                    str(value.decision_id),
+                    str(package_id),
+                    value.package_version,
+                    value.model_dump_json(),
+                ),
+            )
+            updated = db.execute(
+                "UPDATE approval_packages SET current_status=? WHERE package_id=? "
+                "AND version=? AND current_status='pending_review'",
+                (status, str(package_id), value.package_version),
+            )
+            if updated.rowcount != 1:
+                raise ValueError("review decision conflicted with another reviewer")
+            from app.remediation.models import Level2Event
+
+            event = Level2Event(
+                event_id=uuid4(),
+                investigation_id=package.investigation_id,
+                package_id=package_id,
+                package_version=value.package_version,
+                stage={
+                    "approve": "human_approved",
+                    "reject": "human_rejected",
+                    "request_revision": "revision_requested",
+                }[value.action],
+                actor="human",
+                summary=(
+                    f"Human reviewer recorded {value.action.replace('_', ' ')}. "
+                    "No operational change was applied."
+                ),
+                occurred_at=value.decided_at,
+            )
+            db.execute(
+                "INSERT INTO level2_events VALUES(?,?,?,?,?,?)",
+                (
+                    str(event.event_id),
+                    str(event.investigation_id),
+                    str(event.package_id),
+                    event.package_version,
+                    event.stage,
+                    event.model_dump_json(),
+                ),
+            )
+            return self._approval_package(db, package_id)
+
+    def level2_events(self, investigation_id: UUID):
+        from app.remediation.models import Level2Event
+
+        with self._connection() as db:
+            rows = db.execute(
+                "SELECT payload FROM level2_events WHERE investigation_id=? ORDER BY rowid",
+                (str(investigation_id),),
+            )
+            values = [Level2Event.model_validate_json(row[0]) for row in rows]
+        if any(event.investigation_id != investigation_id for event in values):
+            raise ValueError("inconsistent Level 2 event history")
+        return values
 
     def list_evidence(
         self,

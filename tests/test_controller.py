@@ -293,7 +293,7 @@ def test_database_upgrade_and_stale_snapshot(tmp_path):
     assert store.checkpoint(state.investigation_id) is None
     result = investigate(state, store, gateway, newer)
     with store._connection() as db:
-        assert db.execute("PRAGMA user_version").fetchone()[0] == 4
+        assert db.execute("PRAGMA user_version").fetchone()[0] == 6
         db.execute(
             "UPDATE checkpoints SET payload=json_set(payload,'$.history_digest','bad') WHERE seq=?",
             (result.sequence,),

@@ -7,6 +7,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "biome lint src",
     "test": "node tests/examine.mjs",
+    "test:level2": "node tests/level2.mjs",
     "test:live": "node tests/live-source.mjs",
     "render:design": "node scripts/render-design-pdf.mjs"
   },

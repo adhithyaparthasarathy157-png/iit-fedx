@@ -110,6 +110,29 @@ export type Trace = {
 	decision_summaries: string[];
 	reasoning_mode: Mode;
 	execution: Report["execution"];
+	level2_events?: Level2Event[];
+};
+export type Level2Event = {
+	event_id: string;
+	investigation_id: string;
+	package_id: string;
+	package_version: number;
+	stage:
+		| "eligibility_assessed"
+		| "remediation_proposed"
+		| "risk_assessed"
+		| "impact_assessed"
+		| "validation_planned"
+		| "rollback_planned"
+		| "safety_checked"
+		| "package_generated"
+		| "awaiting_human_review"
+		| "human_approved"
+		| "human_rejected"
+		| "revision_requested";
+	actor: "nexus" | "human";
+	summary: string;
+	occurred_at: string;
 };
 export type Signal = {
 	source: string;
@@ -641,6 +664,8 @@ export const api = {
 			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify(signal),
 		}),
+	level2Events: (id: string) =>
+		request<Level2Event[]>(`/investigations/${id}/level2-events`),
 	workspace: async (id: string) => {
 		if (!/^[a-f0-9-]{36}$/i.test(id))
 			throw new Error("Investigation not found.");
