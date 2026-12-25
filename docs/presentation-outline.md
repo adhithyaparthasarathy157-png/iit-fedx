@@ -38,8 +38,8 @@
 
 ## 7. Evaluation and security
 
-- The separately authored 16-case unfamiliar set scored 10/16 detection, 12/16 exact domains, 8/12 top hypotheses and 1/2 expected roots.
-- 21/21 cited references resolved and 16/16 investigations stayed in bounds; zero model calls. Level 2 approval safety is covered by focused workflow tests, not this Level 1 scorer.
+- The separately authored 16-case unfamiliar set scored 9/16 detection, 11/16 exact domains, 7/12 top hypotheses and 0/2 expected roots with the unchanged answer key.
+- 16/16 cited references resolved and 16/16 investigations stayed in bounds; zero model calls. Level 2 approval safety is covered by focused workflow tests, not this Level 1 scorer.
 - Limits, masking, investigation isolation and read-only tools have targeted tests. The dataset is not blind.
 
 ## 8. Limitations and next work

@@ -283,22 +283,21 @@ separate answer key before reviewing implementation-specific diagnosis rules.
 The observations and labels are in `evaluation/competition/`; the existing
 Level 1 scorer ran the execution first and read labels afterward. The first
 attempt exposed that the observation timestamps were outside the scorer's
-fixed policy window. Observation times were aligned to that documented window.
-One schema case was also made explicit about its table and execution
-correlation, both of which its expected causal claim requires; the answer
-claim's evidence IDs were normalized to the scorer's sorted format. Results
-below use temporary SQLite stores and zero model calls.
+fixed policy window. Observation times alone were aligned to that documented
+window; the independently authored observations otherwise remain unchanged,
+and the answer key was not edited after evaluation. Results below use
+temporary SQLite stores and zero model calls.
 
 | Metric | Result |
 | --- | ---: |
-| Detection agreement | 10/16 |
-| Exact failure domains | 12/16 |
-| Severity agreement | 10/16 |
-| Top hypothesis | 8/12 |
-| Expected root causes | 1/2 |
-| Expected verified causal links | 6/11 |
+| Detection agreement | 9/16 |
+| Exact failure domains | 11/16 |
+| Severity agreement | 9/16 |
+| Top hypothesis | 7/12 |
+| Expected root causes | 0/2 |
+| Expected verified causal links | 5/11 |
 | Correctly inconclusive | 2/2 |
-| Valid citations | 21/21 cited references |
+| Valid citations | 16/16 cited references |
 | Bounded investigations | 16/16 |
 | Model calls | 0 |
 

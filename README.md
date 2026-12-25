@@ -82,7 +82,7 @@ and trace are replayed from recorded events. No remediation endpoints exist.
 - [Four-minute walkthrough](docs/demo-script.md), [usage and attribution](docs/usage-declaration.md), [eight-slide outline](docs/presentation-outline.md) and [examination checklist](docs/submission/submission-checklist.md)
 - [Controlled operations demo](examples/controlled-ops-demo.md), [sample Level 2 JSON package](docs/submission/sample-reports/controlled-ops-level2.json) and [human-readable package](docs/submission/sample-reports/controlled-ops-level2.md)
 - [Screenshots](docs/submission/screenshots/), [sample reports](docs/submission/sample-reports/) and [tool traces](docs/submission/investigation-traces/)
-- [Evaluation](docs/evaluation.md) records historical results and a separate 16-case unfamiliar-evidence run. The latest corrected run scored 10/16 on detection and 1/2 on expected root cause; it is visible synthetic data, not an organizer-held set.
+- [Evaluation](docs/evaluation.md) records historical results and a separate 16-case unfamiliar-evidence run. The final unchanged-label run scored 9/16 on detection and 0/2 on expected root cause; it is visible synthetic data, not an organizer-held set.
 
 `app/` contains the API, adapters, gateway, controller, persistence, diagnosis,
 recommendation and approval workflow.

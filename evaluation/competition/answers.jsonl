@@ -1,4 +1,4 @@
-{"id":"c01_contract_drop","status":"confirmed","domains":["schema_contract"],"severity":"medium","primary":"schema_contract","root":"schema_contract","links":[["originating_root_cause","schema_contract","schema-watch","schema-watch",["l1","s_new","s_old"]]]}
+{"id":"c01_contract_drop","status":"confirmed","domains":["schema_contract"],"severity":"medium","primary":"schema_contract","root":"schema_contract","links":[["originating_root_cause","schema_contract","schema-watch","schema-watch",["l1","s_old","s_new"]]]}
 {"id":"c02_sql_only","status":"confirmed","domains":["sql_transformation"],"severity":"medium","primary":"sql_transformation","root":null,"links":[["proximate_failure","sql_transformation","query-compiler","query-compiler",["l2"]]]}
 {"id":"c03_permission","status":"confirmed","domains":["authorization"],"severity":"medium","primary":"authorization","root":null,"links":[["proximate_failure","authorization","identity-proxy","identity-proxy",["l3"]]]}
 {"id":"c04_throttle","status":"confirmed","domains":["rate_limit"],"severity":"medium","primary":"rate_limit","root":null,"links":[["proximate_failure","rate_limit","event-bridge","event-bridge",["l4"]]]}
