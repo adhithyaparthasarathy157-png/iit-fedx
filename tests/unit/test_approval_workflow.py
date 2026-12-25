@@ -26,6 +26,8 @@ def test_package_is_grounded_versioned_exportable_and_reviewable(tmp_path: Path)
     plan = client.get(f"/investigations/{investigation_id}/remediation")
     assert plan.status_code == 200
     assert plan.json()["eligibility"] == "eligible"
+    assert plan.json()["approval_eligible"] is True
+    assert plan.json()["approval_ready"] is True
     evidence = {item["evidence_id"] for item in report["evidence_references"]}
     assert set(plan.json()["recommendation"]["evidence_ids"]) <= evidence
 
@@ -33,6 +35,7 @@ def test_package_is_grounded_versioned_exportable_and_reviewable(tmp_path: Path)
     assert created.status_code == 201
     package = created.json()
     assert package["review_status"] == "pending_review"
+    assert package["plan"]["approval_ready"] is True
     assert package["causal_chain"]
     assert package["causal_claim_ids"]
     assert len(package["causal_chain"]) == len(package["causal_claim_ids"])
@@ -231,8 +234,13 @@ def test_backend_approval_rechecks_each_safety_check(tmp_path: Path) -> None:
     )
     unsafe_plan = plan.model_copy(update={"safety_checks": failed_checks})
     assert not unsafe_plan.approval_ready
+    assert unsafe_plan.approval_eligible
+    assert unsafe_plan.model_dump(mode="json")["approval_ready"] is False
     unsafe_package = package.model_copy(update={"plan": unsafe_plan})
     store.save_approval_package(unsafe_package)
+    persisted = client.get(f"/approval-packages/{package.package_id}").json()
+    assert persisted["plan"]["approval_eligible"] is True
+    assert persisted["plan"]["approval_ready"] is False
 
     result = client.post(
         f"/approval-packages/{package.package_id}/review",

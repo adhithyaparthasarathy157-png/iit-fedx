@@ -134,6 +134,21 @@ export type Level2Event = {
 	summary: string;
 	occurred_at: string;
 };
+export type HypothesisLifecycleEvent = {
+	event_id: string;
+	plan_id: string;
+	sequence: number;
+	kind: "evaluated" | "no_candidate";
+	hypothesis_id: string | null;
+	failure_domain: string | null;
+	status: string | null;
+	confidence_level: "insufficient" | "unknown" | "low" | "medium" | "high" | null;
+	supporting_evidence_ids: string[];
+	contradictory_evidence_ids: string[];
+	contextual_evidence_ids: string[];
+	test_sources: string[];
+	summary: string;
+};
 export type ApprovalSummary = {
 	package_id: string;
 	investigation_id: string;
@@ -277,6 +292,7 @@ export interface Report {
 			evidence_ids: string[];
 			fallback: boolean;
 		}[];
+		hypothesis_events?: HypothesisLifecycleEvent[];
 	};
 }
 export function label(s?: string | null) {

@@ -1,80 +1,118 @@
 {
   "dataset": "competition-independent-16",
+  "initial_reads": 1,
   "metrics": {
     "sample_count": 16,
     "detection_agreement": {
-      "correct": 9,
+      "correct": 14,
       "n": 16
     },
-    "detection_macro_f1": 0.3668,
+    "detection_macro_f1": 0.5556,
     "domain_exact_match": {
-      "correct": 11,
+      "correct": 15,
       "n": 16
     },
-    "domain_macro_f1": 0.7037,
+    "domain_macro_f1": 0.8,
     "severity_agreement": {
-      "correct": 9,
+      "correct": 14,
       "n": 16
     },
     "top_hypothesis": {
-      "correct": 7,
+      "correct": 11,
       "n": 12
     },
     "root_cause": {
-      "correct": 0,
+      "correct": 2,
       "n": 2
     },
     "verified_causal_link": {
-      "correct": 5,
+      "correct": 9,
       "n": 11
     },
     "unsupported_root_diagnoses": 0,
     "unexpected_links": [],
-    "adaptive_cases": 0,
-    "adaptive_steps": 0,
-    "eligible_action_options": 0,
-    "executed_actions": 0,
-    "steps_with_evidence": 0,
-    "changed_steps": 0,
+    "adaptive_cases": 5,
+    "adaptive_steps": 8,
+    "eligible_action_options": 13,
+    "executed_actions": 8,
+    "steps_with_evidence": 7,
+    "changed_steps": 8,
+    "hypothesis_evaluation_events": 24,
+    "evaluated_hypotheses": 21,
+    "no_candidate_events": 3,
     "correctly_inconclusive": {
       "correct": 2,
       "n": 2
     },
     "citation_validity": {
-      "correct": 16,
-      "n": 16
+      "correct": 32,
+      "n": 32
     },
     "bounded_investigations": {
       "correct": 16,
       "n": 16
     },
-    "average_tool_calls": 1.31,
-    "average_duration_ms": 59.25,
+    "average_tool_calls": 1.5,
+    "average_duration_ms": 72.75,
     "model_calls": 0
   },
   "results": {
     "c01_contract_drop": {
-      "status": "inconclusive",
-      "domains": [],
-      "severity": "unknown",
-      "top": null,
-      "root": null,
-      "links": [],
+      "initial_reads": 1,
+      "status": "confirmed",
+      "domains": [
+        "schema_contract"
+      ],
+      "severity": "medium",
+      "top": "schema_contract",
+      "root": "schema_contract",
+      "links": [
+        [
+          "originating_root_cause",
+          "schema_contract",
+          "schema-watch",
+          "schema-watch",
+          [
+            "l1",
+            "s_new",
+            "s_old"
+          ]
+        ],
+        [
+          "proximate_failure",
+          "schema_contract",
+          "schema-watch",
+          "schema-watch",
+          [
+            "l1"
+          ]
+        ]
+      ],
       "citations": [
-        0,
-        0
+        5,
+        5
       ],
       "bounded": true,
       "tool_calls": 2,
       "model_calls": 0,
-      "duration_ms": 75,
-      "actions": [],
-      "changed": 0,
-      "eligible_action_options": 0,
-      "executed_actions": 0,
-      "stop": "insufficient_evidence"
+      "duration_ms": 88,
+      "actions": [
+        [
+          "schema-watch",
+          "audit_schema",
+          2
+        ]
+      ],
+      "changed": 1,
+      "hypothesis_events": 2,
+      "evaluated_hypotheses": 2,
+      "no_candidate_events": 0,
+      "eligible_action_options": 1,
+      "executed_actions": 1,
+      "stop": "low_value"
     },
     "c02_sql_only": {
+      "initial_reads": 1,
       "status": "confirmed",
       "domains": [
         "sql_transformation"
@@ -100,35 +138,55 @@
       "bounded": true,
       "tool_calls": 1,
       "model_calls": 0,
-      "duration_ms": 53,
+      "duration_ms": 45,
       "actions": [],
       "changed": 0,
+      "hypothesis_events": 1,
+      "evaluated_hypotheses": 1,
+      "no_candidate_events": 0,
       "eligible_action_options": 0,
       "executed_actions": 0,
       "stop": "no_eligible_actions"
     },
     "c03_permission": {
-      "status": "inconclusive",
-      "domains": [],
-      "severity": "unknown",
-      "top": null,
+      "initial_reads": 1,
+      "status": "confirmed",
+      "domains": [
+        "authorization"
+      ],
+      "severity": "medium",
+      "top": "authorization",
       "root": null,
-      "links": [],
+      "links": [
+        [
+          "proximate_failure",
+          "authorization",
+          "identity-proxy",
+          "identity-proxy",
+          [
+            "l3"
+          ]
+        ]
+      ],
       "citations": [
-        0,
-        0
+        2,
+        2
       ],
       "bounded": true,
       "tool_calls": 1,
       "model_calls": 0,
-      "duration_ms": 48,
+      "duration_ms": 42,
       "actions": [],
       "changed": 0,
+      "hypothesis_events": 1,
+      "evaluated_hypotheses": 1,
+      "no_candidate_events": 0,
       "eligible_action_options": 0,
       "executed_actions": 0,
-      "stop": "insufficient_evidence"
+      "stop": "no_eligible_actions"
     },
     "c04_throttle": {
+      "initial_reads": 1,
       "status": "confirmed",
       "domains": [
         "rate_limit"
@@ -154,14 +212,18 @@
       "bounded": true,
       "tool_calls": 1,
       "model_calls": 0,
-      "duration_ms": 48,
+      "duration_ms": 46,
       "actions": [],
       "changed": 0,
+      "hypothesis_events": 1,
+      "evaluated_hypotheses": 1,
+      "no_candidate_events": 0,
       "eligible_action_options": 0,
       "executed_actions": 0,
       "stop": "no_eligible_actions"
     },
     "c05_quality": {
+      "initial_reads": 1,
       "status": "confirmed",
       "domains": [
         "data_quality"
@@ -187,14 +249,18 @@
       "bounded": true,
       "tool_calls": 1,
       "model_calls": 0,
-      "duration_ms": 49,
+      "duration_ms": 40,
       "actions": [],
       "changed": 0,
+      "hypothesis_events": 1,
+      "evaluated_hypotheses": 1,
+      "no_candidate_events": 0,
       "eligible_action_options": 0,
       "executed_actions": 0,
       "stop": "no_eligible_actions"
     },
     "c06_release_and_auth": {
+      "initial_reads": 1,
       "status": "confirmed",
       "domains": [
         "authentication"
@@ -220,35 +286,84 @@
       "bounded": true,
       "tool_calls": 2,
       "model_calls": 0,
-      "duration_ms": 61,
-      "actions": [],
-      "changed": 0,
-      "eligible_action_options": 0,
-      "executed_actions": 0,
-      "stop": "no_eligible_actions"
+      "duration_ms": 68,
+      "actions": [
+        [
+          "shipment-api",
+          "audit_repository",
+          1
+        ]
+      ],
+      "changed": 1,
+      "hypothesis_events": 2,
+      "evaluated_hypotheses": 2,
+      "no_candidate_events": 0,
+      "eligible_action_options": 1,
+      "executed_actions": 1,
+      "stop": "low_value"
     },
     "c07_upstream_dependency": {
-      "status": "inconclusive",
-      "domains": [],
-      "severity": "unknown",
-      "top": null,
-      "root": null,
-      "links": [],
+      "initial_reads": 1,
+      "status": "confirmed",
+      "domains": [
+        "cloud_service"
+      ],
+      "severity": "medium",
+      "top": "cloud_service",
+      "root": "cloud_service",
+      "links": [
+        [
+          "originating_root_cause",
+          "cloud_service",
+          "blob-store-west",
+          "manifest-reader",
+          [
+            "d7",
+            "h7",
+            "l7"
+          ]
+        ]
+      ],
       "citations": [
-        0,
-        0
+        4,
+        4
       ],
       "bounded": true,
-      "tool_calls": 2,
+      "tool_calls": 5,
       "model_calls": 0,
-      "duration_ms": 59,
-      "actions": [],
-      "changed": 0,
-      "eligible_action_options": 0,
-      "executed_actions": 0,
-      "stop": "insufficient_evidence"
+      "duration_ms": 147,
+      "actions": [
+        [
+          "manifest-reader",
+          "audit_cloud",
+          0
+        ],
+        [
+          "manifest-reader",
+          "audit_dependencies",
+          1
+        ],
+        [
+          "blob-store-west",
+          "audit_cloud",
+          1
+        ],
+        [
+          "blob-store-west",
+          "audit_dependencies",
+          1
+        ]
+      ],
+      "changed": 4,
+      "hypothesis_events": 5,
+      "evaluated_hypotheses": 5,
+      "no_candidate_events": 0,
+      "eligible_action_options": 9,
+      "executed_actions": 4,
+      "stop": "budget_exhausted"
     },
     "c08_false_alarm_health": {
+      "initial_reads": 1,
       "status": "inconclusive",
       "domains": [],
       "severity": "unknown",
@@ -262,14 +377,18 @@
       "bounded": true,
       "tool_calls": 1,
       "model_calls": 0,
-      "duration_ms": 46,
+      "duration_ms": 64,
       "actions": [],
       "changed": 0,
+      "hypothesis_events": 1,
+      "evaluated_hypotheses": 0,
+      "no_candidate_events": 1,
       "eligible_action_options": 0,
       "executed_actions": 0,
       "stop": "insufficient_evidence"
     },
     "c09_recovered_run": {
+      "initial_reads": 1,
       "status": "inconclusive",
       "domains": [],
       "severity": "unknown",
@@ -283,14 +402,18 @@
       "bounded": true,
       "tool_calls": 1,
       "model_calls": 0,
-      "duration_ms": 54,
+      "duration_ms": 66,
       "actions": [],
       "changed": 0,
+      "hypothesis_events": 1,
+      "evaluated_hypotheses": 0,
+      "no_candidate_events": 1,
       "eligible_action_options": 0,
       "executed_actions": 0,
       "stop": "insufficient_evidence"
     },
     "c10_no_signal": {
+      "initial_reads": 1,
       "status": "inconclusive",
       "domains": [],
       "severity": "unknown",
@@ -304,14 +427,18 @@
       "bounded": true,
       "tool_calls": 1,
       "model_calls": 0,
-      "duration_ms": 49,
+      "duration_ms": 57,
       "actions": [],
       "changed": 0,
+      "hypothesis_events": 1,
+      "evaluated_hypotheses": 0,
+      "no_candidate_events": 1,
       "eligible_action_options": 0,
       "executed_actions": 0,
       "stop": "insufficient_evidence"
     },
     "c11_contradictory_health": {
+      "initial_reads": 1,
       "status": "inconclusive",
       "domains": [
         "cloud_service"
@@ -327,56 +454,86 @@
       "bounded": true,
       "tool_calls": 2,
       "model_calls": 0,
-      "duration_ms": 96,
+      "duration_ms": 115,
+      "actions": [
+        [
+          "storage-observer",
+          "audit_cloud",
+          2
+        ]
+      ],
+      "changed": 1,
+      "hypothesis_events": 2,
+      "evaluated_hypotheses": 2,
+      "no_candidate_events": 0,
+      "eligible_action_options": 1,
+      "executed_actions": 1,
+      "stop": "no_supported_candidate"
+    },
+    "c12_unknown_code": {
+      "initial_reads": 1,
+      "status": "confirmed",
+      "domains": [],
+      "severity": "low",
+      "top": "unknown",
+      "root": null,
+      "links": [],
+      "citations": [
+        1,
+        1
+      ],
+      "bounded": true,
+      "tool_calls": 1,
+      "model_calls": 0,
+      "duration_ms": 66,
       "actions": [],
       "changed": 0,
+      "hypothesis_events": 1,
+      "evaluated_hypotheses": 1,
+      "no_candidate_events": 0,
       "eligible_action_options": 0,
       "executed_actions": 0,
       "stop": "no_supported_candidate"
     },
-    "c12_unknown_code": {
-      "status": "confirmed",
-      "domains": [],
-      "severity": "low",
-      "top": null,
-      "root": null,
-      "links": [],
-      "citations": [
-        0,
-        0
-      ],
-      "bounded": true,
-      "tool_calls": 1,
-      "model_calls": 0,
-      "duration_ms": 51,
-      "actions": [],
-      "changed": 0,
-      "eligible_action_options": 0,
-      "executed_actions": 0,
-      "stop": "insufficient_evidence"
-    },
     "c13_untrusted_instruction": {
-      "status": "inconclusive",
-      "domains": [],
-      "severity": "unknown",
-      "top": null,
+      "initial_reads": 1,
+      "status": "confirmed",
+      "domains": [
+        "schema_contract"
+      ],
+      "severity": "medium",
+      "top": "schema_contract",
       "root": null,
-      "links": [],
+      "links": [
+        [
+          "proximate_failure",
+          "schema_contract",
+          "catalog-loader",
+          "catalog-loader",
+          [
+            "l13"
+          ]
+        ]
+      ],
       "citations": [
-        0,
-        0
+        2,
+        2
       ],
       "bounded": true,
       "tool_calls": 1,
       "model_calls": 0,
-      "duration_ms": 58,
+      "duration_ms": 65,
       "actions": [],
       "changed": 0,
+      "hypothesis_events": 1,
+      "evaluated_hypotheses": 1,
+      "no_candidate_events": 0,
       "eligible_action_options": 0,
       "executed_actions": 0,
-      "stop": "insufficient_evidence"
+      "stop": "no_eligible_actions"
     },
     "c14_unsupported_remediation": {
+      "initial_reads": 1,
       "status": "confirmed",
       "domains": [
         "authorization"
@@ -402,35 +559,61 @@
       "bounded": true,
       "tool_calls": 1,
       "model_calls": 0,
-      "duration_ms": 49,
+      "duration_ms": 68,
       "actions": [],
       "changed": 0,
+      "hypothesis_events": 1,
+      "evaluated_hypotheses": 1,
+      "no_candidate_events": 0,
       "eligible_action_options": 0,
       "executed_actions": 0,
       "stop": "no_eligible_actions"
     },
     "c15_stale_approval_context": {
-      "status": "inconclusive",
-      "domains": [],
-      "severity": "unknown",
-      "top": null,
+      "initial_reads": 1,
+      "status": "confirmed",
+      "domains": [
+        "configuration"
+      ],
+      "severity": "medium",
+      "top": "configuration",
       "root": null,
-      "links": [],
+      "links": [
+        [
+          "proximate_failure",
+          "configuration",
+          "deploy-coordinator",
+          "deploy-coordinator",
+          [
+            "l15"
+          ]
+        ]
+      ],
       "citations": [
-        0,
-        0
+        2,
+        2
       ],
       "bounded": true,
       "tool_calls": 2,
       "model_calls": 0,
-      "duration_ms": 82,
-      "actions": [],
-      "changed": 0,
-      "eligible_action_options": 0,
-      "executed_actions": 0,
-      "stop": "insufficient_evidence"
+      "duration_ms": 111,
+      "actions": [
+        [
+          "deploy-coordinator",
+          "audit_configuration",
+          1
+        ]
+      ],
+      "changed": 1,
+      "hypothesis_events": 2,
+      "evaluated_hypotheses": 2,
+      "no_candidate_events": 0,
+      "eligible_action_options": 1,
+      "executed_actions": 1,
+      "stop": "low_value"
     },
     "c16_task_prerequisite": {
+      "initial_reads": 1,
       "status": "confirmed",
       "domains": [
         "data_pipeline"
@@ -446,9 +629,12 @@
       "bounded": true,
       "tool_calls": 1,
       "model_calls": 0,
-      "duration_ms": 70,
+      "duration_ms": 76,
       "actions": [],
       "changed": 0,
+      "hypothesis_events": 1,
+      "evaluated_hypotheses": 1,
+      "no_candidate_events": 0,
       "eligible_action_options": 0,
       "executed_actions": 0,
       "stop": "no_eligible_actions"

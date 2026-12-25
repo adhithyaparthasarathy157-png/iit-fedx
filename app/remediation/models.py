@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Literal
 from uuid import UUID
 
-from pydantic import AwareDatetime, Field, model_validator
+from pydantic import AwareDatetime, Field, computed_field, model_validator
 
 from app.schemas.base import StrictModel
 from app.schemas.signal import AbnormalSignal
@@ -153,6 +153,7 @@ class RemediationPlan(StrictModel, frozen=True):
             raise ValueError("approval eligibility requires a complete recommendation")
         return self
 
+    @computed_field
     @property
     def approval_ready(self) -> bool:
         """Single backend readiness predicate used for package status and decisions."""

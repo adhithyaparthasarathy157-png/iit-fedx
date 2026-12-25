@@ -55,7 +55,12 @@ versioned approval package. NEXUS records a reviewer decision but provides no
 operational remediation, deployment or rollback endpoint. The [controlled
 local operations demo](examples/controlled-ops-demo.md) exercises a disposable
 shipment processor and a scoped read-only catalog using observed logs and
-schema history; it is not a production integration.
+schema history; it is not a production integration. From the repository root,
+start the complete controlled demo in PowerShell with:
+
+```powershell
+.\scripts\start-controlled-demo.ps1
+```
 
 ```mermaid
 flowchart LR
@@ -82,7 +87,7 @@ and trace are replayed from recorded events. No remediation endpoints exist.
 - [Four-minute walkthrough](docs/demo-script.md), [usage and attribution](docs/usage-declaration.md), [eight-slide outline](docs/presentation-outline.md) and [examination checklist](docs/submission/submission-checklist.md)
 - [Controlled operations demo](examples/controlled-ops-demo.md), [sample Level 2 JSON package](docs/submission/sample-reports/controlled-ops-level2.json) and [human-readable package](docs/submission/sample-reports/controlled-ops-level2.md)
 - [Screenshots](docs/submission/screenshots/), [sample reports](docs/submission/sample-reports/) and [tool traces](docs/submission/investigation-traces/)
-- [Evaluation](docs/evaluation.md) records historical results and a separate 16-case unfamiliar-evidence run. The final unchanged-label run scored 9/16 on detection and 0/2 on expected root cause; it is visible synthetic data, not an organizer-held set.
+- [Evaluation](docs/evaluation.md) records historical results and the separate 16-case unfamiliar-evidence run. The latest unchanged-label result scored 14/16 on detection, 15/16 exact domains, 2/2 expected roots, recorded eight bounded controller follow-up steps and persisted 24 hypothesis lifecycle events; it is visible synthetic data, not an organizer-held set. The competition runner made zero model calls.
 
 `app/` contains the API, adapters, gateway, controller, persistence, diagnosis,
 recommendation and approval workflow.

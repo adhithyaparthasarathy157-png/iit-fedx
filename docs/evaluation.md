@@ -280,29 +280,38 @@ it is not evidence that replanning is effective.
 
 An independent worker authored 16 unfamiliar Level 1 observations and a
 separate answer key before reviewing implementation-specific diagnosis rules.
-The observations and labels are in `evaluation/competition/`; the existing
-Level 1 scorer ran the execution first and read labels afterward. The first
-attempt exposed that the observation timestamps were outside the scorer's
-fixed policy window. Observation times alone were aligned to that documented
-window; the independently authored observations otherwise remain unchanged,
-and the answer key was not edited after evaluation. Results below use
-temporary SQLite stores and zero model calls.
+The observations and labels are in `evaluation/competition/`. The runner uses
+the application composition `investigate_incident` with temporary SQLite
+stores, one initial catalog read and bounded controller follow-up reads. It
+completes every execution before opening the answer key. Only observation
+timestamps were aligned to the scorer's documented policy window; the original
+answer labels were retained. Causal evidence IDs are compared as sets because
+their ordering has no semantic meaning.
 
-| Metric | Result |
+| Metric | Final result |
 | --- | ---: |
-| Detection agreement | 9/16 |
-| Exact failure domains | 11/16 |
-| Severity agreement | 9/16 |
-| Top hypothesis | 7/12 |
-| Expected root causes | 0/2 |
-| Expected verified causal links | 5/11 |
+| Detection agreement / macro F1 | 14/16 / 0.5556 |
+| Exact failure domains / macro F1 | 15/16 / 0.8000 |
+| Severity agreement | 14/16 |
+| Top hypothesis | 11/12 |
+| Expected root causes | 2/2 |
+| Expected verified causal links | 9/11 |
+| Unsupported root diagnoses / unexpected links | 0 / 0 |
 | Correctly inconclusive | 2/2 |
-| Valid citations | 16/16 cited references |
+| Valid cited references | 32/32 |
 | Bounded investigations | 16/16 |
+| Adaptive cases / steps | 5/16 / 8 |
+| Adaptive steps with evidence / changed plans | 7/8 / 8/8 |
+| Persisted hypothesis lifecycle events | 24 total: 21 candidate evaluations, 3 no-candidate outcomes |
+| Average total tool calls | 1.50 |
 | Model calls | 0 |
 
-This score exposes weak handling of several unfamiliar mechanisms and causes.
-The scorer measures Level 1 outputs; it does not measure stale-package review,
-revision quality or approval enforcement. Those remain covered by focused
-approval workflow tests, not by this data set. The cases are developer-visible
-and do not establish performance on organizer-held incidents.
+The two detection and severity misses are cases labeled false alarm from one
+earlier healthy check and one successful run without a recorded preceding
+alert or failure. The available records do not establish those expected labels,
+so NEXUS abstains. One exact-domain miss remains on the stale approval revision
+case: the generic classifier reports configuration while the answer key labels
+application code. Root and causal coverage improved on both root-labeled
+cases. This visible synthetic set is not an organizer-held or blind test; it
+does not measure Level 2 recommendation quality or external-provider
+performance.

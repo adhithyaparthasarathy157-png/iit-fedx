@@ -90,6 +90,7 @@ export type Level2Plan = {
 	};
 	safety_checks: { name: string; passed: boolean; detail: string }[];
 	approval_eligible: boolean;
+	approval_ready: boolean;
 	eligibility_reasons: string[];
 };
 export type ApprovalPackage = {
@@ -508,7 +509,7 @@ export function Level2Panel({
 						<div className="stack review-form">
 							<label>Reviewer name (optional)<input value={reviewer} onChange={(event) => setReviewer(event.target.value)} maxLength={200} /></label>
 							<label>Reviewer feedback<textarea value={comments} onChange={(event) => setComments(event.target.value)} maxLength={4000} rows={4} /></label>
-							<div className="row"><button className="primary" type="button" disabled={busy || !plan.approval_eligible} onClick={() => void review("approve")}><Check /> Approve recommendation</button><button type="button" disabled={busy || comments.trim().length < 3} onClick={() => void review("reject")}>Reject</button><button type="button" disabled={busy || comments.trim().length < 3} onClick={() => void review("request_revision")}>Request revision</button></div>
+							<div className="row"><button className="primary" type="button" disabled={busy || !plan.approval_ready} onClick={() => void review("approve")}><Check /> Approve recommendation</button><button type="button" disabled={busy || comments.trim().length < 3} onClick={() => void review("reject")}>Reject</button><button type="button" disabled={busy || comments.trim().length < 3} onClick={() => void review("request_revision")}>Request revision</button></div>
 						</div>
 					)}
 					<p className="muted">Approval records a human decision only. It does not execute, deploy or apply any change.</p>

@@ -7,7 +7,7 @@ from pydantic import AwareDatetime, Field, model_validator
 
 from app.hypotheses.models import Hypothesis
 from app.schemas.base import StrictModel
-from app.schemas.enums import HypothesisStatus, ToolExecutionStatus
+from app.schemas.enums import FailureDomain, HypothesisStatus, ToolExecutionStatus
 from app.workflow.state import InvestigationBudget, UsageCounters
 
 
@@ -45,6 +45,42 @@ class HypothesisRevisionTrace(StrictModel, frozen=True):
     supporting_evidence_ids: tuple[UUID, ...] = ()
     contradictory_evidence_ids: tuple[UUID, ...] = ()
     contextual_evidence_ids: tuple[UUID, ...] = ()
+
+
+class HypothesisLifecycleRecord(StrictModel, frozen=True):
+    event_id: UUID
+    plan_id: UUID
+    sequence: int = Field(ge=0, le=1000)
+    kind: Literal["evaluated", "no_candidate"]
+    hypothesis_id: UUID | None = None
+    failure_domain: FailureDomain | None = None
+    status: HypothesisStatus | None = None
+    confidence_level: Literal["insufficient", "unknown", "low", "medium", "high"] | None = None
+    supporting_evidence_ids: tuple[UUID, ...] = ()
+    contradictory_evidence_ids: tuple[UUID, ...] = ()
+    contextual_evidence_ids: tuple[UUID, ...] = ()
+    test_sources: tuple[str, ...] = ()
+    summary: str = Field(min_length=1, max_length=1000)
+
+    @model_validator(mode="after")
+    def consistent(self):
+        if self.kind == "evaluated" and (
+            self.hypothesis_id is None
+            or self.failure_domain is None
+            or self.status is None
+            or self.confidence_level is None
+        ):
+            raise ValueError("evaluated hypothesis lifecycle record is incomplete")
+        if self.kind == "no_candidate" and (
+            self.hypothesis_id is not None
+            or self.failure_domain is not None
+            or self.status is not None
+            or self.supporting_evidence_ids
+            or self.contradictory_evidence_ids
+            or self.contextual_evidence_ids
+        ):
+            raise ValueError("no-candidate lifecycle record contains hypothesis data")
+        return self
 
 
 class ReasoningRecord(StrictModel, frozen=True):
@@ -117,12 +153,18 @@ class Checkpoint(StrictModel, frozen=True):
         "offline_deterministic"
     )
     reasoning_events: tuple[ReasoningRecord, ...] = Field(default=(), max_length=200)
+    hypothesis_events: tuple[HypothesisLifecycleRecord, ...] = Field(default=(), max_length=1000)
     active_hypotheses: tuple[Hypothesis, ...] = Field(default=(), max_length=256)
     outcome: Literal["running", "completed", "uncertain", "interrupted"] = "running"
     reason: Reason | None = None
 
     @model_validator(mode="after")
     def consistent(self):
+        plan_ids = {self.plan_id}
+        plan_ids.update(item.from_plan for item in self.steps)
+        plan_ids.update(item.to_plan for item in self.steps)
+        plan_ids.update(item.from_plan for item in self.reasoning_events if item.from_plan)
+        plan_ids.update(item.to_plan for item in self.reasoning_events if item.to_plan)
         transitions = [
             (item.sequence, item.from_plan, item.to_plan) for item in self.steps if item.sequence
         ]
@@ -135,6 +177,10 @@ class Checkpoint(StrictModel, frozen=True):
         if (
             len({(s.tool, s.resource) for s in self.steps}) != len(self.steps)
             or len({s.call_id for s in self.steps}) != len(self.steps)
+            or len({item.event_id for item in self.hypothesis_events})
+            != len(self.hypothesis_events)
+            or any(item.plan_id not in plan_ids for item in self.hypothesis_events)
+            or any(item.sequence > self.sequence for item in self.hypothesis_events)
             # A stop can accompany a result or follow it in a separate transaction.
             or self.sequence
             < 2 * (len(self.steps) + sum(bool(item.sequence) for item in self.reasoning_events))

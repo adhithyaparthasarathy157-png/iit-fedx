@@ -443,4 +443,6 @@ def plan_remediation(report: Report) -> RemediationPlan:
         approval_eligible=approval_eligible,
         eligibility_reasons=reasons,
     )
-    return RemediationPlan.model_validate(sanitize_value(result.model_dump(mode="json")))
+    return RemediationPlan.model_validate(
+        sanitize_value(result.model_dump(mode="json", exclude={"approval_ready"}))
+    )

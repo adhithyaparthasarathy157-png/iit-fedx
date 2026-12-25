@@ -21,7 +21,11 @@ def test_phase1b_independent_regression_set():
     paired_healthy = result["results"]["paired_provider_available"]
     assert paired_down["root"] == "cloud_service"
     assert paired_healthy["root"] is None
-    assert paired_down["changed"] > paired_healthy["changed"]
+    # Both runs read the same bounded sources; the retrieved health state must
+    # change the selected explanation and causal result.
+    assert paired_down["top"] == "cloud_service"
+    assert paired_healthy["top"] == "api_dependency"
+    assert paired_down["domains"] != paired_healthy["domains"]
 
     assert result["results"]["unique_unlabeled_type_transition"]["root"] == "schema_contract"
     assert result["results"]["ambiguous_unlabeled_type_transition"]["root"] is None

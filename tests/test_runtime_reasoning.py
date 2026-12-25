@@ -146,6 +146,8 @@ def test_provider_runs_inside_controller_and_cannot_execute_tools(tmp_path):
     assert result.usage.token_usage == 135
     assert result.reasoning_events[0].status == "succeeded"
     assert result.reasoning_events[0].selected_action_id == result.steps[0].action_id
+    assert result.hypothesis_events
+    assert any(event.kind == "evaluated" for event in result.hypothesis_events)
     assert result.steps[0].selection_method == "simulated_ai"
     assert result.steps[0].request_id == state.tool_calls[-1].request_id
     assert len(result.active_hypotheses) >= 1

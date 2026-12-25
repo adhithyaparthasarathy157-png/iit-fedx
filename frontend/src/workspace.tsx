@@ -788,6 +788,26 @@ function WorkflowReplay() {
 			sequence: event.sequence,
 			time: null,
 		})),
+		...(r.execution.hypothesis_events ?? []).map((event) => ({
+			id: `hypothesis-${event.event_id}`,
+			phase: "hypotheses" as const,
+			name:
+				event.kind === "no_candidate"
+					? "No hypothesis candidate recorded"
+					: `Hypothesis evaluated · ${label(event.failure_domain)}`,
+			explanation: presentText(event.summary),
+			status:
+				event.kind === "no_candidate"
+					? "No candidate"
+					: `${label(event.status)} · ${label(event.confidence_level)} confidence`,
+			evidence: [
+				...event.supporting_evidence_ids,
+				...event.contradictory_evidence_ids,
+				...event.contextual_evidence_ids,
+			],
+			sequence: event.sequence,
+			time: null,
+		})),
 		{
 			id: "investigation-report",
 			phase: "diagnosis",

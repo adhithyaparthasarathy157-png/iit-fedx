@@ -15,29 +15,23 @@ cloud integration.
 
 ## Start the producer and NEXUS
 
-From the repository root in PowerShell, prepare a new disposable directory:
+From the repository root in PowerShell, run one command:
 
 ```powershell
-$demoDir = Join-Path $env:TEMP 'nexus-controlled-ops-demo'
-.venv\Scripts\python.exe examples\controlled_ops_demo.py --workdir $demoDir --mode prepare
+.\scripts\start-controlled-demo.ps1
 ```
 
-In a second PowerShell window, configure NEXUS to read only that generated
-catalog, then start the app:
+The launcher prepares a fresh uniquely named directory under `$env:TEMP`,
+builds the application, starts NEXUS on loopback port 8019, waits for `/health`,
+and submits exactly one signal. It leaves NEXUS running for examination. To
+choose another free port, pass `-Port 8021`. Each run uses a new producer and
+review database, so a prior run is not overwritten.
 
-```powershell
-$env:INCIDENT_INTELLIGENCE_SOURCE_CATALOG_PATH = Join-Path $demoDir 'catalog'
-$env:INCIDENT_INTELLIGENCE_DATABASE_PATH = Join-Path $demoDir 'nexus.sqlite'
-$env:INCIDENT_INTELLIGENCE_REASONING_MODE = 'offline_deterministic'
-$env:INCIDENT_INTELLIGENCE_MODEL_PROVIDER = 'mock'
-.\scripts\start.ps1 -Port 8019
-```
-
-After Uvicorn reports ready, submit one signal using the first terminal:
-
-```powershell
-.venv\Scripts\python.exe examples\controlled_ops_demo.py --workdir $demoDir --mode investigate --nexus-url http://127.0.0.1:8019
-```
+The launcher explicitly selects offline deterministic reasoning, the mock
+provider configuration, and an empty API-key value for the child application
+process. It does not read a model credential from the environment or `.env`,
+and it makes no external model request. The report's diagnosis comes from the
+retrieved source records.
 
 The command checks that the report confirms a schema-contract failure, cites
 retrieved failure evidence, and verifies a root cause from the
@@ -47,7 +41,7 @@ rollback considerations, and approval package. Human review remains a final
 decision boundary; approving or rejecting is optional. No operational action
 is performed.
 
-For a fresh run, stop NEXUS, use a new `$demoDir`, prepare again, and restart
-with the new catalog path. The processor and its SQLite database are separate
-from NEXUS's review database. The NEXUS catalog reader only reads the generated
-JSON and JSONL files.
+For a fresh run, stop NEXUS and run the launcher again. The processor and its
+SQLite database are separate from NEXUS's review database. The NEXUS catalog
+reader only reads the generated JSON and JSONL files. The launcher prints the
+generated directory and server log paths for inspection.

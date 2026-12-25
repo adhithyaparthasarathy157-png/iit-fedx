@@ -38,6 +38,7 @@ sequenceDiagram
   C->>G: Select typed evidence reads
   G-->>C: Retrieved records and tool results
   C->>C: Assess, form hypotheses and plan bounded follow-ups
+  C-->>A: Persist hypothesis evaluations, revisions and read steps
   C->>V: Candidate diagnosis and citations
   V->>V: Recheck evidence identity, scope, causal links and uncertainty
   V-->>A: Persist report and recorded trace
@@ -54,7 +55,7 @@ Live file settings pair an explicit file path with an authorized resource name. 
 
 ## Causal verification, uncertainty and security
 
-Assessment validates evidence against the call that retrieved it. Causal claims must cite records in the current investigation and pass existing application verification. Time proximity alone does not establish causation. Missing, delayed, unavailable and contradictory observations remain explicit gaps. Confidence is ordinal, not a calibrated probability. The separately authored 16-case unfamiliar set scored 9/16 on detection, 7/12 on primary hypotheses and 0/2 on root causes in its corrected run. No blind or organizer evaluation has been performed.
+Assessment validates evidence against the call that retrieved it. Causal claims must cite records in the current investigation and pass existing application verification. Time proximity alone does not establish causation. Missing, delayed, unavailable and contradictory observations remain explicit gaps. Confidence is ordinal, not a calibrated probability. Hypothesis evaluations and no-candidate outcomes are persisted with plan identity and evidence references for replay. The latest unchanged-label 16-case unfamiliar set scored 14/16 on detection, 15/16 exact domains, 11/12 primary hypotheses, 2/2 roots and 9/11 verified links. Five cases generated eight adaptive follow-up reads; seven steps returned evidence. Twenty-four hypothesis lifecycle events were persisted. The run made zero model calls. The set is visible and synthetic, not blind or organizer-held.
 
 Inputs are bounded, schema-checked, sanitized and authorization-scoped. Error responses do not echo submitted content. No credentials are read or changed. The current connector is a local file, not GCP, OpenTelemetry or production streaming. Regex-style masking has limits; do not upload credentials or personal data. Authentication and multi-tenant access control are outside this local demo.
 

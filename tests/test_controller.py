@@ -136,6 +136,8 @@ def test_stops(tmp_path, rows, reason):
     result = investigate(*ctx)
     assert result.reason == reason and not result.steps
     assert result.outcome == "uncertain"
+    assert result.hypothesis_events
+    assert any(event.kind == "no_candidate" for event in result.hypothesis_events) == (not rows)
 
 
 def test_false_alarm(tmp_path):

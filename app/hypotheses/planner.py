@@ -7,18 +7,23 @@ from uuid import uuid5
 
 from app.adapters.models import Edge, History, Log, Schema
 from app.assessment.engine import assess_snapshot
+from app.assessment.log_failures import classify_log_failure
 from app.assessment.models import Assessment, Policy
 from app.evidence.store import SQLiteStore
 from app.hypotheses.models import ConfidenceAssessment
 from app.hypotheses.plan import Action, Candidate, InvestigationPlan
 from app.schemas.enums import FailureDomain as Domain
-from app.schemas.enums import IncidentStatus, ToolExecutionStatus
+from app.schemas.enums import HypothesisStatus, IncidentStatus, ToolExecutionStatus
 from app.tools.gateway import Gateway
 from app.tools.registry import OPERATIONS
 from app.workflow.state import InvestigationState
 
 # Predictions are tests of mechanisms, never incident-specific conclusions.
 MECHANISMS = {
+    Domain.AUTHENTICATION: (
+        "A credential or identity-token check may have rejected the request.",
+        ("configuration", "repository", "logs", "dependencies", "cloud"),
+    ),
     Domain.AUTHORIZATION: (
         "An access rule may have blocked the service identity.",
         ("configuration", "logs", "dependencies", "cloud"),
@@ -73,7 +78,7 @@ CHECK = {
 }
 
 
-def _candidates(a, points, created, calls):
+def _candidates(a, points, created, calls, signal_resource):
     rows = {key: (t, row, source) for t, key, row, source in points}
     groups = defaultdict(list)
     for item in a.domains:
@@ -167,8 +172,54 @@ def _candidates(a, points, created, calls):
                     rationale=reason,
                     uncertainty="Independent confirmation and causal order needed.",
                 ),
+                affected_resource=signal_resource,
             )
         )
+
+    if not result:
+        unclassified_errors = [
+            key
+            for key in a.references("support")
+            if isinstance(rows[key][1], Log)
+            and (rows[key][1].severity or "").casefold() in {"error", "fatal", "critical"}
+            and classify_log_failure(rows[key][1].message) is None
+        ]
+        if unclassified_errors:
+            hypothesis_id = uuid5(a.investigation_id, f"{a.signal_id}/{Domain.UNKNOWN}")
+            result.append(
+                Candidate(
+                    hypothesis_id=hypothesis_id,
+                    investigation_id=a.investigation_id,
+                    signal_id=a.signal_id,
+                    created_at=created,
+                    description=(
+                        "An unclassified operational error may indicate an incident; "
+                        "independent telemetry is needed to identify its mechanism."
+                    ),
+                    proposed_failure_domain=Domain.UNKNOWN,
+                    affected_resource=signal_resource,
+                    supporting_evidence_ids=sorted(set(unclassified_errors)),
+                    contradictory_evidence_ids=[],
+                    assumptions=("The recorded error affected the alerted operation.",),
+                    contextual_ids=(),
+                    alternatives=(),
+                    sources=tuple(sorted({rows[key][2] for key in unclassified_errors})),
+                    priority="secondary",
+                    test_sources=tuple(sorted(OPERATIONS)),
+                    required_additional_evidence=(
+                        "Retrieve one independent source with the same time or resource context.",
+                    ),
+                    status=HypothesisStatus.INCONCLUSIVE,
+                    confidence=ConfidenceAssessment(
+                        level="low",
+                        rationale=(
+                            "A severe error is recorded, but no supported failure mechanism "
+                            "matches its wording."
+                        ),
+                        uncertainty="Failure domain and causal context remain unknown.",
+                    ),
+                )
+            )
 
     def rank(h):
         # At equal confidence, an explicit operation error is more specific
@@ -198,7 +249,12 @@ def _actions(candidates, options, attempted, related_resources, signal_resource,
             for h in candidates
             if op in h.test_sources
             and h.status != "rejected"
-            and (h.affected_resource in {None, request.resource, signal_resource})
+            and (
+                h.affected_resource is None
+                or h.affected_resource == request.resource
+                or request.resource == signal_resource
+                or request.resource in related_resources
+            )
         ]
         if not targets:
             continue
@@ -301,7 +357,9 @@ def build_plan(
         raise ValueError("assessment does not match authorized snapshot")
     created = datetime.now(UTC)
     calls = list(state.tool_calls)
-    candidates, context = _candidates(verified, points, created, calls)
+    candidates, context = _candidates(
+        verified, points, created, calls, state.original_signal.resource_id
+    )
     support_ids = set(verified.references("support"))
     contrary_ids = set(verified.references("against"))
     context_ids = set(verified.references("context"))
@@ -355,6 +413,15 @@ def build_plan(
         {c.tool_name for c in calls if c.execution_status != ToolExecutionStatus.SUCCESS}
     )
     edges = [row for _, _, row, _ in points if isinstance(row, Edge)]
+    if edges:
+        options = [
+            option
+            for option in options
+            if not (
+                option.operation == "dependencies"
+                and option.resource == state.original_signal.resource_id
+            )
+        ]
     related_resources = {
         edge.resource
         for edge in edges
@@ -370,7 +437,7 @@ def build_plan(
     related_resources.update(_observed_related_resources(state, store, gateway, policy))
     attempted = {(c.tool_name, c.resource_id) for c in calls}
     actions = _actions(
-        candidates,
+        [candidate for candidate in candidates],
         options,
         attempted,
         related_resources,

@@ -14,6 +14,7 @@ from app.workflow.execution import Limits
 ROOT = Path(__file__).parent / "level1"
 POLICY = Policy(as_of="2026-04-01T11:03:00Z", authoritative_health_sources=["audit_cloud"])
 BOUNDS = Limits(iterations=4, total_calls=8, seconds=60, records=32)
+INITIAL_READS = 1
 
 
 def _load(filename, root=ROOT):
@@ -37,7 +38,7 @@ def _execute(case):
             registry,
             scope,
             POLICY,
-            initial_reads=2,
+            initial_reads=INITIAL_READS,
         )
         report = investigate_incident(signal, config, BOUNDS)
         cp = report.execution
@@ -76,6 +77,7 @@ def _execute(case):
                 ]
             )
     return {
+        "initial_reads": INITIAL_READS,
         "status": report.incident_status.value,
         "domains": sorted(domain.value for domain in report.failure_domains),
         "severity": report.severity.value,
@@ -94,6 +96,9 @@ def _execute(case):
         "duration_ms": report.execution_duration_ms,
         "actions": [[step.resource, step.tool, len(step.evidence)] for step in cp.steps],
         "changed": sum(step.decision_changed for step in cp.steps),
+        "hypothesis_events": len(cp.hypothesis_events),
+        "evaluated_hypotheses": sum(event.kind == "evaluated" for event in cp.hypothesis_events),
+        "no_candidate_events": sum(event.kind == "no_candidate" for event in cp.hypothesis_events),
         "eligible_action_options": eligible_action_options,
         "executed_actions": len(cp.steps),
         "stop": cp.reason,
@@ -124,8 +129,13 @@ def run(root=ROOT, dataset="level1-expanded"):
     domain_universe = sorted({v for row in domains + predicted_domains for v in row})
     root_cases = [key for key in ids if labels[key]["root"] is not None]
     top_cases = [key for key in ids if labels[key]["primary"] is not None]
-    expected = [(key, link) for key in ids for link in labels[key]["links"]]
-    emitted = [(key, link) for key in ids for link in results[key]["links"]]
+
+    def normalize_link(pair):
+        case_id, (role, domain, source, target, evidence) = pair
+        return case_id, (role, domain, source, target, tuple(sorted(evidence)))
+
+    expected = [normalize_link((key, link)) for key in ids for link in labels[key]["links"]]
+    emitted = [normalize_link((key, link)) for key in ids for link in results[key]["links"]]
     roots = [(key, link) for key, link in emitted if link[0] == "originating_root_cause"]
     correct_roots = sum(
         (key, link) in expected and results[key]["root"] == labels[key]["root"]
@@ -174,6 +184,11 @@ def run(root=ROOT, dataset="level1-expanded"):
         "executed_actions": sum(r["executed_actions"] for r in results.values()),
         "steps_with_evidence": sum(bool(a[2]) for a in actions),
         "changed_steps": sum(r["changed"] for r in results.values()),
+        "hypothesis_evaluation_events": sum(
+            result["hypothesis_events"] for result in results.values()
+        ),
+        "evaluated_hypotheses": sum(result["evaluated_hypotheses"] for result in results.values()),
+        "no_candidate_events": sum(result["no_candidate_events"] for result in results.values()),
         "correctly_inconclusive": {
             "correct": sum(
                 results[key]["status"] == labels[key]["status"] == "inconclusive" for key in ids
@@ -196,7 +211,12 @@ def run(root=ROOT, dataset="level1-expanded"):
         ),
         "model_calls": sum(result["model_calls"] for result in results.values()),
     }
-    return {"dataset": dataset, "metrics": metrics, "results": results}
+    return {
+        "dataset": dataset,
+        "initial_reads": INITIAL_READS,
+        "metrics": metrics,
+        "results": results,
+    }
 
 
 if __name__ == "__main__":

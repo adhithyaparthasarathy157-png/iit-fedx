@@ -371,8 +371,10 @@ class SQLiteStore:
         """Persist an immutable package snapshot for an existing investigation."""
         from app.remediation.models import ApprovalPackage
 
-        value = ApprovalPackage.model_validate(package.model_dump())
-        payload = value.model_dump_json()
+        value = ApprovalPackage.model_validate(
+            package.model_dump(exclude={"plan": {"approval_ready"}})
+        )
+        payload = value.model_dump_json(exclude={"plan": {"approval_ready"}})
         with self._connection() as db:
             db.execute("BEGIN IMMEDIATE")
             report = db.execute(

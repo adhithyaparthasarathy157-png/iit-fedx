@@ -144,7 +144,9 @@ def build_package(
         material_changes=material_changes,
     )
     usage = package.investigation_usage
-    sanitized = sanitize_value(package.model_dump(mode="json"))
+    sanitized = sanitize_value(
+        package.model_dump(mode="json", exclude={"plan": {"approval_ready"}})
+    )
     # These values are counters, not model credentials or token content.
     sanitized["investigation_usage"] = usage
     return ApprovalPackage.model_validate(sanitized)

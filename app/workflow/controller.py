@@ -4,7 +4,7 @@ import asyncio
 import hashlib
 import json
 from datetime import UTC, datetime, timedelta
-from uuid import UUID, uuid4
+from uuid import UUID, uuid4, uuid5
 
 import structlog
 from pydantic import ValidationError
@@ -18,6 +18,7 @@ from app.hypotheses.planner import build_plan
 from app.hypotheses.reasoning import ReasoningResponse
 from app.providers.base import LLMProvider, ProviderError, StructuredOutputRequest
 from app.providers.factory import configured_reasoner
+from app.schemas.enums import EvidenceSourceType
 from app.schemas.enums import ToolExecutionStatus as Status
 from app.schemas.signal import AbnormalSignal
 from app.security.redaction import redact_text
@@ -25,6 +26,7 @@ from app.tools.gateway import Gateway
 from app.tools.registry import Registry
 from app.workflow.execution import (
     Checkpoint,
+    HypothesisLifecycleRecord,
     HypothesisRevisionTrace,
     Limits,
     ReasoningRecord,
@@ -90,6 +92,39 @@ def _decision_signature(plan, store):
 
 def _next(cp, **updates):
     return Checkpoint.model_validate({**cp.model_dump(), "sequence": cp.sequence + 1, **updates})
+
+
+def _hypothesis_events(plan, sequence):
+    if not plan.candidates:
+        return (
+            HypothesisLifecycleRecord(
+                event_id=uuid5(plan.plan_id, "hypothesis-evaluation/no-candidate"),
+                plan_id=plan.plan_id,
+                sequence=sequence,
+                kind="no_candidate",
+                summary=(
+                    "No hypothesis candidate was produced from the current verified assessment."
+                ),
+            ),
+        )
+    return tuple(
+        HypothesisLifecycleRecord(
+            event_id=uuid5(plan.plan_id, f"hypothesis-evaluation/{candidate.hypothesis_id}"),
+            plan_id=plan.plan_id,
+            sequence=sequence,
+            kind="evaluated",
+            hypothesis_id=candidate.hypothesis_id,
+            failure_domain=candidate.proposed_failure_domain,
+            status=candidate.status,
+            confidence_level=candidate.confidence.level,
+            supporting_evidence_ids=tuple(candidate.supporting_evidence_ids),
+            contradictory_evidence_ids=tuple(candidate.contradictory_evidence_ids),
+            contextual_evidence_ids=tuple(candidate.contextual_ids),
+            test_sources=tuple(candidate.test_sources),
+            summary=redact_text(candidate.confidence.rationale),
+        )
+        for candidate in plan.candidates
+    )
 
 
 def _validate(state, store, gateway, p):
@@ -167,9 +202,18 @@ def _incorporate(cp, p, state, store, gateway):
         raise ValueError("call does not match pending action")
     updated = build_plan(state, store, gateway, p.policy)
     decision_changed = _decision_signature(p, store) != _decision_signature(updated, store)
+    new_context = set(updated.assessment.references("context")) - set(
+        p.assessment.references("context")
+    )
+    related_topology_changed = any(
+        (fact := store.get(state.investigation_id, evidence_id)) is not None
+        and fact.source_type == EvidenceSourceType.DEPENDENCY
+        for evidence_id in new_context
+    )
     controller_changed = (
         p.assessment.domains != updated.assessment.domains
         or p.assessment.incident_status != updated.assessment.incident_status
+        or related_topology_changed
         or [(candidate.hypothesis_id, candidate.contextual_ids) for candidate in p.candidates]
         != [(candidate.hypothesis_id, candidate.contextual_ids) for candidate in updated.candidates]
     )
@@ -281,6 +325,7 @@ def _incorporate(cp, p, state, store, gateway):
         usage=state.usage.model_copy(),
         pending=None,
         steps=(*cp.steps, step),
+        hypothesis_events=(*cp.hypothesis_events, *_hypothesis_events(updated, cp.sequence + 1)),
         outcome=outcome,
         reason=reason,
     )
@@ -468,6 +513,10 @@ def _drive(cp, p, state, store, gateway, provider):
                     usage=updated_usage,
                     model_pending=False,
                     reasoning_events=(*cp.reasoning_events, event),
+                    hypothesis_events=(
+                        *cp.hypothesis_events,
+                        *_hypothesis_events(updated, cp.sequence + 2),
+                    ),
                     active_hypotheses=tuple(state.active_hypotheses),
                     outcome="running",
                     reason=None,
@@ -664,6 +713,7 @@ def investigate(
             limits=effective,
             deadline=datetime.now(UTC) + timedelta(seconds=seconds),
             reasoning_mode=mode,
+            hypothesis_events=_hypothesis_events(initial, 0),
         )
         store._advance(None, cp)
         gateway._constrain(

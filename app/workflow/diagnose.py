@@ -87,6 +87,15 @@ class Report(IncidentReport):
         cited.update(r.evidence_id for impact in self.impacts for r in impact.evidence)
         cited.update(k for f in self.assessment.findings for k in f.evidence_ids)
         cited.update(k for s in self.execution.steps for k in s.evidence)
+        cited.update(
+            key
+            for event in self.execution.hypothesis_events
+            for key in (
+                *event.supporting_evidence_ids,
+                *event.contradictory_evidence_ids,
+                *event.contextual_evidence_ids,
+            )
+        )
         cited.update(k for h in d.alternative_hypotheses for k in h.contextual_ids)
         if (
             not cited <= known
@@ -236,7 +245,7 @@ def _origins(plan, rows, sources):
                         or old_column.type.casefold() == new_column.type.casefold()
                         or not _mentions(log.message, old_column.name)
                         or not re.search(
-                            rf"\bexpected\s+{re.escape(old_column.type)}\s+for\s+"
+                            rf"\bexpected\s+{re.escape(old_column.type)}\s+(?:for\s+)?"
                             rf"{re.escape(old_column.name)}\b.{{0,40}}"
                             rf"\b(?:got|found|received)\s+{re.escape(new_column.type)}\b",
                             log.message,
@@ -290,7 +299,7 @@ def _origins(plan, rows, sources):
                             or before_column.type.casefold() == after_column.type.casefold()
                             or not _mentions(log.message, before_column.name)
                             or not re.search(
-                                rf"\bexpected\s+{re.escape(before_column.type)}\s+for\s+"
+                                rf"\bexpected\s+{re.escape(before_column.type)}\s+(?:for\s+)?"
                                 rf"{re.escape(before_column.name)}\b.{{0,40}}"
                                 rf"\b(?:got|found|received)\s+{re.escape(after_column.type)}\b",
                                 log.message,

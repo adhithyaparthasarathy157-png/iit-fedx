@@ -10,7 +10,9 @@ RULES = (
         re.compile(
             r"unknown column|column.{0,40}(?:missing|not found)|schema mismatch"
             r"|unrecognized name|no such column|type mismatch"
-            r"|\bexpected\s+\w+\s+for\s+[\w.]+\s*,?\s*(?:got|found|received)\s+\w+",
+            r"|\bexpected\s+\w+\s+(?:for\s+)?[\w.]+\s*[,;:]?\s*"
+            r"(?:got|found|received)\s+\w+"
+            r"|\brequired\s+(?:field|column)\s+[\w.]+\s+(?:is\s+)?missing\b",
             re.I,
         ),
         "schema contract failure",
@@ -35,6 +37,7 @@ RULES = (
         FailureDomain.AUTHORIZATION,
         re.compile(
             r"permission denied|access denied|read denied|operation denied|"
+            r"\b(?:principal|identity|service account)\s+denied\s+(?:select|read|write|execute)\b|"
             r"forbidden|http 403|status 403",
             re.I,
         ),
@@ -50,7 +53,10 @@ RULES = (
         re.compile(
             r"http 5\d\d\b|\b(?:api|provider|dependency)\b.{0,30}"
             r"\b(?:failed|unavailable|error)\b"
-            r"|\bfailed while\b.{0,80}\b(?:unavailable|outage|down)\b",
+            r"|\bfailed while\b.{0,80}\b(?:unavailable|outage|down)\b"
+            r"|\b(?:fetch|request|read|connect(?:ion)?)\b.{0,50}"
+            r"\b(?:timed out|unavailable|outage)\b"
+            r"|\b\w[\w.-]{1,100}\s+reported\s+(?:unavailable|outage|down)\b",
             re.I,
         ),
         "API dependency failure",
@@ -66,7 +72,12 @@ RULES = (
     ),
     (
         FailureDomain.CONFIGURATION,
-        re.compile(r"configuration.{0,30}(?:invalid|mismatch|missing)|misconfigured", re.I),
+        re.compile(
+            r"configuration.{0,30}(?:invalid|mismatch|missing)|misconfigured"
+            r"|\b(?:approval|configuration|requested)\s+revision\b.{0,60}"
+            r"\b(?:does not match|mismatch|differs from|is stale)\b",
+            re.I,
+        ),
         "configuration failure",
     ),
     (

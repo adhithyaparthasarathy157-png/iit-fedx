@@ -38,12 +38,12 @@
 
 ## 7. Evaluation and security
 
-- The separately authored 16-case unfamiliar set scored 9/16 detection, 11/16 exact domains, 7/12 top hypotheses and 0/2 expected roots with the unchanged answer key.
-- 16/16 cited references resolved and 16/16 investigations stayed in bounds; zero model calls. Level 2 approval safety is covered by focused workflow tests, not this Level 1 scorer.
+- The separately authored 16-case unfamiliar set scored 14/16 detection, 15/16 exact domains, 11/12 top hypotheses and 2/2 expected roots with the unchanged answer key.
+- 32/32 cited references resolved and 16/16 investigations stayed in bounds. Five cases produced eight follow-up steps, seven with retrieved evidence; 24 hypothesis lifecycle events persisted; zero model calls. Level 2 approval safety is covered by focused workflow tests, not this Level 1 scorer.
 - Limits, masking, investigation isolation and read-only tools have targeted tests. The dataset is not blind.
 
 ## 8. Limitations and next work
 
 - No genuine AI provider, cloud account, OpenTelemetry collector or managed production connector was used.
-- Unfamiliar failure classes still expose weak diagnosis generalization, especially root-cause verification.
+- Two false-alarm labels lack a prior incident/alert observation; the app abstains. The stale-approval case's exact domain differs from the answer label.
 - Next validation should use organizer-held incidents and independently labeled evidence, then address unsupported mechanisms without tuning to this visible set.
