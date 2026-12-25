@@ -394,6 +394,65 @@ try {
 			await fit();
 		}
 	}
+	const retryReport = await api(`/investigations/${ids[0]}`);
+	let liveAttempts = 0;
+	testingFailure = true;
+	await p.route("**/live/status", (route) =>
+		route.fulfill({
+			status: 200,
+			contentType: "application/json",
+			body: JSON.stringify({
+				configured: true,
+				status: "connected",
+				resource: "hub",
+				recent_observations: 1,
+				rejected_records: 0,
+			}),
+		}),
+	);
+	await p.route("**/live/observations", (route) =>
+		route.fulfill({
+			status: 200,
+			contentType: "application/json",
+			body: JSON.stringify({
+				status: "connected",
+				resource: "hub",
+				rejected_records: 0,
+				observations: [
+					{
+						source: "configured-live-log",
+						resource: "hub",
+						timestamp: "2026-04-01T11:01:00Z",
+						message: "Synthetic retry test failure",
+						severity: "error",
+					},
+				],
+			}),
+		}),
+	);
+	await p.route("**/live/investigations**", (route) => {
+		liveAttempts += 1;
+		return liveAttempts === 1
+			? route.fulfill({ status: 503, body: "Synthetic investigation failure" })
+			: route.fulfill({
+					status: 201,
+					contentType: "application/json",
+					body: JSON.stringify(retryReport),
+				});
+	});
+	await p.goto(`${base}/#/new?view=live`);
+	await p.locator(".live-status").getByText("Connected", { exact: true }).waitFor();
+	await p.getByRole("button", { name: "Start monitoring" }).click();
+	await p.locator(".live-status").getByText("Investigation failed", { exact: true }).waitFor();
+	assert.equal(
+		await p.locator(".live-status").getByText("Source unavailable", { exact: true }).count(),
+		0,
+	);
+	await p.waitForURL(/#\/report\//, { timeout: 12_000 });
+	assert(liveAttempts >= 2, "a failed live investigation should retry the unprocessed event");
+	await p.unroute("**/live/status");
+	await p.unroute("**/live/observations");
+	await p.unroute("**/live/investigations**");
 	testingFailure = true;
 	await p.goto(
 		`${base}/#/report/00000000-0000-4000-8000-000000000000/overview`,

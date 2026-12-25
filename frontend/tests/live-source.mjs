@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
-const base = "http://127.0.0.1:8019";
+const base = process.env.NEXUS_TEST_BASE ?? "http://127.0.0.1:8019";
 const browser = await chromium.launch({ channel: "chrome" });
 try {
 	const page = await browser.newPage();

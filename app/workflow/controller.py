@@ -82,7 +82,11 @@ def _stop(cp, p, state, gateway):
         return "budget_exhausted"
     if "insufficient_evidence" in p.stops and cp.reasoning_mode == "offline_deterministic":
         return "insufficient_evidence"
-    if "no_supported_candidate" in p.stops and cp.reasoning_mode == "offline_deterministic":
+    if (
+        "no_supported_candidate" in p.stops
+        and not p.actions
+        and cp.reasoning_mode == "offline_deterministic"
+    ):
         return "no_supported_candidate"
     if not p.actions and cp.reasoning_mode == "offline_deterministic":
         if "sources_unavailable" in p.stops:
@@ -175,14 +179,10 @@ def _incorporate(cp, p, state, store, gateway):
                 in {
                     "source_unavailable",
                     "reader_capacity",
-                    "reader_unavailable",
-                    "reader_failed",
-                    "invalid_dataset",
                     "dataset_too_large",
                     "response_too_large",
                 }
                 and updated.actions
-                and cp.reasoning_mode != "offline_deterministic"
             ):
                 # A failed read is evidence about source availability. Replan once
                 # from persisted history; _actions excludes the attempted source.
@@ -354,6 +354,7 @@ def _drive(cp, p, state, store, gateway, provider):
                 max_attempts=attempt_limit,
             )
             previous_hypotheses = list(state.active_hypotheses)
+            response = None
             try:
                 response = asyncio.run(provider.generate_structured(request, ReasoningResponse))
                 updated, ranked = apply_reasoning(state, gateway, p, context, response.output)
@@ -434,6 +435,11 @@ def _drive(cp, p, state, store, gateway, provider):
             except (ProviderError, ValueError, ValidationError) as exc:
                 state.active_hypotheses = previous_hypotheses
                 code = exc.code if isinstance(exc, ProviderError) else "invalid"
+                provider_attempts = max(
+                    1,
+                    getattr(exc, "attempts", 1),
+                    response.attempts if response is not None else 0,
+                )
                 status = {
                     "refusal": "refused",
                     "truncated": "truncated",
@@ -445,25 +451,65 @@ def _drive(cp, p, state, store, gateway, provider):
                         "sequence": cp.sequence + 2,
                         "to_plan": p.plan_id,
                         "status": status,
-                        "attempts": max(1, getattr(exc, "attempts", 1)),
+                        "attempts": provider_attempts,
                         "summary": f"Reasoning stopped: {code} ({type(exc).__name__}).",
                         "fallback": gateway.settings.reasoning_fallback == "deterministic",
                     }
                 )
                 # A failed response consumes its bounded reservation; no evidence was committed.
-                state.usage = state.usage.model_copy(
+                failed_usage = state.usage.model_copy(
                     update={"model_calls": state.usage.model_calls + max(0, failed.attempts - 1)}
                 )
+                if response is not None:
+                    provider_usage = response.usage
+                    reported = (
+                        provider_usage.measurement == "provider_reported"
+                        and provider_usage.input_tokens is not None
+                        and provider_usage.output_tokens is not None
+                    )
+                    failed_tokens = (
+                        provider_usage.input_tokens + provider_usage.output_tokens
+                        if provider_usage.input_tokens is not None
+                        and provider_usage.output_tokens is not None
+                        else max(1, (len(prompt.encode()) + 3) // 4)
+                        + gateway.settings.model_max_output_tokens
+                    )
+                    failed_measurement = "provider_reported" if reported else "estimated"
+                    failed_usage = failed_usage.model_copy(
+                        update={
+                            "estimated_token_usage": max(
+                                0, failed_usage.estimated_token_usage - reserved
+                            )
+                            + (failed_tokens if not reported else 0),
+                            "token_usage": failed_usage.token_usage
+                            + (failed_tokens if reported else 0),
+                        }
+                    )
+                    failed = failed.model_copy(
+                        update={
+                            "input_tokens": provider_usage.input_tokens,
+                            "output_tokens": provider_usage.output_tokens,
+                            "usage_measurement": failed_measurement,
+                            "reserved_tokens": 0,
+                        }
+                    )
+                state.usage = failed_usage
+                local_budget = code == "budget"
+                fallback = gateway.settings.reasoning_fallback == "deterministic"
                 cp = _next(
                     pending_cp,
                     usage=state.usage.model_copy(),
                     model_pending=False,
                     reasoning_events=(*cp.reasoning_events, failed),
                     outcome="running"
-                    if gateway.settings.reasoning_fallback == "deterministic"
+                    if fallback
+                    else "uncertain"
+                    if local_budget
                     else "interrupted",
                     reason=None
-                    if gateway.settings.reasoning_fallback == "deterministic"
+                    if fallback
+                    else "model_budget_exhausted"
+                    if local_budget
                     else ("invalid_model_response" if status == "invalid" else "provider_failure"),
                 )
                 store._advance(pending_cp, cp)

@@ -9,7 +9,8 @@ RULES = (
         FailureDomain.SCHEMA_CONTRACT,
         re.compile(
             r"unknown column|column.{0,40}(?:missing|not found)|schema mismatch"
-            r"|unrecognized name|no such column",
+            r"|unrecognized name|no such column|type mismatch"
+            r"|\bexpected\s+\w+\s+for\s+[\w.]+\s*,?\s*(?:got|found|received)\s+\w+",
             re.I,
         ),
         "schema contract failure",
@@ -31,7 +32,11 @@ RULES = (
     ),
     (
         FailureDomain.AUTHORIZATION,
-        re.compile(r"permission denied|access denied|forbidden|http 403|status 403", re.I),
+        re.compile(
+            r"permission denied|access denied|read denied|operation denied|"
+            r"forbidden|http 403|status 403",
+            re.I,
+        ),
         "authorization failure",
     ),
     (
@@ -43,7 +48,8 @@ RULES = (
         FailureDomain.API_DEPENDENCY,
         re.compile(
             r"http 5\d\d\b|\b(?:api|provider|dependency)\b.{0,30}"
-            r"\b(?:failed|unavailable|error)\b",
+            r"\b(?:failed|unavailable|error)\b"
+            r"|\bfailed while\b.{0,80}\b(?:unavailable|outage|down)\b",
             re.I,
         ),
         "API dependency failure",

@@ -20,9 +20,10 @@ from app.providers.base import ProviderResponse, ProviderUsage
 from app.providers.openai_compatible import OpenAICompatibleProvider
 from app.providers.simulated import SimulatedReasoningProvider
 from app.schemas.enums import FailureDomain, HypothesisStatus
-from app.tools.registry import ToolRequest
+from app.tools.registry import SourceError, ToolRequest
 from app.workflow.controller import investigate
 from app.workflow.diagnose import diagnose
+from app.workflow.discovery import discover_initial
 from app.workflow.execution import Limits
 
 POLICY = Policy(as_of="2026-04-01T11:03:00Z", window_seconds=900)
@@ -115,6 +116,90 @@ def _start_simulated(state, gateway):
 
 def _initial_plan(state, store, gateway):
     return plan(state, store, gateway, POLICY, assess(state, store, POLICY))
+
+
+def test_initial_collection_changes_sources_with_retrieved_evidence(tmp_path):
+    schema_state, schema_store, schema_gateway = _case(
+        tmp_path,
+        {
+            "logs": [{"message": "SQL syntax error in transformation", "severity": "error"}],
+            "schema": [
+                {
+                    "dataset": "ops",
+                    "table": "routes",
+                    "version": "v1",
+                    "columns": [{"name": "route_id", "type": "STRING", "nullable": False}],
+                }
+            ],
+            "configuration": [{"version": "cfg1", "environment": "prod", "settings": {}}],
+        },
+        name="schema-adaptive",
+    )
+    access_state, access_store, access_gateway = _case(
+        tmp_path,
+        {
+            "logs": [{"message": "read denied for workload identity", "severity": "error"}],
+            "configuration": [
+                {
+                    "version": "cfg1",
+                    "environment": "prod",
+                    "settings": {"identity": "worker", "allowed": False},
+                    "changes": {"allowed": False},
+                }
+            ],
+            "schema": [
+                {
+                    "dataset": "ops",
+                    "table": "routes",
+                    "version": "v1",
+                    "columns": [{"name": "route_id", "type": "STRING", "nullable": False}],
+                }
+            ],
+        },
+        name="access-adaptive",
+    )
+
+    schema_reads = discover_initial(schema_state, schema_store, schema_gateway, POLICY, max_reads=2)
+    access_reads = discover_initial(access_state, access_store, access_gateway, POLICY, max_reads=2)
+
+    assert schema_reads == ["logs", "schema"]
+    assert access_reads == ["logs", "configuration"]
+
+
+def test_initial_collection_traverses_only_observed_upstream_scope(tmp_path):
+    state, store, gateway = _case(
+        tmp_path,
+        {
+            "logs": [
+                {
+                    "message": "Parcel read failed while warehouse-east was unavailable",
+                    "severity": "error",
+                }
+            ],
+            "dependencies": [
+                {
+                    "resource": "warehouse-east",
+                    "target": "coldchain",
+                    "relationship": "data_flow",
+                }
+            ],
+            "cloud": [
+                {
+                    "resource": "warehouse-east",
+                    "kind": "health",
+                    "service": "warehouse-east",
+                    "status": "unavailable",
+                }
+            ],
+        },
+        resource="coldchain",
+        others=("warehouse-east",),
+    )
+
+    selected = discover_initial(state, store, gateway, POLICY, max_reads=4)
+
+    assert selected == ["logs", "dependencies", "cloud", "cloud"]
+    assert {call.resource_id for call in state.tool_calls} <= {"coldchain", "warehouse-east"}
 
 
 def _bad_proposal(evidence_ids, *, rationale="No unsupported citation."):
@@ -591,6 +676,41 @@ def test_a17_unavailable_source_replans_to_an_authorized_useful_alternative(tmp_
     assert result.reasoning_events[1].status == "succeeded"
 
 
+def test_a17_offline_mode_replans_after_an_unavailable_source(tmp_path):
+    state, store, gateway = _case(
+        tmp_path,
+        {
+            "logs": [
+                {
+                    "message": "SQL syntax error in transformation query",
+                    "severity": "error",
+                }
+            ],
+            "schema": None,
+            "pipelines": None,
+            "repository": [
+                {
+                    "commit": "revision-z",
+                    "message": "transformation change",
+                    "files": ["transform.sql"],
+                }
+            ],
+        },
+    )
+    _read(state, gateway, "logs")
+    initial = _initial_plan(state, store, gateway)
+
+    result = investigate(state, store, gateway, initial, limits=Limits(iterations=2))
+
+    assert [step.tool.removeprefix("audit_") for step in result.steps] == [
+        "pipelines",
+        "repository",
+    ]
+    assert [step.status.value for step in result.steps] == ["failed", "succeeded"]
+    assert result.usage.tool_calls == 3
+    assert result.reason != "sources_unavailable"
+
+
 @pytest.mark.parametrize("empty", [False, True])
 def test_a17_empty_and_unavailable_sources_are_distinct_and_bounded(tmp_path, empty):
     exports = {
@@ -670,7 +790,7 @@ def test_a17_timed_out_or_temporarily_failed_source_replans(tmp_path, failure):
         if failure == "timeout":
             time.sleep(0.04)
         else:
-            raise RuntimeError("synthetic temporary retrieval failure")
+            raise SourceError("source_unavailable")
         return reader.read(resource, parameters, context)
 
     gateway._entries[spec.tool_name] = (

@@ -29,10 +29,10 @@ avoid remediation.
 ## D5: Keep the provider boundary isolated
 
 The provider protocol and deterministic fake keep offline runs reproducible.
-An OpenAI-compatible structured-output transport is available behind explicit
-configuration, but it is not connected to the investigation loop. Live
-provider execution, model-driven hypotheses and integrated model telemetry
-remain unverified and incomplete.
+An OpenAI-compatible structured-output transport is connected to the
+investigation loop behind explicit configuration. Controller and transport
+checks use isolated test doubles. Genuine external provider execution and
+provider-specific schema support remain unverified.
 
 ## D6: Initial secret redaction is defense in depth
 
@@ -165,3 +165,16 @@ the Gateway remain the only read authority. Expose timeline/dependency
 references as contextual evidence, not causation. Do not persist prompts or
 chain-of-thought. Simulated policy runs are labelled as simulated. See
 [runtime AI](runtime-ai.md) for mode and accounting behavior.
+
+## D23 - Replan on useful alternatives and verify causal links
+
+An offline investigation continues after a failed read when a distinct,
+authorized action remains. The plan's lack of a currently supported hypothesis
+does not override an available test. Preserve the failed call in the audit and
+stop uncertainly when the remaining plan has no useful action. Count provider
+attempts and reported usage even when a returned response fails controller
+validation. For configuration causes, require the event to identify the exact
+configuration version and environment. For dependency outages, use the latest
+matching health state before the dependent failure. Missing event timestamps
+cannot establish causal order. These checks preserve uncertainty where the
+evidence does not join the observations. See [causal reasoning](causal-reasoning.md).

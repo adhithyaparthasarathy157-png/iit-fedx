@@ -1005,7 +1005,11 @@ function TraceView() {
 			<section className="panel stack">
 				<h2>Model activity</h2>
 				{!cp.reasoning_events.length && (
-					<p>This investigation completed without AI model requests.</p>
+					<p>
+						{cp.outcome === "completed"
+							? "This investigation completed without AI model requests."
+							: `This investigation ${label(cp.outcome)} without AI model requests. Stop reason: ${label(cp.reason || "unknown")}.`}
+					</p>
 				)}
 				{cp.reasoning_events.map((ev) => (
 					<div className="claim" key={ev.request_id}>

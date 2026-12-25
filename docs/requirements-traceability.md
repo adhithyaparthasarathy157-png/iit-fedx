@@ -169,7 +169,7 @@ The project roadmap is the owner's sequence. It is separate from organizer stage
 
 | Requirement | Implementation | Verification | Status |
 | --- | --- | --- | --- |
-| First reads from one signal and authorized catalog | `app/workflow/discovery.py`, `app/demo_autonomous.py` | Autonomous demo and benchmark | PARTIAL: deterministic fixed ordering, synthetic sources |
+| First reads from one signal and authorized catalog | `app/workflow/discovery.py`, `app/demo_autonomous.py` | Adaptive initial source selection and paired evidence tests | PARTIAL: deterministic fallback, synthetic sources |
 | OpenAI-compatible structured provider | `app/providers/openai_compatible.py`, `app/workflow/controller.py` | provider transport and controller integration tests | PASS for mock/injected path; real credentials and provider support remain unverified |
 | Adaptive model-backed action selection | `app/hypotheses/context.py`, `app/workflow/reasoning_runtime.py`, controller | six paired synthetic cases and Gateway execution assertions | PASS for bounded synthetic paths; no genuine model score |
 | Timeline/dependency context | `app/hypotheses/context.py` | resource-specific evidence-reference test | PASS for observed evidence exposure; not causal verification |
@@ -191,7 +191,7 @@ reasoning traces, and model/usage declarations.
 | --- | --- | --- | --- |
 | Observe a signal and detect incident versus false alarm | signal schema and assessment | assessment suite and offline benchmark | PARTIAL: synthetic policy fixtures only |
 | Classify failure domain and severity | `app/assessment` | assessment suite, benchmark | PARTIAL: deterministic thresholds, see current evaluation results |
-| Investigate from one signal | `app/workflow/discovery.py`, Gateway/controller | autonomous demo and benchmark | PARTIAL: fixed source order, synthetic sources |
+| Investigate from one signal | `app/workflow/discovery.py`, Gateway/controller | autonomous demo, paired source-selection tests and benchmark | PARTIAL: local synthetic sources; external catalog behavior unverified |
 | Reconstruct timeline and trace dependencies | `app/workflow/reconstruction.py` | diagnosis suite | PARTIAL: offline, dependency topology is not causation |
 | Diagnose causal root with confidence and supporting evidence | `app/workflow/diagnose.py` | replay verification and demo | PARTIAL: four scoped root mechanisms plus proximate links |
 | Stay read-only against investigated systems | tool policy and Gateway | security/controller tests; loopback GET demo | PASS for registered local capabilities; no GCP connector |
@@ -219,7 +219,7 @@ engineering checks do not constitute an independent audit.
 | A25/A26/A27 adaptive diversity and integration | Six matched behavior pairs and multi-step follow-ups in `tests/test_block_a1.py` | PASS for these deterministic synthetic paths. Tests demonstrate controller behavior, not model accuracy, broad generalization, or an expanded benchmark score. |
 | A37 provider integration | Mock HTTP request through `investigate()` and offline no-call assertion in `tests/test_block_a1.py` | PASS for local transport/schema request/controller integration and offline isolation. Genuine external model execution remains pending. |
 
-The new targeted suite has 26 passing cases. It does not revise any saved
+The new targeted suite has 29 passing cases. It does not revise any saved
 benchmark results. The test-only context-rule provider is explicitly synthetic;
 no paid or external request was made. See [Block A.1 evaluation notes](evaluation.md#block-a1-controller-verification)
 and [runtime verification](runtime-ai.md#verification-evidence) for metric
@@ -229,7 +229,7 @@ limits and scenario details.
 
 | Requirements | Local implementation and checks | Remaining scope |
 | --- | --- | --- |
-| R01?R08 | `investigate_incident` composes the existing Gateway, planner, provider and controller. CLI, loopback, budget and API tests exercise it. | Synchronous local catalogs, fixed initial order |
+| R01?R08 | `investigate_incident` composes the existing Gateway, planner, provider and controller. CLI, loopback, budget and API tests exercise it. | Synchronous local catalogs, bounded deterministic fallback |
 | R09?R12, R17 | Diagnosis and replay check origin, proximate links, counterevidence and missing stages. See [diagnosis](diagnosis.md). | Explicit patterns, heuristic confidence |
 | R13?R14, R16, R18 | SQLite v4 persists terminal reports. Typed GET views expose bounded evidence previews, timing, steps and model usage. API tests cover restart, rejected scope and validation privacy. | Local trusted store, no tenant authentication |
 | R15 | [Separate benchmark results](evaluation.md) cover visible v1 and expanded cases, including negative controls. | No blind or genuine model score |

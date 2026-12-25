@@ -29,13 +29,41 @@ hidden set or an independent blind evaluation.
 | Within configured investigation bounds | 17/17 |
 | Adaptive steps / model calls | 0 / 0 |
 
-The results show that the current offline rules do not generalize reliably to
+The results show that the earlier offline rules did not generalize reliably to
 these resource-renamed and mixed-evidence cases. Two expected schema/cloud
 root causes were not verified, and the fresh schema-type change was left
-inconclusive. This benchmark was not used to
-change labels or tune the implementation. It is a regression signal and
-requires broader diagnosis before any accuracy claim. Runtime is local and
-illustrative; no hosted system or external provider participated.
+inconclusive. These saved results are the earlier checkpoint. The labels and
+observations remain unchanged. The fresh rechecks below followed source
+selection and evidence-verification repairs. Runtime is local and illustrative;
+no hosted system or external provider participated.
+
+## 25 December 2026 recheck
+
+The same visible datasets were rerun after the source-selection and diagnosis
+repairs. Both runners use two initial reads. The evidence-driven collector
+prioritizes current candidate test sources, including authorized sources the
+follow-up plan did not surface as actions, then reassesses retrieved evidence.
+This selection applies only to bounded initial collection. Follow-up actions
+remain governed by the regular planner and controller.
+
+| Measure | Phase 4, 2 reads | Expanded Level 1, 2 reads |
+| --- | ---: | ---: |
+| Detection agreement | 14/17 | 18/18 |
+| Exact domain set | 15/17 | 16/18 |
+| Severity agreement | 12/17 | 16/18 |
+| Primary hypothesis | 11/13 | 12/14 |
+| Supported root cause | 1/2 | 3/4 |
+| Verified causal links | 9/12 | 11/12 |
+| Citation references resolving | 31/31 | 47/47 |
+| Within configured bounds | 17/17 | 18/18 |
+| Adaptive steps / model calls | 2 / 0 | 2 / 0 |
+
+No unsupported root diagnoses or unexpected causal links were emitted in either
+run. The schema demo now retrieves schema snapshots and verifies the removed
+`zone` column against the consumer error. The schema-type Phase 4 case still
+lacks a table name in its error, so it does not support joining the type change
+to the failing consumer. Scores remain limited to visible synthetic fixtures
+and do not establish unfamiliar real-incident accuracy.
 
 ## Block B and C local verification
 
@@ -206,7 +234,7 @@ Use an independently labeled, broader blind split before assessing readiness.
 
 ## Block A.1 controller verification
 
-`tests/test_block_a1.py` adds 26 collected cases without changing the v1
+`tests/test_block_a1.py` adds 29 collected cases without changing the v1
 benchmark data or historical metrics. It independently checks unsupported
 evidence IDs (including revision and rationale citations), rejection and
 fallback auditing, contradiction-aware revision, and bounded replanning after
@@ -244,7 +272,7 @@ hypothesis recall 13/19, top hypothesis 10/17, causal links 2/2, unsupported
 links 0/2, evidence citations 22/22, bounded 24/24, repeated 24/24, and changed
 adaptive steps 0/0. It used 50 tool attempts over 24 cases. The 2 positive
 causal cases remain scheduler prerequisite cases. These scores are not directly
-comparable with guided v1: the current scan uses a fixed maximum of five
-initial sources and has no model-driven follow-up. The zero changed-step
+comparable with guided v1. Initial selection is evidence-aware and deterministic,
+bounded to five reads, and has no model-driven follow-up. The zero changed-step
 denominator means the autonomous run did not produce eligible adaptive steps;
 it is not evidence that replanning is effective.

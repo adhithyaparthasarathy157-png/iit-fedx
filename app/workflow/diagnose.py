@@ -172,6 +172,7 @@ def _origins(plan, rows, sources):
             not isinstance(log, Log)
             or log.resource != plan.resource
             or key not in plan.assessment.references("support")
+            or log.timestamp is None
         ):
             continue
         failure = classify_log_failure(log.message)
@@ -181,7 +182,10 @@ def _origins(plan, rows, sources):
         prior = [
             (k, r)
             for k, r in rows.items()
-            if r.resource == log.resource and r.timestamp < log.timestamp and _compatible(r, log)
+            if r.resource == log.resource
+            and r.timestamp is not None
+            and r.timestamp < log.timestamp
+            and _compatible(r, log)
         ]
         if domain == FailureDomain.SCHEMA_CONTRACT:
             tables = {}
@@ -224,6 +228,35 @@ def _origins(plan, rows, sources):
                             relationship="schema change -> transformation column failure",
                             domain=domain,
                         )
+                new_columns = {column.name.casefold(): column for column in new.columns}
+                for old_column in old.columns:
+                    new_column = new_columns.get(old_column.name.casefold())
+                    if (
+                        new_column is None
+                        or old_column.type.casefold() == new_column.type.casefold()
+                        or not _mentions(log.message, old_column.name)
+                        or not re.search(
+                            rf"\bexpected\s+{re.escape(old_column.type)}\s+for\s+"
+                            rf"{re.escape(old_column.name)}\b.{{0,40}}"
+                            rf"\b(?:got|found|received)\s+{re.escape(new_column.type)}\b",
+                            log.message,
+                            re.I,
+                        )
+                    ):
+                        continue
+                    yield _claim(
+                        plan,
+                        "schema-type-change",
+                        f"Column {old_column.name} changed from {old_column.type} to "
+                        f"{new_column.type} before the consumer rejected that type.",
+                        (old_id, new_id, key),
+                        role="originating_root_cause",
+                        status=VerificationStatus.VERIFIED,
+                        source=new.resource,
+                        target=log.resource,
+                        relationship="schema type change -> matching projection type failure",
+                        domain=domain,
+                    )
         elif domain == FailureDomain.AUTHORIZATION and log.error_code == "403":
             identity = log.payload.get("identity")
             permission = log.payload.get("permission")
@@ -280,6 +313,8 @@ def _origins(plan, rows, sources):
                     setting in config.settings
                     and config.settings[setting] == value
                     and value != REDACTED
+                    and log.payload.get("environment") == config.environment
+                    and log.payload.get("configuration_version") == config.version
                     and _mentions(log.message, setting)
                     and re.search(
                         rf"\b{re.escape(setting)}\s+configuration\s+(invalid|mismatch|rejected)\b",
@@ -337,6 +372,8 @@ def _origins(plan, rows, sources):
                         or sources[cid] not in plan.policy.authoritative_health_sources
                         or cloud.kind.lower() not in {"health", "availability"}
                         or cloud.status.lower() not in {"down", "unavailable", "outage"}
+                        or edge.timestamp is None
+                        or cloud.timestamp is None
                         or not edge.timestamp <= cloud.timestamp < log.timestamp
                         or not _compatible(edge, cloud, log)
                         or not (
@@ -348,24 +385,29 @@ def _origins(plan, rows, sources):
                         )
                     ):
                         continue
-                    recovered = [
-                        k
+                    states = [
+                        (k, r)
                         for k, r in rows.items()
                         if isinstance(r, Cloud)
                         and (r.resource, r.service) == (cloud.resource, cloud.service)
-                        and r.status.lower() in {"up", "available", "healthy"}
+                        and r.kind.lower() in {"health", "availability"}
+                        and r.timestamp is not None
                         and cloud.timestamp <= r.timestamp <= log.timestamp
                     ]
+                    latest = max(states, key=lambda item: item[1].timestamp, default=None)
+                    if (
+                        latest is None
+                        or latest[0] != cid
+                        or latest[1].status.lower() not in {"down", "unavailable", "outage"}
+                    ):
+                        continue
                     yield _claim(
                         plan,
                         "dependency",
                         "An upstream outage preceded the dependent operation's availability error.",
                         (eid, cid, key),
                         role="originating_root_cause",
-                        status=VerificationStatus.CONTRADICTED
-                        if recovered
-                        else VerificationStatus.VERIFIED,
-                        contradictory=recovered,
+                        status=VerificationStatus.VERIFIED,
                         source=edge.resource,
                         target=edge.target,
                         domain=FailureDomain.CLOUD_SERVICE,

@@ -1,5 +1,7 @@
 """Exercise the injected provider through the actual bounded controller."""
 
+from uuid import uuid4
+
 import pytest
 
 from app.assessment.engine import assess
@@ -408,6 +410,57 @@ def test_provider_failure_is_explicit_and_fallback_is_audited(tmp_path, fallback
     assert result.reasoning_events[0].attempts == 2
     assert result.reasoning_events[0].fallback == (fallback == "deterministic")
     assert not result.steps
+
+
+def test_model_attempts_and_reported_usage_survive_response_rejection(tmp_path):
+    ctx = scenario(
+        tmp_path,
+        {
+            "logs": [{"message": "pipeline publish failed"}],
+            "pipelines": [{"pipeline": "route", "run": "r1", "status": "failed"}],
+            "schema": [],
+        },
+        [],
+        resource="coldchain",
+    )
+    state, store, gateway, policy, _ = ctx
+    discover_initial(state, store, gateway, policy, max_reads=1)
+    initial = plan(state, store, gateway, policy, assess(state, store, policy))
+    gateway._state_settings = Settings(_env_file=None, reasoning_mode="simulated_ai")
+
+    class InvalidResponseAfterRetries:
+        model_id = "synthetic-retried-provider"
+
+        async def generate_structured(self, request, output_model):
+            output = ReasoningResponse(
+                proposals=(),
+                revisions=(),
+                ranked_action_ids=(uuid4(),),
+                decision_summary="This test response cites an unavailable action.",
+                uncertainty="The response must be rejected at the controller boundary.",
+                recommend_continue=True,
+            )
+            return ProviderResponse(
+                output=output_model.model_validate(output.model_dump()),
+                model_id=self.model_id,
+                usage=ProviderUsage(
+                    input_tokens=37,
+                    output_tokens=13,
+                    measurement="provider_reported",
+                ),
+                attempts=3,
+            )
+
+    result = investigate(state, store, gateway, initial, provider=InvalidResponseAfterRetries())
+
+    event = result.reasoning_events[0]
+    assert event.status == "invalid"
+    assert event.attempts == 3
+    assert event.usage_measurement == "provider_reported"
+    assert event.input_tokens == 37 and event.output_tokens == 13
+    assert event.reserved_tokens == 0
+    assert result.usage.model_calls == 3
+    assert result.usage.token_usage == 50
 
 
 def test_total_token_budget_prevents_provider_dispatch(tmp_path):

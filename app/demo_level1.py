@@ -99,6 +99,7 @@ _CASES = {
                 severity="ERROR",
                 message="refresh_window configuration invalid during dashboard aggregation",
                 correlations={"job": "batch-96"},
+                payload={"environment": "production", "configuration_version": "cfg-28"},
             )
         ],
         "configuration": [

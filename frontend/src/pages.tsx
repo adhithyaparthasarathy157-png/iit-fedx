@@ -625,7 +625,8 @@ export function Start({ runtime, mode, setMode, refresh }: Props) {
 	const nav = useNavigate(),
 		[params, change] = useSearchParams(),
 		form = useRef<HTMLFormElement>(null),
-		processed = useRef(new Set<string>());
+		processed = useRef(new Set<string>()),
+		polling = useRef(false);
 	const view = params.get("view") || (params.get("signal") === "custom" ? "custom" : "demo");
 	const [busy, setBusy] = useState(false),
 		[error, fail] = useState(""),
@@ -753,6 +754,8 @@ export function Start({ runtime, mode, setMode, refresh }: Props) {
 		}
 	}
 	const pollLive = useCallback(async () => {
+		if (polling.current) return;
+		polling.current = true;
 		try {
 			const snapshot = await api.liveObservations();
 			setLiveState(snapshot.status);
@@ -760,25 +763,38 @@ export function Start({ runtime, mode, setMode, refresh }: Props) {
 			for (const event of snapshot.observations) {
 				const key = `${event.resource}|${event.timestamp}|${event.message}`;
 				if (processed.current.has(key)) continue;
-				processed.current.add(key);
-				if (processed.current.size > 500) processed.current.delete(processed.current.values().next().value as string);
-				if (!/\b(error|critical|fatal|failed|failure|exception|unavailable)\b/i.test(`${event.severity || ""} ${event.message}`)) continue;
+				const remember = () => {
+					processed.current.add(key);
+					if (processed.current.size > 500)
+						processed.current.delete(processed.current.values().next().value as string);
+				};
+				if (!/\b(error|critical|fatal|failed|failure|exception|unavailable)\b/i.test(`${event.severity || ""} ${event.message}`)) {
+					remember();
+					continue;
+				}
 				setLiveState("investigating");
-				const result = await api.startLive(mode, {
-					source: event.source,
-					resource_id: event.resource,
-					timestamp: event.timestamp,
-					message: event.message,
-					severity_hint: /critical|fatal/i.test(event.severity || "") ? "critical" : "high",
-					...(event.correlation_id ? { correlation_id: event.correlation_id } : {}),
-				});
-				setLiveState("investigation_completed");
-				refresh();
-				nav(path(result.investigation_id));
+				try {
+					const result = await api.startLive(mode, {
+						source: event.source,
+						resource_id: event.resource,
+						timestamp: event.timestamp,
+						message: event.message,
+						severity_hint: /critical|fatal/i.test(event.severity || "") ? "critical" : "high",
+						...(event.correlation_id ? { correlation_id: event.correlation_id } : {}),
+					});
+					remember();
+					setLiveState("investigation_completed");
+					refresh();
+					nav(path(result.investigation_id));
+				} catch {
+					setLiveState("investigation_failed");
+				}
 				return;
 			}
 		} catch {
 			setLiveState("source_unavailable");
+		} finally {
+			polling.current = false;
 		}
 	}, [mode, nav, refresh]);
 	useEffect(() => {
@@ -789,6 +805,7 @@ export function Start({ runtime, mode, setMode, refresh }: Props) {
 	}, [view, monitoring, pollLive]);
 	const visibleState = liveState === "not_configured" ? "Not configured"
 		: liveState === "source_unavailable" ? "Source unavailable"
+		: liveState === "investigation_failed" ? "Investigation failed"
 		: liveState === "paused" ? "Paused"
 		: liveState === "investigating" ? "Investigating"
 		: liveState === "investigation_completed" ? "Investigation completed"
@@ -808,7 +825,7 @@ export function Start({ runtime, mode, setMode, refresh }: Props) {
 				{view === "demo" ? <div className="cards">{scenarios.filter(([id]) => runtime.demos.includes(id)).map(([id, title, desc, type, Icon, color]) => <section className={`panel scenario ${params.get("case") === id ? "chosen" : ""}`} key={id}><div className="between"><span className={`tile ${color}`}><Icon /></span><code>{type}</code></div><h2>{title}</h2><p>{desc}</p><small>Synthetic · coldchain</small><button type="button" onClick={() => void run(id)}>Start investigation<ArrowRight /></button></section>)}</div> : <form ref={form} noValidate className="panel stack" onSubmit={submit}>
 					<h2>{view === "live" ? "Live signal" : "Incident signal"}</h2>
 					<p>{view === "live" ? "Reads only the administrator-configured local log file. The file is never changed." : "Submit a signal and optional evidence files. Uploaded evidence is isolated from demo and live sources."}</p>
-					{view === "live" && <section className="live-status panel"><div className="between"><b>Source status</b><span className={`badge ${liveState === "connected" ? "blue" : ""}`}>{visibleState}</span></div><p>{liveState === "not_configured" ? "Set INCIDENT_INTELLIGENCE_LIVE_LOG_PATH and INCIDENT_INTELLIGENCE_LIVE_LOG_RESOURCE, then restart NEXUS." : liveState === "source_unavailable" ? "The configured log source cannot be read. Check its local file and permission." : `Configured resource: ${liveResource ? resourceName(liveResource) : "Unavailable"}`}{liveState === "connected" ? " · Recent observations are available." : liveState === "no_recent_observations" ? " · No recent timestamped observations were found." : ""}</p><button type="button" disabled={liveState === "not_configured" || liveState === "source_unavailable"} onClick={() => { if (monitoring) { setMonitoring(false); setLiveState("paused"); } else { processed.current.clear(); setMonitoring(true); } }}>{monitoring ? "Pause monitoring" : "Start monitoring"}</button><small>Monitoring is opt-in. Repeated matching alerts are deduplicated for five minutes within this process.</small></section>}
+					{view === "live" && <section className="live-status panel"><div className="between"><b>Source status</b><span className={`badge ${liveState === "connected" ? "blue" : ""}`}>{visibleState}</span></div><p>{liveState === "not_configured" ? "Set INCIDENT_INTELLIGENCE_LIVE_LOG_PATH and INCIDENT_INTELLIGENCE_LIVE_LOG_RESOURCE, then restart NEXUS." : liveState === "source_unavailable" ? "The configured log source cannot be read. Check its local file and permission." : liveState === "investigation_failed" ? "The log source was read, but investigation failed. Monitoring will retry the event." : `Configured resource: ${liveResource ? resourceName(liveResource) : "Unavailable"}`}{liveState === "connected" ? " · Recent observations are available." : liveState === "no_recent_observations" ? " · No recent timestamped observations were found." : ""}</p><button type="button" disabled={liveState === "not_configured" || liveState === "source_unavailable"} onClick={() => { if (monitoring) { setMonitoring(false); setLiveState("paused"); } else { processed.current.clear(); setMonitoring(true); } }}>{monitoring ? "Pause monitoring" : "Start monitoring"}</button><small>Monitoring is opt-in. Repeated matching alerts are deduplicated for five minutes within this process.</small></section>}
 					<div className="split"><label>Source<input name="source" defaultValue={view === "live" ? "configured-live-log" : "operator"} maxLength={128} required /></label><label>Resource<input name="resource_id" list="known-resources" value={view === "live" ? liveResource || "" : undefined} defaultValue={view === "live" ? undefined : runtime.resources[0] || ""} maxLength={64} required readOnly={view === "live"} /><datalist id="known-resources">{runtime.resources.map((resource) => <option key={resource} value={resource} />)}</datalist></label></div>
 					<label>Alert message<textarea name="message" required maxLength={1000} placeholder="Describe the unexpected behavior you observed." /></label>
 					<div className="split"><label>Signal time · UTC<input name="timestamp" type="datetime-local" defaultValue={new Date().toISOString().slice(0, 16)} required /></label><label>Severity hint (optional)<select name="severity_hint" defaultValue=""><option value="">No hint</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="critical">Critical</option></select></label></div>
