@@ -108,6 +108,10 @@ export default function Graph() {
 		source: l.source_node_id,
 		target: l.target_node_id,
 		markerEnd: { type: MarkerType.ArrowClosed, color: "#7faef6" },
+		label: label(l.relationship_type),
+		labelStyle: { fill: "#c6d5e9", fontSize: 11 },
+		labelBgStyle: { fill: "#111620", fillOpacity: 0.95 },
+		labelBgPadding: [6, 3] as [number, number],
 		style: { stroke: "#7faef6", strokeWidth: 2 },
 	}));
 	const resource = all.find((n) => n.node_id === chosen);
@@ -128,11 +132,12 @@ export default function Graph() {
 				its evidence. An unclassified dependency is not assumed healthy.
 			</p>
 			<div className="row impact-legend">
-				<Badge value="direct" />
-				<Badge value="observed_propagation" />
-				<Badge value="potential" />
-				<Badge value="concurrent_failure" />
-				<Badge value="unknown" />
+				<Badge value="Verified origin" />
+				<Badge value="Direct impact" />
+				<Badge value="Observed propagation" />
+				<Badge value="Potential impact" />
+				<Badge value="Concurrent failure observed" />
+				<Badge value="Impact unknown" />
 			</div>
 			<div className="graph">
 				<ReactFlow
@@ -154,7 +159,9 @@ export default function Graph() {
 			<h2>{resourceName(name)}</h2>
 			<small>
 				{label(resource?.resource_type)} ·{" "}
-				{label(r.impacts.find((i) => i.resource === name)?.status)}
+				{resource?.resource_name === r.diagnosis.originating_resource
+					? "Verified originating resource"
+					: label(r.impacts.find((i) => i.resource === name)?.status)}
 			</small>
 			<Refs keys={ids(facts.filter((f) => f.resource_id === name))} />
 			{links

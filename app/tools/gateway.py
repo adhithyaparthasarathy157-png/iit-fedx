@@ -13,7 +13,7 @@ from app.config import Settings
 from app.evidence.models import EvidenceRecord
 from app.evidence.store import EvidenceRepository
 from app.schemas.enums import ToolExecutionStatus as Status
-from app.tools.records import ToolCallRecord
+from app.tools.records import ToolCallRecord, request_fingerprint
 from app.tools.registry import (
     OPERATIONS,
     ReadContext,
@@ -224,6 +224,9 @@ class Gateway:
                 tool_version=spec.version if spec else "unknown",
                 operation=request.operation if request.operation in OPERATIONS else "unknown",
                 resource_id=request.resource if scoped else None,
+                request_fingerprint=request_fingerprint(
+                    request.tool_id, request.operation, request.resource, request.parameters
+                ),
                 sanitized_parameters=params,
                 started_at=start,
                 ended_at=end,

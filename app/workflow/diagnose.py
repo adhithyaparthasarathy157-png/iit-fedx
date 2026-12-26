@@ -174,6 +174,37 @@ def _mentions(text, identifier):
     )
 
 
+def _qualified_schema_refs(text):
+    """Return explicit dataset.table references with common SQL quoting forms."""
+    identifier = r'(?:`([^`]+)`|"([^"]+)"|\[([^\]]+)\]|([\w-]+))'
+    pair = re.compile(rf"(?<![\w-]){identifier}\s*\.\s*{identifier}(?![\w-])", re.I)
+    refs = set()
+    for match in pair.finditer(text):
+        groups = match.groups()
+        left = next(value for value in groups[:4] if value is not None)
+        right = next(value for value in groups[4:] if value is not None)
+        refs.add((left.casefold(), right.casefold()))
+    return refs
+
+
+def _schema_identity_is_unambiguous(message, schema, observations):
+    """Require explicit qualified identity or a unique unqualified table identity."""
+    identity = (schema.dataset.casefold(), schema.table.casefold())
+    qualified = _qualified_schema_refs(message)
+    if qualified:
+        # Explicit different identity is contrary evidence, not a weak match.
+        same_table = {item for item in qualified if item[1] == identity[1]}
+        return identity in same_table and same_table == {identity}
+    if not _mentions(message, schema.table):
+        return False
+    possible = {
+        (row.dataset.casefold(), row.table.casefold())
+        for row in observations
+        if isinstance(row, Schema) and _mentions(message, row.table)
+    }
+    return possible == {identity}
+
+
 def _origins(plan, rows, sources):
     """Look for a specific mechanism, preserving the independent observation IDs."""
     for key, log in rows.items():
@@ -197,18 +228,27 @@ def _origins(plan, rows, sources):
             and _compatible(r, log)
         ]
         if domain == FailureDomain.SCHEMA_CONTRACT:
+            schema_observations = [row for _, row in prior if isinstance(row, Schema)]
             tables = {}
             for k, row in prior:
-                if isinstance(row, Schema) and _mentions(log.message, row.table):
+                if isinstance(row, Schema) and _schema_identity_is_unambiguous(
+                    log.message, row, schema_observations
+                ):
                     tables.setdefault((row.dataset, row.table), []).append((k, row))
             for (dataset, table), versions in tables.items():
                 if len(versions) < 2:
+                    continue
+                versions.sort(key=lambda item: (item[1].timestamp, item[1].version, str(item[0])))
+                if len({row.timestamp for _, row in versions}) != len(versions):
+                    # Same-time snapshots cannot establish a unique temporal transition.
                     continue
                 (old_id, old), (new_id, new) = versions[-2:]
                 if (
                     old.timestamp >= new.timestamp
                     or old.version == new.version
-                    or any(row.timestamp == old.timestamp for _, row in versions[:-2])
+                    or any(
+                        row.timestamp in {old.timestamp, new.timestamp} for _, row in versions[:-2]
+                    )
                     or not _compatible(old, new, log)
                 ):
                     continue
@@ -266,70 +306,76 @@ def _origins(plan, rows, sources):
                         relationship="schema type change -> matching projection type failure",
                         domain=domain,
                     )
-
-            type_matches = []
-            for dataset_name, table_name in {
-                (row.dataset, row.table) for _, row in prior if isinstance(row, Schema)
-            }:
-                versions = sorted(
-                    (
-                        (schema_id, schema)
-                        for schema_id, schema in prior
-                        if isinstance(schema, Schema)
-                        and (schema.dataset, schema.table) == (dataset_name, table_name)
-                    ),
-                    key=lambda item: (item[1].timestamp, item[1].version, str(item[0])),
-                )
-                for (before_id, before), (after_id, after) in zip(
-                    versions, versions[1:], strict=False
-                ):
-                    if (
-                        before.version == after.version
-                        or not _compatible(before, after, log)
-                        or before.timestamp is None
-                        or after.timestamp is None
-                        or before.timestamp >= after.timestamp
-                    ):
+            if not tables and not _qualified_schema_refs(log.message):
+                # A field-only error is attributable only when one retrieved
+                # schema transition matches the field and the reported type pair.
+                type_matches = []
+                identities = {
+                    (row.dataset, row.table) for _, row in prior if isinstance(row, Schema)
+                }
+                for dataset_name, table_name in identities:
+                    versions = sorted(
+                        (
+                            (schema_id, schema)
+                            for schema_id, schema in prior
+                            if isinstance(schema, Schema)
+                            and (schema.dataset, schema.table) == (dataset_name, table_name)
+                        ),
+                        key=lambda item: (item[1].timestamp, item[1].version, str(item[0])),
+                    )
+                    if len({schema.timestamp for _, schema in versions}) != len(versions):
                         continue
-                    after_columns = {column.name.casefold(): column for column in after.columns}
-                    for before_column in before.columns:
-                        after_column = after_columns.get(before_column.name.casefold())
+                    for (before_id, before), (after_id, after) in zip(
+                        versions, versions[1:], strict=False
+                    ):
                         if (
-                            after_column is None
-                            or before_column.type.casefold() == after_column.type.casefold()
-                            or not _mentions(log.message, before_column.name)
-                            or not re.search(
-                                rf"\bexpected\s+{re.escape(before_column.type)}\s+(?:for\s+)?"
-                                rf"{re.escape(before_column.name)}\b.{{0,40}}"
-                                rf"\b(?:got|found|received)\s+{re.escape(after_column.type)}\b",
-                                log.message,
-                                re.I,
-                            )
+                            before.version == after.version
+                            or before.timestamp is None
+                            or after.timestamp is None
+                            or before.timestamp >= after.timestamp
+                            or not _compatible(before, after, log)
                         ):
                             continue
-                        type_matches.append(
-                            (before_id, after_id, before, after, before_column, after_column)
-                        )
-            if len(type_matches) == 1 and not _mentions(log.message, type_matches[0][3].table):
-                before_id, after_id, before, after, before_column, after_column = type_matches[0]
-                yield _claim(
-                    plan,
-                    "schema-type-change",
-                    f"The sole retrieved schema transition matching the consumer error changed "
-                    f"{before_column.name} from {before_column.type} to {after_column.type} "
-                    f"in {after.dataset}.{after.table}.",
-                    (before_id, after_id, key),
-                    role="originating_root_cause",
-                    status=VerificationStatus.VERIFIED,
-                    source=after.resource,
-                    target=log.resource,
-                    relationship="unique matching field type change -> projection type failure",
-                    domain=domain,
-                    uncertainty=(
-                        "The error omitted table identity; exactly one retrieved transition "
-                        "matches the field and type pair."
-                    ),
-                )
+                        after_columns = {column.name.casefold(): column for column in after.columns}
+                        for before_column in before.columns:
+                            after_column = after_columns.get(before_column.name.casefold())
+                            if (
+                                after_column is None
+                                or before_column.type.casefold() == after_column.type.casefold()
+                                or not re.search(
+                                    rf"\bexpected\s+{re.escape(before_column.type)}\s+(?:for\s+)?"
+                                    rf"{re.escape(before_column.name)}\b.{{0,40}}"
+                                    rf"\b(?:got|found|received)\s+{re.escape(after_column.type)}\b",
+                                    log.message,
+                                    re.I,
+                                )
+                            ):
+                                continue
+                            type_matches.append(
+                                (before_id, after_id, before, after, before_column, after_column)
+                            )
+                if len(type_matches) == 1:
+                    before_id, after_id, before, after, before_column, after_column = type_matches[
+                        0
+                    ]
+                    yield _claim(
+                        plan,
+                        "schema-type-change",
+                        f"The sole retrieved schema transition matching the consumer error changed "
+                        f"{before_column.name} from {before_column.type} to {after_column.type} "
+                        f"in {after.dataset}.{after.table}.",
+                        (before_id, after_id, key),
+                        role="originating_root_cause",
+                        status=VerificationStatus.VERIFIED,
+                        source=after.resource,
+                        target=log.resource,
+                        relationship="unique matching field type change -> projection type failure",
+                        domain=domain,
+                        uncertainty=(
+                            "The error omitted dataset and table identity; exactly one retrieved "
+                            "schema transition matches the reported field and type pair."
+                        ),
+                    )
         elif domain == FailureDomain.AUTHORIZATION and log.error_code == "403":
             identity = log.payload.get("identity")
             permission = log.payload.get("permission")

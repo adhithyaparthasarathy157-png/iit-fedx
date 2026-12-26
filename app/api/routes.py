@@ -55,6 +55,7 @@ class Runtime(StrictModel):
     ai_configured: bool
     catalog_available: bool
     provider: str
+    model_identifier: str | None
     model_available: bool
     connection_status: str
     reasoning_mode: Mode
@@ -344,13 +345,22 @@ def build_router(version: str, investigations) -> APIRouter:
                     pass
             else:
                 connection = "remote_unchecked"
-        usage = SQLiteStore(settings.database_path).usage_totals()
+        store = SQLiteStore(settings.database_path)
+        usage = store.usage_totals()
+        if (
+            ready
+            and connection == "remote_unchecked"
+            and store.provider_response_recorded(settings.model_provider, settings.model_identifier)
+        ):
+            available = True
+            connection = "response_received"
         return Runtime(
             resources=resources,
             demos=list(get_args(Demo)),
             ai_configured=ready,
             catalog_available=bool(resources),
             provider=settings.model_provider if ready else "mock",
+            model_identifier=settings.model_identifier if ready else None,
             model_available=available,
             connection_status=connection,
             reasoning_mode=settings.reasoning_mode,

@@ -56,11 +56,26 @@ operational remediation, deployment or rollback endpoint. The [controlled
 local operations demo](examples/controlled-ops-demo.md) exercises a disposable
 shipment processor and a scoped read-only catalog using observed logs and
 schema history; it is not a production integration. From the repository root,
-start the complete controlled demo in PowerShell with:
+start the portable controlled demo from any shell with:
+
+```sh
+uv run --locked python scripts/start_controlled_demo.py
+```
+
+The launcher is a Python program and works from PowerShell, Command Prompt,
+or another shell without changing shell policy. With the project virtual
+environment already installed, this direct Windows command is equivalent:
 
 ```powershell
-.\scripts\start-controlled-demo.ps1
+.\.venv\Scripts\python.exe .\scripts\start_controlled_demo.py
 ```
+
+The launcher starts NEXUS on loopback port 8019, runs the shipment processor
+separately, records its successful baseline and controlled SQLite failure,
+then submits a signal and prepares a pending human review package. It prints
+the investigation URL and verifies the operational database SHA-256 did not
+change through investigation and package generation. Open that URL and stop
+the server with Ctrl+C. Use `--port 8021` to choose another port.
 
 ```mermaid
 flowchart LR
@@ -84,7 +99,7 @@ and trace are replayed from recorded events. No remediation endpoints exist.
 ## Review and reproduce
 
 - [Design document](docs/design-document.md), [four-page PDF](docs/submission/design-document.pdf) and [editable HTML](docs/submission/design-document.html)
-- [Four-minute walkthrough](docs/demo-script.md), [usage and attribution](docs/usage-declaration.md), [eight-slide outline](docs/presentation-outline.md) and [examination checklist](docs/submission/submission-checklist.md)
+- [Three-minute controlled demo](docs/submission/live-demo-three-minute.md), [usage and attribution](docs/usage-declaration.md), [12-slide presentation source](docs/submission/presentation-source.md) and [examination checklist](docs/submission/submission-checklist.md)
 - [Controlled operations demo](examples/controlled-ops-demo.md), [sample Level 2 JSON package](docs/submission/sample-reports/controlled-ops-level2.json) and [human-readable package](docs/submission/sample-reports/controlled-ops-level2.md)
 - [Screenshots](docs/submission/screenshots/), [sample reports](docs/submission/sample-reports/) and [tool traces](docs/submission/investigation-traces/)
 - [Evaluation](docs/evaluation.md) records historical results and the separate 16-case unfamiliar-evidence run. The latest unchanged-label result scored 14/16 on detection, 15/16 exact domains, 2/2 expected roots, recorded eight bounded controller follow-up steps and persisted 24 hypothesis lifecycle events; it is visible synthetic data, not an organizer-held set. The competition runner made zero model calls.
@@ -143,7 +158,13 @@ uv run --locked python -m app.demo_level1 --case schema --json examples/sample-l
 The default mode is offline deterministic and needs no key or network access.
 `simulated_ai` is a local simulation. `ai_assisted` uses the configured
 OpenAI-compatible provider when credentials and endpoint settings are present.
-No genuine external model call was made for this checkpoint.
+The offline benchmark remains at zero model calls. Two synthetic no-evidence
+smoke runs completed through the service and HTTP API with Gemini 3.5 Flash-Lite:
+one call each, totaling 1,934 provider-reported tokens. Both remained
+inconclusive as expected. These runs verify integration and accounting, not
+diagnostic accuracy. A separate schema-case live response proposed an
+out-of-scope hypothesis; the controller rejected it and stopped without
+committing that model proposal.
 
 The [sample report](examples/sample-level1-report.json) includes the sanitized
 signal, observations by ID, controller decisions, confidence and usage.
@@ -291,8 +312,9 @@ different evidence. The local simulated policy is not model intelligence. See
   provenance before they are returned.
 - Retrieved text is untrusted; recognized sensitive values are masked. This is
   not a complete DLP system.
-- No production connector, live GCP access, paid model request, or genuine
-  external provider run was used in verification.
+- No production connector or live operational GCP access was used. The test
+  suite and competition benchmark remain offline; the separate Gemini smoke
+  test used only synthetic no-evidence input.
 - Causal patterns are explicit and conservative. There is no statistical
   confidence calibration, and broader unseen causal mechanisms may remain
   inconclusive.

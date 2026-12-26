@@ -261,6 +261,17 @@ export function Overview({
 		["False alarms", counts[1], CheckCheck, "green"],
 		["Inconclusive", counts[2], CircleHelp, "amber"],
 	] as const;
+	const priorityCount = rows.filter(
+		(row) => row.severity === "critical" || row.severity === "high",
+	).length;
+	const priorityRows = rows
+		.filter((row) => row.severity === "critical" || row.severity === "high")
+		.sort((left, right) => {
+			const severityRank = (value: string) => value === "critical" ? 0 : 1;
+			return severityRank(left.severity) - severityRank(right.severity)
+				|| right.created.localeCompare(left.created);
+		})
+		.slice(0, 4);
 	const list = history
 		? filtered.slice(page * 10, page * 10 + 10)
 		: rows.slice(0, 6);
@@ -334,6 +345,7 @@ export function Overview({
 				</div>
 			)}
 			{!history && (
+				<div className="dashboard-queues">
 				<section className="panel stack review-summary" aria-live="polite">
 					<div className="between">
 						<h2>Approval package status</h2>
@@ -379,6 +391,33 @@ export function Overview({
 						<p>No approval packages have been prepared.</p>
 					)}
 				</section>
+				<section className="panel stack priority-summary">
+					<div className="between">
+						<h2>Priority incidents</h2>
+						<strong>{priorityCount} high or critical</strong>
+					</div>
+					{priorityRows.length ? (
+						<div className="priority-list">
+							{priorityRows.map((row) => (
+								<Link className="priority-item" to={path(row.investigation_id)} key={row.investigation_id}>
+									<span className={`priority-mark ${row.severity}`} aria-hidden="true" />
+									<span className="priority-copy">
+										<strong>{investigationTitle(row)}</strong>
+										<small>{resourceName(row.resource)} · {row.domains.map(label).join(", ") || "Domain unclassified"}</small>
+									</span>
+									<Badge value={row.outcome} />
+									<ChevronRight aria-hidden="true" />
+								</Link>
+							))}
+						</div>
+					) : (
+						<p>No high or critical investigations are recorded.</p>
+					)}
+					{priorityCount > priorityRows.length && (
+						<Link className="priority-more" to="/history">View all priority investigations <ArrowRight aria-hidden="true" /></Link>
+					)}
+				</section>
+				</div>
 			)}
 			{!total ? (
 				<>

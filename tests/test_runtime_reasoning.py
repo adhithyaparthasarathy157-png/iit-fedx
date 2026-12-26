@@ -25,10 +25,12 @@ class SelectingProvider:
 
     def __init__(self):
         self.contexts = []
+        self.instructions = []
 
     async def generate_structured(self, request, output_model):
         context = ReasoningContext.model_validate_json(request.user_prompt)
         self.contexts.append(context)
+        self.instructions.append(request.system_instruction)
         options = list(context.eligible_actions)
         selected = options[-1] if options else None
         proposals = ()
@@ -137,6 +139,9 @@ def test_provider_runs_inside_controller_and_cannot_execute_tools(tmp_path):
     )
 
     assert provider.contexts
+    assert provider.instructions
+    assert "Ranked action IDs must be a subset" in provider.instructions[0]
+    assert "Do not invent IDs or citations" in provider.instructions[0]
     prompt = provider.contexts[0].model_dump_json()
     assert "sk-abcdefghijklmnop" not in prompt
     assert "Bearer abcdefghijklmnop" not in prompt
@@ -411,6 +416,8 @@ def test_provider_failure_is_explicit_and_fallback_is_audited(tmp_path, fallback
     assert result.reasoning_events[0].status == "failed"
     assert result.reasoning_events[0].attempts == 2
     assert result.reasoning_events[0].fallback == (fallback == "deterministic")
+    if fallback == "deterministic":
+        assert "deterministic reasoning continued" in result.reasoning_events[0].summary
     assert not result.steps
 
 

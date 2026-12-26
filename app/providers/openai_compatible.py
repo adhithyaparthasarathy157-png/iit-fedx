@@ -190,8 +190,14 @@ class OpenAICompatibleProvider:
 
 
 def _strict_schema(schema: dict[str, Any]) -> dict[str, Any]:
-    """Adapt Pydantic JSON Schema to strict Structured Outputs requirements."""
-    result = dict(schema)
+    """Adapt Pydantic schemas to portable strict Structured Outputs constraints.
+
+    Providers differ in how much JSON Schema complexity they can compile. Array
+    bounds and string formats remain enforced by Pydantic after decoding, so
+    omit those provider-side constraints to keep nested schemas portable.
+    """
+    provider_constraints = {"minItems", "maxItems", "minLength", "maxLength", "pattern", "format"}
+    result = {key: value for key, value in schema.items() if key not in provider_constraints}
     properties = result.get("properties")
     if isinstance(properties, dict):
         result["additionalProperties"] = False

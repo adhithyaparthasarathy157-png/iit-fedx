@@ -757,7 +757,7 @@ def test_a17_no_alternative_terminates_inconclusively_without_repeating(tmp_path
     assert [step.tool for step in result.steps] == ["audit_schema"]
     assert result.steps[0].status.value == "failed"
     assert result.reason == "sources_unavailable"
-    assert result.outcome == "uncertain"
+    assert result.outcome == "completed"
 
 
 @pytest.mark.parametrize("failure", ["timeout", "temporary_failure"])
@@ -1389,5 +1389,5 @@ def test_a17_offline_timed_out_source_replans_to_an_available_alternative(tmp_pa
     ]
     assert [step.status.value for step in result.steps] == ["timed_out", "succeeded"]
     assert result.reason == "low_value"
-    assert result.outcome == "uncertain"
+    assert result.outcome == "completed"
     assert result.usage.tool_calls == 3

@@ -16,7 +16,7 @@ from app.demo_planning import scenario
 from app.evidence.store import _PLANS, _V1, SQLiteStore
 from app.hypotheses.planner import plan
 from app.tools.registry import Registry, ScopedReader
-from app.workflow.controller import investigate, resume
+from app.workflow.controller import _same_read, investigate, resume
 from app.workflow.execution import Limits
 
 FAIL = dict(pipeline="decode", run="night", status="failed")
@@ -54,7 +54,7 @@ def test_replanning_and_unchanged_sources(tmp_path):
     before = {f: f.read_bytes() for f in (tmp_path / "exports").iterdir()}
     assert p.actions[0].request.operation == "pipelines"
     result = investigate(*ctx)
-    assert result.reason == "low_value" and result.outcome == "uncertain"
+    assert result.reason == "low_value" and result.outcome == "completed"
     assert [s.tool for s in result.steps] == ["feed_pipelines", "feed_schema"]
     first, last = result.steps
     assert first.changed and not last.changed and not last.evidence
@@ -135,7 +135,7 @@ def test_stops(tmp_path, rows, reason):
     ctx = setup(tmp_path, {"quality": rows})
     result = investigate(*ctx)
     assert result.reason == reason and not result.steps
-    assert result.outcome == "uncertain"
+    assert result.outcome == "completed"
     assert result.hypothesis_events
     assert any(event.kind == "no_candidate" for event in result.hypothesis_events) == (not rows)
 
@@ -217,7 +217,7 @@ def test_adapter_errors(tmp_path, mode, reason):
     if mode == "slow":
         assert result.steps[0].status.value == "timed_out"
         assert result.reason in {"low_value", "budget_exhausted"}
-        assert result.outcome == "uncertain"
+        assert result.outcome == "completed"
     else:
         assert result.reason == reason and result.outcome == "interrupted"
     assert "private" not in result.model_dump_json()
@@ -340,7 +340,7 @@ def test_record_budget_and_human_review(tmp_path):
     ctx = setup(tmp_path, {"quality": [BAD], "pipelines": [FAIL, dict(FAIL, run="evening")]})
     result = investigate(*ctx, limits=Limits(records=2))
     assert result.steps[0].status == "partial" and len(result.steps[0].evidence) == 1
-    assert result.reason == "human_input" and result.outcome == "uncertain"
+    assert result.reason == "human_input" and result.outcome == "completed"
 
 
 def test_progress_without_repeated_requests(tmp_path):
@@ -371,4 +371,22 @@ def test_conflict_after_collection(tmp_path):
     result = investigate(*ctx)
     updated = ctx[1].get_plan(result.investigation_id, result.plan_id)
     assert any(c.contradictory_evidence_ids for c in updated.candidates)
-    assert result.reason == "no_supported_candidate" and result.outcome == "uncertain"
+    assert result.reason == "no_supported_candidate" and result.outcome == "completed"
+
+
+def test_read_identity_includes_operation_resource_and_selectors(tmp_path):
+    ctx = setup(tmp_path)
+    request = ctx[3].actions[0].request
+    investigate(*ctx)
+    call = next(call for call in ctx[0].tool_calls if call.tool_name == request.tool_id)
+    assert _same_read(call, request), (call.sanitized_parameters, request.parameters)
+    assert not _same_read(call, request.model_copy(update={"resource": "other"}))
+    assert not _same_read(call, request.model_copy(update={"operation": "logs"}))
+    assert not _same_read(
+        call,
+        request.model_copy(update={"parameters": {**request.parameters, "limit": 1}}),
+    )
+    assert not _same_read(
+        call,
+        request.model_copy(update={"parameters": {**request.parameters, "offset": 10}}),
+    )

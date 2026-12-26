@@ -15,6 +15,7 @@ export interface Runtime {
 	ai_configured: boolean;
 	catalog_available: boolean;
 	provider: string;
+	model_identifier: string | null;
 	model_available: boolean;
 	connection_status: string;
 	reasoning_mode: Mode;
@@ -302,6 +303,7 @@ export function label(s?: string | null) {
 		false_alarm: "False alarm",
 		confirmed: "Confirmed incident",
 		inconclusive: "Inconclusive investigation",
+		response_received: "Verified by a recorded provider response",
 		root_cause: "Root cause",
 		data_pipeline: "Data pipeline",
 		data_quality: "Data quality",

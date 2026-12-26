@@ -1,10 +1,12 @@
 """Exercise the browser API against persisted synthetic investigations."""
 
+import json
 from pathlib import Path
 
 from fastapi.testclient import TestClient
 
 from app.config import Settings
+from app.evidence.store import SQLiteStore
 from app.main import create_app
 
 
@@ -22,6 +24,48 @@ def test_runtime_is_local_and_mode_is_explicit(tmp_path: Path) -> None:
     assert client.post("/demos/schema?mode=unknown").status_code == 422
     assert client.post("/demos/unknown").status_code == 422
     assert client.get("/investigations").json() == []
+
+
+def test_runtime_marks_matching_remote_model_verified_from_recorded_response(
+    tmp_path: Path,
+) -> None:
+    settings = Settings(
+        _env_file=None,
+        database_path=tmp_path / "runtime.db",
+        reasoning_mode="ai_assisted",
+        model_provider="openai_compatible",
+        model_identifier="gemini-3.5-flash-lite",
+        model_base_url="https://generativelanguage.googleapis.com/v1beta/openai/",
+        model_api_key="synthetic-test-key",
+    )
+    store = SQLiteStore(settings.database_path)
+    with store._connection() as db:
+        db.execute("INSERT INTO investigations VALUES(?)", ("runtime-check",))
+        payload = {
+            "execution": {
+                "usage": {"model_calls": 1, "token_usage": 15, "estimated_token_usage": 0},
+                "reasoning_events": [
+                    {
+                        "provider": "openai_compatible",
+                        "model_id": "gemini-3.5-flash-lite",
+                        "status": "invalid",
+                        "usage_measurement": "provider_reported",
+                    }
+                ],
+            }
+        }
+        db.execute(
+            "INSERT INTO reports VALUES(?, ?)",
+            ("runtime-check", json.dumps(payload)),
+        )
+
+    runtime = TestClient(create_app(settings)).get("/runtime").json()
+
+    assert runtime["model_identifier"] == "gemini-3.5-flash-lite"
+    assert runtime["model_available"] is True
+    assert runtime["connection_status"] == "response_received"
+    assert runtime["model_calls"] == 1
+    assert runtime["reported_tokens"] == 15
 
 
 def test_masked_evidence_scoped_to_report_and_persisted(tmp_path: Path) -> None:

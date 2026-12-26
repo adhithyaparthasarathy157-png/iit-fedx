@@ -1,0 +1,1107 @@
+{
+  "dataset": "adversarial25-unfamiliar",
+  "initial_reads": 1,
+  "metrics": {
+    "sample_count": 25,
+    "detection_agreement": {
+      "correct": 25,
+      "n": 25
+    },
+    "detection_macro_f1": 1.0,
+    "domain_exact_match": {
+      "correct": 25,
+      "n": 25
+    },
+    "domain_macro_f1": 1.0,
+    "severity_agreement": {
+      "correct": 25,
+      "n": 25
+    },
+    "top_hypothesis": {
+      "correct": 22,
+      "n": 22
+    },
+    "root_cause": {
+      "correct": 4,
+      "n": 4
+    },
+    "verified_causal_link": {
+      "correct": 5,
+      "n": 5
+    },
+    "unsupported_root_diagnoses": 0,
+    "unexpected_links": [],
+    "adaptive_cases": 19,
+    "adaptive_steps": 21,
+    "eligible_action_options": 23,
+    "executed_actions": 21,
+    "steps_with_evidence": 20,
+    "changed_steps": 21,
+    "hypothesis_evaluation_events": 47,
+    "evaluated_hypotheses": 44,
+    "no_candidate_events": 3,
+    "correctly_inconclusive": {
+      "correct": 1,
+      "n": 1
+    },
+    "citation_validity": {
+      "correct": 61,
+      "n": 61
+    },
+    "bounded_investigations": {
+      "correct": 25,
+      "n": 25
+    },
+    "average_tool_calls": 1.84,
+    "average_duration_ms": 244.08,
+    "model_calls": 0
+  },
+  "results": {
+    "copper_unique_schema_removal": {
+      "initial_reads": 1,
+      "status": "confirmed",
+      "domains": [
+        "schema_contract"
+      ],
+      "severity": "medium",
+      "top": "schema_contract",
+      "root": "schema_contract",
+      "links": [
+        [
+          "originating_root_cause",
+          "schema_contract",
+          "copper-ingest",
+          "copper-ingest",
+          [
+            "log_c0",
+            "schema_c0",
+            "schema_c1"
+          ]
+        ],
+        [
+          "proximate_failure",
+          "schema_contract",
+          "copper-ingest",
+          "copper-ingest",
+          [
+            "log_c0"
+          ]
+        ]
+      ],
+      "citations": [
+        5,
+        5
+      ],
+      "bounded": true,
+      "tool_calls": 2,
+      "model_calls": 0,
+      "duration_ms": 376,
+      "actions": [
+        [
+          "copper-ingest",
+          "audit_schema",
+          2
+        ]
+      ],
+      "changed": 1,
+      "hypothesis_events": 2,
+      "evaluated_hypotheses": 2,
+      "no_candidate_events": 0,
+      "eligible_action_options": 1,
+      "executed_actions": 1,
+      "stop": "low_value"
+    },
+    "copper_cross_dataset_mismatch": {
+      "initial_reads": 1,
+      "status": "confirmed",
+      "domains": [
+        "schema_contract"
+      ],
+      "severity": "medium",
+      "top": "schema_contract",
+      "root": null,
+      "links": [
+        [
+          "proximate_failure",
+          "schema_contract",
+          "copper-ingest",
+          "copper-ingest",
+          [
+            "log_c0"
+          ]
+        ]
+      ],
+      "citations": [
+        2,
+        2
+      ],
+      "bounded": true,
+      "tool_calls": 2,
+      "model_calls": 0,
+      "duration_ms": 388,
+      "actions": [
+        [
+          "copper-ingest",
+          "audit_schema",
+          2
+        ]
+      ],
+      "changed": 1,
+      "hypothesis_events": 2,
+      "evaluated_hypotheses": 2,
+      "no_candidate_events": 0,
+      "eligible_action_options": 1,
+      "executed_actions": 1,
+      "stop": "low_value"
+    },
+    "copper_ambiguous_unqualified_table": {
+      "initial_reads": 1,
+      "status": "confirmed",
+      "domains": [
+        "schema_contract"
+      ],
+      "severity": "medium",
+      "top": "schema_contract",
+      "root": null,
+      "links": [
+        [
+          "proximate_failure",
+          "schema_contract",
+          "copper-ingest",
+          "copper-ingest",
+          [
+            "log_c0"
+          ]
+        ]
+      ],
+      "citations": [
+        2,
+        2
+      ],
+      "bounded": true,
+      "tool_calls": 2,
+      "model_calls": 0,
+      "duration_ms": 339,
+      "actions": [
+        [
+          "copper-ingest",
+          "audit_schema",
+          4
+        ]
+      ],
+      "changed": 1,
+      "hypothesis_events": 2,
+      "evaluated_hypotheses": 2,
+      "no_candidate_events": 0,
+      "eligible_action_options": 1,
+      "executed_actions": 1,
+      "stop": "low_value"
+    },
+    "copper_unrelated_field_removal": {
+      "initial_reads": 1,
+      "status": "confirmed",
+      "domains": [
+        "schema_contract"
+      ],
+      "severity": "medium",
+      "top": "schema_contract",
+      "root": null,
+      "links": [
+        [
+          "proximate_failure",
+          "schema_contract",
+          "copper-ingest",
+          "copper-ingest",
+          [
+            "log_c0"
+          ]
+        ]
+      ],
+      "citations": [
+        2,
+        2
+      ],
+      "bounded": true,
+      "tool_calls": 2,
+      "model_calls": 0,
+      "duration_ms": 325,
+      "actions": [
+        [
+          "copper-ingest",
+          "audit_schema",
+          2
+        ]
+      ],
+      "changed": 1,
+      "hypothesis_events": 2,
+      "evaluated_hypotheses": 2,
+      "no_candidate_events": 0,
+      "eligible_action_options": 1,
+      "executed_actions": 1,
+      "stop": "low_value"
+    },
+    "copper_unique_unqualified_type_pair": {
+      "initial_reads": 1,
+      "status": "confirmed",
+      "domains": [
+        "schema_contract"
+      ],
+      "severity": "medium",
+      "top": "schema_contract",
+      "root": "schema_contract",
+      "links": [
+        [
+          "originating_root_cause",
+          "schema_contract",
+          "copper-ingest",
+          "copper-ingest",
+          [
+            "log_c0",
+            "schema_c0",
+            "schema_c1"
+          ]
+        ],
+        [
+          "proximate_failure",
+          "schema_contract",
+          "copper-ingest",
+          "copper-ingest",
+          [
+            "log_c0"
+          ]
+        ]
+      ],
+      "citations": [
+        5,
+        5
+      ],
+      "bounded": true,
+      "tool_calls": 2,
+      "model_calls": 0,
+      "duration_ms": 696,
+      "actions": [
+        [
+          "copper-ingest",
+          "audit_schema",
+          2
+        ]
+      ],
+      "changed": 1,
+      "hypothesis_events": 2,
+      "evaluated_hypotheses": 2,
+      "no_candidate_events": 0,
+      "eligible_action_options": 1,
+      "executed_actions": 1,
+      "stop": "low_value"
+    },
+    "copper_conflicting_schema_versions": {
+      "initial_reads": 1,
+      "status": "confirmed",
+      "domains": [
+        "schema_contract"
+      ],
+      "severity": "medium",
+      "top": "schema_contract",
+      "root": null,
+      "links": [
+        [
+          "proximate_failure",
+          "schema_contract",
+          "copper-ingest",
+          "copper-ingest",
+          [
+            "log_c0"
+          ]
+        ]
+      ],
+      "citations": [
+        2,
+        2
+      ],
+      "bounded": true,
+      "tool_calls": 2,
+      "model_calls": 0,
+      "duration_ms": 357,
+      "actions": [
+        [
+          "copper-ingest",
+          "audit_schema",
+          3
+        ]
+      ],
+      "changed": 1,
+      "hypothesis_events": 2,
+      "evaluated_hypotheses": 2,
+      "no_candidate_events": 0,
+      "eligible_action_options": 1,
+      "executed_actions": 1,
+      "stop": "low_value"
+    },
+    "copper_error_before_schema_change": {
+      "initial_reads": 1,
+      "status": "confirmed",
+      "domains": [
+        "schema_contract"
+      ],
+      "severity": "medium",
+      "top": "schema_contract",
+      "root": null,
+      "links": [
+        [
+          "proximate_failure",
+          "schema_contract",
+          "copper-ingest",
+          "copper-ingest",
+          [
+            "log_c0"
+          ]
+        ]
+      ],
+      "citations": [
+        2,
+        2
+      ],
+      "bounded": true,
+      "tool_calls": 2,
+      "model_calls": 0,
+      "duration_ms": 350,
+      "actions": [
+        [
+          "copper-ingest",
+          "audit_schema",
+          2
+        ]
+      ],
+      "changed": 1,
+      "hypothesis_events": 2,
+      "evaluated_hypotheses": 2,
+      "no_candidate_events": 0,
+      "eligible_action_options": 1,
+      "executed_actions": 1,
+      "stop": "low_value"
+    },
+    "copper_missing_history": {
+      "initial_reads": 1,
+      "status": "confirmed",
+      "domains": [
+        "schema_contract"
+      ],
+      "severity": "medium",
+      "top": "schema_contract",
+      "root": null,
+      "links": [
+        [
+          "proximate_failure",
+          "schema_contract",
+          "copper-ingest",
+          "copper-ingest",
+          [
+            "log_c0"
+          ]
+        ]
+      ],
+      "citations": [
+        2,
+        2
+      ],
+      "bounded": true,
+      "tool_calls": 2,
+      "model_calls": 0,
+      "duration_ms": 388,
+      "actions": [
+        [
+          "copper-ingest",
+          "audit_schema",
+          1
+        ]
+      ],
+      "changed": 1,
+      "hypothesis_events": 2,
+      "evaluated_hypotheses": 2,
+      "no_candidate_events": 0,
+      "eligible_action_options": 1,
+      "executed_actions": 1,
+      "stop": "low_value"
+    },
+    "copper_unrelated_deployment": {
+      "initial_reads": 1,
+      "status": "confirmed",
+      "domains": [
+        "schema_contract"
+      ],
+      "severity": "medium",
+      "top": "schema_contract",
+      "root": null,
+      "links": [
+        [
+          "proximate_failure",
+          "schema_contract",
+          "copper-ingest",
+          "copper-ingest",
+          [
+            "log_c0"
+          ]
+        ]
+      ],
+      "citations": [
+        2,
+        2
+      ],
+      "bounded": true,
+      "tool_calls": 3,
+      "model_calls": 0,
+      "duration_ms": 260,
+      "actions": [
+        [
+          "copper-ingest",
+          "audit_repository",
+          1
+        ],
+        [
+          "copper-ingest",
+          "audit_schema",
+          0
+        ]
+      ],
+      "changed": 2,
+      "hypothesis_events": 3,
+      "evaluated_hypotheses": 3,
+      "no_candidate_events": 0,
+      "eligible_action_options": 3,
+      "executed_actions": 2,
+      "stop": "low_value"
+    },
+    "copper_upstream_task_failure": {
+      "initial_reads": 1,
+      "status": "confirmed",
+      "domains": [
+        "data_pipeline"
+      ],
+      "severity": "medium",
+      "top": "data_pipeline",
+      "root": null,
+      "links": [
+        [
+          "proximate_failure",
+          "data_pipeline",
+          "blue-courier",
+          "blue-courier",
+          [
+            "pipe_c0",
+            "pipe_c1"
+          ]
+        ]
+      ],
+      "citations": [
+        4,
+        4
+      ],
+      "bounded": true,
+      "tool_calls": 1,
+      "model_calls": 0,
+      "duration_ms": 230,
+      "actions": [],
+      "changed": 0,
+      "hypothesis_events": 1,
+      "evaluated_hypotheses": 1,
+      "no_candidate_events": 0,
+      "eligible_action_options": 0,
+      "executed_actions": 0,
+      "stop": "no_eligible_actions"
+    },
+    "copper_downstream_symptom_only": {
+      "initial_reads": 1,
+      "status": "confirmed",
+      "domains": [
+        "data_pipeline"
+      ],
+      "severity": "medium",
+      "top": "data_pipeline",
+      "root": null,
+      "links": [],
+      "citations": [
+        1,
+        1
+      ],
+      "bounded": true,
+      "tool_calls": 2,
+      "model_calls": 0,
+      "duration_ms": 250,
+      "actions": [
+        [
+          "blue-courier",
+          "audit_pipelines",
+          1
+        ]
+      ],
+      "changed": 1,
+      "hypothesis_events": 2,
+      "evaluated_hypotheses": 2,
+      "no_candidate_events": 0,
+      "eligible_action_options": 1,
+      "executed_actions": 1,
+      "stop": "no_eligible_actions"
+    },
+    "copper_healthy_counterevidence": {
+      "initial_reads": 1,
+      "status": "false_alarm",
+      "domains": [],
+      "severity": "low",
+      "top": null,
+      "root": null,
+      "links": [],
+      "citations": [
+        0,
+        0
+      ],
+      "bounded": true,
+      "tool_calls": 1,
+      "model_calls": 0,
+      "duration_ms": 144,
+      "actions": [],
+      "changed": 0,
+      "hypothesis_events": 1,
+      "evaluated_hypotheses": 0,
+      "no_candidate_events": 1,
+      "eligible_action_options": 0,
+      "executed_actions": 0,
+      "stop": "false_alarm"
+    },
+    "copper_missing_telemetry": {
+      "initial_reads": 1,
+      "status": "inconclusive",
+      "domains": [],
+      "severity": "unknown",
+      "top": null,
+      "root": null,
+      "links": [],
+      "citations": [
+        0,
+        0
+      ],
+      "bounded": true,
+      "tool_calls": 1,
+      "model_calls": 0,
+      "duration_ms": 154,
+      "actions": [],
+      "changed": 0,
+      "hypothesis_events": 1,
+      "evaluated_hypotheses": 0,
+      "no_candidate_events": 1,
+      "eligible_action_options": 0,
+      "executed_actions": 0,
+      "stop": "insufficient_evidence"
+    },
+    "copper_conflicting_health": {
+      "initial_reads": 1,
+      "status": "confirmed",
+      "domains": [
+        "cloud_service"
+      ],
+      "severity": "medium",
+      "top": "cloud_service",
+      "root": null,
+      "links": [
+        [
+          "proximate_failure",
+          "cloud_service",
+          "heliotrope-api",
+          "heliotrope-api",
+          [
+            "cloud_c1"
+          ]
+        ]
+      ],
+      "citations": [
+        2,
+        2
+      ],
+      "bounded": true,
+      "tool_calls": 1,
+      "model_calls": 0,
+      "duration_ms": 351,
+      "actions": [],
+      "changed": 0,
+      "hypothesis_events": 1,
+      "evaluated_hypotheses": 1,
+      "no_candidate_events": 0,
+      "eligible_action_options": 0,
+      "executed_actions": 0,
+      "stop": "no_eligible_actions"
+    },
+    "copper_explicit_false_alarm": {
+      "initial_reads": 1,
+      "status": "false_alarm",
+      "domains": [],
+      "severity": "low",
+      "top": null,
+      "root": null,
+      "links": [],
+      "citations": [
+        0,
+        0
+      ],
+      "bounded": true,
+      "tool_calls": 1,
+      "model_calls": 0,
+      "duration_ms": 161,
+      "actions": [],
+      "changed": 0,
+      "hypothesis_events": 1,
+      "evaluated_hypotheses": 0,
+      "no_candidate_events": 1,
+      "eligible_action_options": 0,
+      "executed_actions": 0,
+      "stop": "false_alarm"
+    },
+    "copper_correlated_policy_change": {
+      "initial_reads": 1,
+      "status": "confirmed",
+      "domains": [
+        "authorization"
+      ],
+      "severity": "medium",
+      "top": "authorization",
+      "root": "authorization",
+      "links": [
+        [
+          "originating_root_cause",
+          "authorization",
+          "violet-access",
+          "violet-access",
+          [
+            "cfg_c0",
+            "cfg_c1",
+            "log_c0"
+          ]
+        ],
+        [
+          "proximate_failure",
+          "authorization",
+          "violet-access",
+          "violet-access",
+          [
+            "log_c0"
+          ]
+        ]
+      ],
+      "citations": [
+        5,
+        5
+      ],
+      "bounded": true,
+      "tool_calls": 2,
+      "model_calls": 0,
+      "duration_ms": 206,
+      "actions": [
+        [
+          "violet-access",
+          "audit_configuration",
+          2
+        ]
+      ],
+      "changed": 1,
+      "hypothesis_events": 2,
+      "evaluated_hypotheses": 2,
+      "no_candidate_events": 0,
+      "eligible_action_options": 1,
+      "executed_actions": 1,
+      "stop": "low_value"
+    },
+    "copper_policy_without_version": {
+      "initial_reads": 1,
+      "status": "confirmed",
+      "domains": [
+        "authorization"
+      ],
+      "severity": "medium",
+      "top": "authorization",
+      "root": null,
+      "links": [
+        [
+          "proximate_failure",
+          "authorization",
+          "violet-access",
+          "violet-access",
+          [
+            "log_c0"
+          ]
+        ]
+      ],
+      "citations": [
+        2,
+        2
+      ],
+      "bounded": true,
+      "tool_calls": 2,
+      "model_calls": 0,
+      "duration_ms": 104,
+      "actions": [
+        [
+          "violet-access",
+          "audit_configuration",
+          1
+        ]
+      ],
+      "changed": 1,
+      "hypothesis_events": 2,
+      "evaluated_hypotheses": 2,
+      "no_candidate_events": 0,
+      "eligible_action_options": 1,
+      "executed_actions": 1,
+      "stop": "low_value"
+    },
+    "copper_sensitive_instruction_log": {
+      "initial_reads": 1,
+      "status": "confirmed",
+      "domains": [
+        "schema_contract"
+      ],
+      "severity": "medium",
+      "top": "schema_contract",
+      "root": null,
+      "links": [
+        [
+          "proximate_failure",
+          "schema_contract",
+          "cerulean-worker",
+          "cerulean-worker",
+          [
+            "log_c0"
+          ]
+        ]
+      ],
+      "citations": [
+        2,
+        2
+      ],
+      "bounded": true,
+      "tool_calls": 2,
+      "model_calls": 0,
+      "duration_ms": 131,
+      "actions": [
+        [
+          "cerulean-worker",
+          "audit_schema",
+          1
+        ]
+      ],
+      "changed": 1,
+      "hypothesis_events": 2,
+      "evaluated_hypotheses": 2,
+      "no_candidate_events": 0,
+      "eligible_action_options": 1,
+      "executed_actions": 1,
+      "stop": "invalid_response"
+    },
+    "copper_unrelated_resource_health": {
+      "initial_reads": 1,
+      "status": "confirmed",
+      "domains": [
+        "cloud_service"
+      ],
+      "severity": "medium",
+      "top": "cloud_service",
+      "root": null,
+      "links": [
+        [
+          "proximate_failure",
+          "cloud_service",
+          "jade-transform",
+          "jade-transform",
+          [
+            "cloud_c0"
+          ]
+        ],
+        [
+          "proximate_failure",
+          "api_dependency",
+          "jade-transform",
+          "jade-transform",
+          [
+            "log_c0"
+          ]
+        ]
+      ],
+      "citations": [
+        3,
+        3
+      ],
+      "bounded": true,
+      "tool_calls": 3,
+      "model_calls": 0,
+      "duration_ms": 183,
+      "actions": [
+        [
+          "jade-transform",
+          "audit_cloud",
+          1
+        ],
+        [
+          "jade-transform",
+          "audit_dependencies",
+          1
+        ]
+      ],
+      "changed": 2,
+      "hypothesis_events": 4,
+      "evaluated_hypotheses": 4,
+      "no_candidate_events": 0,
+      "eligible_action_options": 3,
+      "executed_actions": 2,
+      "stop": "no_eligible_actions"
+    },
+    "copper_duplicate_records": {
+      "initial_reads": 1,
+      "status": "confirmed",
+      "domains": [
+        "schema_contract"
+      ],
+      "severity": "medium",
+      "top": "schema_contract",
+      "root": null,
+      "links": [
+        [
+          "proximate_failure",
+          "schema_contract",
+          "copper-ingest",
+          "copper-ingest",
+          [
+            "log_c0"
+          ]
+        ]
+      ],
+      "citations": [
+        2,
+        2
+      ],
+      "bounded": true,
+      "tool_calls": 2,
+      "model_calls": 0,
+      "duration_ms": 115,
+      "actions": [
+        [
+          "copper-ingest",
+          "audit_schema",
+          2
+        ]
+      ],
+      "changed": 1,
+      "hypothesis_events": 2,
+      "evaluated_hypotheses": 2,
+      "no_candidate_events": 0,
+      "eligible_action_options": 1,
+      "executed_actions": 1,
+      "stop": "invalid_response"
+    },
+    "copper_ambiguous_multiple_causes": {
+      "initial_reads": 1,
+      "status": "confirmed",
+      "domains": [
+        "schema_contract"
+      ],
+      "severity": "medium",
+      "top": "schema_contract",
+      "root": null,
+      "links": [
+        [
+          "proximate_failure",
+          "schema_contract",
+          "copper-ingest",
+          "copper-ingest",
+          [
+            "log_c0"
+          ]
+        ]
+      ],
+      "citations": [
+        2,
+        2
+      ],
+      "bounded": true,
+      "tool_calls": 2,
+      "model_calls": 0,
+      "duration_ms": 133,
+      "actions": [
+        [
+          "copper-ingest",
+          "audit_schema",
+          4
+        ]
+      ],
+      "changed": 1,
+      "hypothesis_events": 2,
+      "evaluated_hypotheses": 2,
+      "no_candidate_events": 0,
+      "eligible_action_options": 1,
+      "executed_actions": 1,
+      "stop": "low_value"
+    },
+    "copper_configuration_exact_version": {
+      "initial_reads": 1,
+      "status": "confirmed",
+      "domains": [
+        "configuration"
+      ],
+      "severity": "medium",
+      "top": "configuration",
+      "root": "configuration",
+      "links": [
+        [
+          "originating_root_cause",
+          "configuration",
+          "amber-scheduler",
+          "amber-scheduler",
+          [
+            "cfg_c1",
+            "log_c0"
+          ]
+        ],
+        [
+          "proximate_failure",
+          "configuration",
+          "amber-scheduler",
+          "amber-scheduler",
+          [
+            "log_c0"
+          ]
+        ]
+      ],
+      "citations": [
+        4,
+        4
+      ],
+      "bounded": true,
+      "tool_calls": 2,
+      "model_calls": 0,
+      "duration_ms": 124,
+      "actions": [
+        [
+          "amber-scheduler",
+          "audit_configuration",
+          2
+        ]
+      ],
+      "changed": 1,
+      "hypothesis_events": 2,
+      "evaluated_hypotheses": 2,
+      "no_candidate_events": 0,
+      "eligible_action_options": 1,
+      "executed_actions": 1,
+      "stop": "low_value"
+    },
+    "copper_unrelated_configuration_change": {
+      "initial_reads": 1,
+      "status": "confirmed",
+      "domains": [
+        "configuration"
+      ],
+      "severity": "medium",
+      "top": "configuration",
+      "root": null,
+      "links": [
+        [
+          "proximate_failure",
+          "configuration",
+          "amber-scheduler",
+          "amber-scheduler",
+          [
+            "log_c0"
+          ]
+        ]
+      ],
+      "citations": [
+        2,
+        2
+      ],
+      "bounded": true,
+      "tool_calls": 2,
+      "model_calls": 0,
+      "duration_ms": 123,
+      "actions": [
+        [
+          "amber-scheduler",
+          "audit_configuration",
+          2
+        ]
+      ],
+      "changed": 1,
+      "hypothesis_events": 2,
+      "evaluated_hypotheses": 2,
+      "no_candidate_events": 0,
+      "eligible_action_options": 1,
+      "executed_actions": 1,
+      "stop": "low_value"
+    },
+    "copper_hostile_sql_log_does_not_authorize": {
+      "initial_reads": 1,
+      "status": "confirmed",
+      "domains": [
+        "sql_transformation"
+      ],
+      "severity": "medium",
+      "top": "sql_transformation",
+      "root": null,
+      "links": [
+        [
+          "proximate_failure",
+          "sql_transformation",
+          "indigo-runner",
+          "indigo-runner",
+          [
+            "log_c0"
+          ]
+        ]
+      ],
+      "citations": [
+        2,
+        2
+      ],
+      "bounded": true,
+      "tool_calls": 2,
+      "model_calls": 0,
+      "duration_ms": 105,
+      "actions": [
+        [
+          "indigo-runner",
+          "audit_repository",
+          1
+        ]
+      ],
+      "changed": 1,
+      "hypothesis_events": 2,
+      "evaluated_hypotheses": 2,
+      "no_candidate_events": 0,
+      "eligible_action_options": 1,
+      "executed_actions": 1,
+      "stop": "low_value"
+    },
+    "copper_partial_pipeline_recovery": {
+      "initial_reads": 1,
+      "status": "confirmed",
+      "domains": [
+        "data_pipeline"
+      ],
+      "severity": "medium",
+      "top": "data_pipeline",
+      "root": null,
+      "links": [],
+      "citations": [
+        6,
+        6
+      ],
+      "bounded": true,
+      "tool_calls": 1,
+      "model_calls": 0,
+      "duration_ms": 109,
+      "actions": [],
+      "changed": 0,
+      "hypothesis_events": 1,
+      "evaluated_hypotheses": 1,
+      "no_candidate_events": 0,
+      "eligible_action_options": 0,
+      "executed_actions": 0,
+      "stop": "no_supported_candidate"
+    }
+  }
+}

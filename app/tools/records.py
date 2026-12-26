@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from pydantic import Field, NonNegativeInt, field_validator, model_validator
+from pydantic import Field, JsonValue, NonNegativeInt, field_validator, model_validator
 
 from app.evidence.models import EvidenceReference
 from app.schemas.base import StrictModel, require_aware_utc
@@ -14,11 +16,32 @@ from app.schemas.signal import PrimitiveMetadata
 from app.security.redaction import redact_text, sanitize_mapping
 
 
+def request_fingerprint(
+    tool_id: str, operation: str, resource: str, parameters: dict[str, JsonValue]
+) -> str:
+    """Hash a canonical read identity without persisting selector values."""
+    canonical = json.dumps(
+        {
+            "tool": tool_id,
+            "operation": operation,
+            "resource": resource,
+            "parameters": parameters,
+        },
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=True,
+    )
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
 class ToolCallRecord(StrictModel):
     request_id: UUID = Field(default_factory=uuid4)
     tool_version: str = "unknown"
     operation: str = "unknown"
     resource_id: str | None = None
+    request_fingerprint: str | None = Field(
+        default=None, min_length=64, max_length=64, pattern="^[a-f0-9]{64}$"
+    )
     budget_consumed: int = Field(default=0, ge=0, le=1)
     invalid_records: NonNegativeInt = 0
     truncated: bool = False

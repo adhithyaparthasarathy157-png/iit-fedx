@@ -1,5 +1,9 @@
 # NEXUS · Four-minute demonstration
 
+For the current controlled shipment workload and portable Python startup,
+follow the [three-minute live demo guide](live-demo-three-minute.md). The
+PowerShell command below is the older synthetic scenario guide.
+
 From the repository root, use Windows PowerShell with Python 3.11 or 3.12, uv and Node 24 with npm. Run setup once while online for dependency downloads. No runtime credentials are needed.
 
 ```powershell

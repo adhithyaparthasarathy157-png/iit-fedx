@@ -136,6 +136,14 @@ export type ApprovalPackage = {
 type ReviewResult = { package: ApprovalPackage; message: string };
 
 const apiBase = "";
+const humanizeTimes = (value: string) =>
+	value.replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})/g, (raw) => {
+		const date = new Date(raw);
+		return Number.isNaN(date.valueOf())
+			? raw
+			: new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }).format(date);
+	});
+const uniqueText = (items: string[]) => [...new Set(items.map(humanizeTimes))];
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
 	const response = await fetch(`${apiBase}${path}`, {
 		...init,
@@ -153,7 +161,7 @@ const bullets = (items: string[], empty = "No additional information recorded.")
 	items.length ? (
 		<ul>
 			{items.map((item, index) => (
-				<li key={`${index}-${item}`}>{item}</li>
+				<li key={`${index}-${item}`}>{humanizeTimes(item)}</li>
 			))}
 		</ul>
 	) : (
@@ -211,7 +219,7 @@ export function Level2Overview({
 					<p><strong>Remediation:</strong> {readable(plan.eligibility)}</p>
 					<p><strong>Change risk:</strong> {readable(plan.risk_level)}</p>
 					<p><strong>Review:</strong> {pkg ? readable(pkg.review_status) : plan.eligibility === "eligible" ? "Package not yet prepared" : "No corrective review required"}</p>
-					<p><strong>Further evidence:</strong> {plan.eligibility === "monitoring_sufficient" ? "Cause remains unknown; monitor for recurrence" : plan.eligibility === "no_action_required" ? "No additional evidence required for this signal" : plan.missing_information.length || !plan.approval_eligible ? "Required before approval" : "Not currently required"}</p>
+					<p><strong>Further evidence:</strong> {plan.eligibility === "monitoring_sufficient" ? "Cause remains unknown; monitor for recurrence" : plan.eligibility === "no_action_required" ? "No additional evidence required for this signal" : !plan.approval_ready ? "Required before approval" : plan.missing_information.length ? "Recorded as informational uncertainty" : "Not currently required"}</p>
 				</div>
 			)}
 		</section>
@@ -272,15 +280,15 @@ export function Level2Panel({
 		setError("");
 		Promise.all([
 			request<Level2Plan>(`/investigations/${investigationId}/remediation`),
-			request<ApprovalPackage>(`/investigations/${investigationId}/approval-packages`, {
-				method: "POST",
-				body: JSON.stringify({}),
-			}),
+			request<ApprovalPackage[]>(`/approval-packages?investigation_id=${investigationId}`),
 		])
-			.then(async ([nextPlan, nextPackage]) => {
-				const history = await request<ApprovalPackage[]>(
-					`/approval-packages/${nextPackage.package_id}/versions`,
-				);
+			.then(async ([nextPlan, packages]) => {
+				const nextPackage = packages[0] || null;
+				const history = nextPackage
+					? await request<ApprovalPackage[]>(
+							`/approval-packages/${nextPackage.package_id}/versions`,
+						)
+					: [];
 				if (!active) return;
 				setPlan(nextPlan);
 				setPackage(nextPackage);
@@ -342,6 +350,27 @@ export function Level2Panel({
 		}
 	}
 
+	async function createPackage() {
+		setBusy(true);
+		setError("");
+		setMessage("");
+		try {
+			const nextPackage = await request<ApprovalPackage>(
+				`/investigations/${investigationId}/approval-packages`,
+				{ method: "POST", body: JSON.stringify({}) },
+			);
+			setPackage(nextPackage);
+			setVersions(await request<ApprovalPackage[]>(
+				`/approval-packages/${nextPackage.package_id}/versions`,
+			));
+			setMessage("Approval package prepared from the persisted investigation snapshot.");
+		} catch (reason) {
+			setError(reason instanceof Error ? reason.message : "Approval package could not be prepared.");
+		} finally {
+			setBusy(false);
+		}
+	}
+
 	async function exportPackage(format: "json" | "markdown") {
 		if (!pkg) return;
 		setBusy(true);
@@ -385,7 +414,7 @@ export function Level2Panel({
 		}
 	}
 
-	if (!plan || !pkg)
+	if (!plan)
 		return (
 			<section className="panel stack" aria-live="polite">
 				<h2>Remediation and human review</h2>
@@ -397,6 +426,21 @@ export function Level2Panel({
 						</button>
 					</>
 				) : <p>Preparing evidence-grounded review information…</p>}
+			</section>
+		);
+	if (!pkg)
+		return (
+			<section className="panel stack" aria-live="polite">
+				<div className="between"><div><h2>Remediation and human review</h2><p>{plan.reason}</p></div><Link to={`/report/${investigationId}/overview`}>Back to investigation</Link></div>
+				<p><strong>Approval readiness:</strong> {plan.approval_ready ? "Eligible for review" : plan.eligibility === "no_action_required" ? "No corrective review required" : "Insufficient evidence or prerequisites"}</p>
+				{plan.recommendation && <><h3>{plan.recommendation.title}</h3><dl className="details"><dt>Target</dt><dd>{plan.recommendation.target_resource}</dd><dt>Affected component</dt><dd>{plan.recommendation.affected_component}</dd><dt>Verified problem</dt><dd>{plan.recommendation.verified_problem}</dd><dt>Proposed change</dt><dd>{plan.recommendation.proposed_change}</dd><dt>Technical justification</dt><dd>{plan.recommendation.technical_justification}</dd></dl><h3>Supporting evidence</h3><EvidenceLinks ids={plan.recommendation.evidence_ids} onOpenEvidence={onOpenEvidence} /></>}
+				{plan.eligibility_reasons.length > 0 && <><h3>Blocking requirements</h3>{bullets(plan.eligibility_reasons)}</>}
+				{plan.missing_information.length > 0 && <><h3>Recorded uncertainty</h3>{bullets(plan.missing_information)}</>}
+				{plan.validation && <><h3>Validation approach</h3>{bullets(plan.validation.before_change)}{bullets(plan.validation.after_change)}</>}
+				{plan.rollback && <><h3>Rollback considerations</h3><p>{plan.rollback.prior_state}</p>{bullets(plan.rollback.prerequisites)}</>}
+				<div className="row"><button className="primary" type="button" disabled={busy} onClick={() => void createPackage()}><FileText /> Prepare approval package</button><span className="muted">This creates a review record only. It does not apply any operational change.</span></div>
+				{error && <p role="alert" className="warning">{error}</p>}
+				{message && <p role="status" className="success">{message}</p>}
 			</section>
 		);
 
@@ -468,9 +512,8 @@ export function Level2Panel({
 					) : (
 						<div className="notice"><AlertTriangle /><div><strong>{plan.eligibility === "no_action_required" ? "No corrective action required." : readable(plan.eligibility)}</strong><p>{plan.reason}</p></div></div>
 					)}
-					{plan.missing_information.length > 0 && <><h3>Information still needed</h3>{bullets(plan.missing_information)}</>}
 					{plan.additional_checks.length > 0 && <><h3>Additional diagnostic checks</h3>{bullets(plan.additional_checks)}</>}
-					{rec?.uncertainty.length ? <><h3>Remaining uncertainty</h3>{bullets(rec.uncertainty)}</> : null}
+					{(plan.missing_information.length > 0 || rec?.uncertainty.length) && <><h3>Open questions</h3>{bullets(uniqueText([...(plan.missing_information || []), ...(rec?.uncertainty || [])]))}</>}
 				</section>
 			)}
 
@@ -492,7 +535,7 @@ export function Level2Panel({
 				<section className="panel stack">
 					<div className="between"><div><h2>Approval package · Version {pkg.version}</h2><p>Created {stamp(pkg.created_at)}</p></div><div className="row"><button type="button" disabled={busy} onClick={() => void exportPackage("json")}><Download /> JSON</button><button type="button" disabled={busy} onClick={() => void exportPackage("markdown")}><Download /> Markdown</button><button type="button" disabled={busy} onClick={() => void printPackage()}><FileText /> Print package</button><button type="button" disabled={busy} onClick={() => refresh((n) => n + 1)}><RefreshCw /> Refresh</button></div></div>
 					<div className="notice"><ShieldCheck /><div><strong>Human review is the final workflow stage.</strong><p>{pkg.read_only_statement}</p></div></div>
-					<h3>Executive summary</h3><p>{pkg.executive_summary || plan.reason}</p>
+					<details className="approval-summary"><summary>Executive summary</summary><p>{pkg.executive_summary || plan.reason}</p></details>
 					<h3>Original signal</h3><p>{readable(pkg.original_signal.resource_id)} · {pkg.original_signal.message}</p>
 					<dl className="details"><dt>Investigation result</dt><dd>{readable(pkg.investigation_outcome)}</dd><dt>Incident severity</dt><dd>{readable(pkg.severity)}</dd><dt>Root cause</dt><dd>{pkg.root_cause || "Not verified from available evidence"}</dd><dt>Failure domains</dt><dd>{pkg.failure_domains.map(readable).join(", ") || "Not established"}</dd><dt>Diagnosis confidence</dt><dd>{readable(pkg.diagnosis_confidence)}</dd><dt>Package status</dt><dd>{readable(pkg.review_status)}</dd></dl>
 					{pkg.causal_chain.length > 0 && <><h3>Verified causal chain</h3>{pkg.causal_chain.map((claim, index) => { const claimId = pkg.causal_claim_ids?.[index]; const evidenceIds = claimId ? pkg.causal_claim_evidence?.[claimId] || [] : []; const isRawId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(claim); return <article className="subpanel stack" key={claimId || `${claim}-${index}`}><p>{isRawId ? "Verified causal claim" : claim}</p>{isRawId && <Link to={`/report/${investigationId}/overview`}>Open the investigation causal chain</Link>}<EvidenceLinks ids={evidenceIds} onOpenEvidence={onOpenEvidence} labels={pkg.evidence_labels} /></article>; })}</>}
@@ -500,7 +543,7 @@ export function Level2Panel({
 					{pkg.contradictory_evidence.length > 0 && <><h3>Contradictory evidence</h3><EvidenceLinks ids={pkg.contradictory_evidence} onOpenEvidence={onOpenEvidence} labels={pkg.evidence_labels} /></>}
 					<h3>Missing information</h3>{bullets(pkg.missing_information)}
 					<h3>Safety checks</h3>{plan.safety_checks.map((check) => <p key={check.name}><span className={`tone ${check.passed ? "low" : "unknown"}`}>{check.passed ? "Passed" : "Needs review"}</span> · {check.name}: {check.detail}</p>)}
-					{plan.eligibility_reasons.length > 0 && <><h3>Why approval is unavailable</h3>{bullets(plan.eligibility_reasons)}</>}
+					{!pkg.plan.approval_ready && <><h3>Why approval is unavailable</h3>{bullets(pkg.plan.eligibility_reasons, "This package is not eligible for approval under the backend readiness check.")}</>}
 					<h3>Decision history</h3>{pkg.decision_history.length ? pkg.decision_history.map((decision) => <article className="subpanel stack" key={decision.decision_id}><p><strong>{readable(decision.action)}</strong> · {decision.reviewer || "Reviewer not identified"} · {stamp(decision.decided_at)}</p><p>Status: {readable(decision.previous_status)} → {readable(decision.current_status)}</p>{decision.comments && <p>{decision.comments}</p>}</article>) : <p>No human decision has been recorded.</p>}
 					<h3>Package version history</h3>{versions.map((version) => <article className="subpanel" key={version.package_id}><strong>Version {version.version}</strong> · {readable(version.review_status)} · {stamp(version.created_at)}{version.material_changes?.length ? bullets(version.material_changes) : null}</article>)}
 					{Object.keys(pkg.investigation_usage).length > 0 && <><h3>Investigation usage</h3><dl className="details">{Object.entries(pkg.investigation_usage).flatMap(([key, value]) => [<dt key={`${key}-term`}>{readable(key)}</dt>, <dd key={`${key}-value`}>{String(value)}</dd>])}</dl></>}
@@ -509,7 +552,7 @@ export function Level2Panel({
 						<div className="stack review-form">
 							<label>Reviewer name (optional)<input value={reviewer} onChange={(event) => setReviewer(event.target.value)} maxLength={200} /></label>
 							<label>Reviewer feedback<textarea value={comments} onChange={(event) => setComments(event.target.value)} maxLength={4000} rows={4} /></label>
-							<div className="row"><button className="primary" type="button" disabled={busy || !plan.approval_ready} onClick={() => void review("approve")}><Check /> Approve recommendation</button><button type="button" disabled={busy || comments.trim().length < 3} onClick={() => void review("reject")}>Reject</button><button type="button" disabled={busy || comments.trim().length < 3} onClick={() => void review("request_revision")}>Request revision</button></div>
+							<div className="row"><button className="primary" type="button" disabled={busy || !pkg.plan.approval_ready} onClick={() => void review("approve")}><Check /> Approve recommendation</button><button type="button" disabled={busy || comments.trim().length < 3} onClick={() => void review("reject")}>Reject</button><button type="button" disabled={busy || comments.trim().length < 3} onClick={() => void review("request_revision")}>Request revision</button></div>
 						</div>
 					)}
 					<p className="muted">Approval records a human decision only. It does not execute, deploy or apply any change.</p>

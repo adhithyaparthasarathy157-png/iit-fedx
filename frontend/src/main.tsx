@@ -304,13 +304,18 @@ function App() {
 										<p>
 											AI provider:{" "}
 											{runtime.value?.ai_configured
-												? `${label(runtime.value.provider)} is configured.`
+								? runtime.value.provider === "openai_compatible" &&
+								  runtime.value.model_identifier?.startsWith("gemini-")
+									? `Google Gemini ${runtime.value.model_identifier} is configured through the OpenAI-compatible adapter.`
+									: `${label(runtime.value.provider)}${runtime.value.model_identifier ? ` (${runtime.value.model_identifier})` : ""} is configured.`
 												: "No AI provider is configured."}
 										</p>
 										<p>
 											Model availability:{" "}
 											{runtime.value?.model_available
-												? "Available"
+								? runtime.value.connection_status === "response_received"
+									? "Available (response received)"
+									: "Available"
 												: "Not verified"}
 										</p>
 										<p>

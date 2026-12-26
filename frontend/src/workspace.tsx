@@ -236,46 +236,27 @@ function SummaryView() {
 	const chain = d.causal_chain
 		.map((id) => d.causal_claims.find((c) => c.claim_id === id))
 		.filter((c) => c !== undefined);
-	const sourceCounts = new Map<string, number>();
-	for (const fact of facts)
-		sourceCounts.set(
-			fact.source_type,
-			(sourceCounts.get(fact.source_type) || 0) + 1,
-		);
-	const comparable = facts.filter(
-		(fact) =>
-			fact.resource_id === r.original_signal.resource_id &&
-			fact.event_timestamp &&
-			new Date(fact.event_timestamp).valueOf() <
-				new Date(r.original_signal.timestamp).valueOf(),
+	const healthy = facts.find((fact) =>
+		fact.resource_id === r.original_signal.resource_id &&
+		fact.event_timestamp &&
+		new Date(fact.event_timestamp).valueOf() < new Date(r.original_signal.timestamp).valueOf() &&
+		/\b(?:healthy|success|succeeded|ok|available|passed)\b/i.test(fact.sanitized_content),
+	);
+	const failing = healthy && facts.find((fact) =>
+		fact.resource_id === healthy.resource_id && fact.event_timestamp &&
+		new Date(fact.event_timestamp).valueOf() > new Date(healthy.event_timestamp || "").valueOf() &&
+		/\b(?:failed|failure|error|unhealthy|down)\b/i.test(fact.sanitized_content),
 	);
 	const explicitState = (fact: Evidence) => {
 		try {
 			const parsed: unknown = JSON.parse(fact.sanitized_content);
-			if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
-				return "";
+			if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return "";
 			const status = (parsed as Record<string, unknown>).status;
 			return typeof status === "string" ? status.toLowerCase() : "";
 		} catch {
 			return "";
 		}
 	};
-	const healthy = comparable.find((fact) =>
-		/^(healthy|success|succeeded|ok|available|passed)$/.test(
-			explicitState(fact),
-		),
-	);
-	const failing =
-		healthy &&
-		facts.find(
-			(fact) =>
-				fact.resource_id === healthy.resource_id &&
-				fact.source_type === healthy.source_type &&
-				fact.event_timestamp &&
-				new Date(fact.event_timestamp).valueOf() >
-					new Date(healthy.event_timestamp || "").valueOf() &&
-				/^(failed|failure|error|unhealthy|down)$/.test(explicitState(fact)),
-		);
 	return (
 		<div className="columns">
 			<div className="stack">
@@ -306,12 +287,12 @@ function SummaryView() {
 								presentText(d.unresolved_cause) ||
 								"Insufficient evidence"}
 					</strong>
-					<p>{presentText(findingSummary(r))}</p>
+					{!d.root_cause_description && <p>{presentText(findingSummary(r))}</p>}
 					{r.assessment?.severity_rationale && (
-						<div className="claim">
-							<b>Severity basis</b>
+						<details className="severity-detail">
+							<summary>Severity rationale</summary>
 							<p>{presentText(r.assessment.severity_rationale)}</p>
-						</div>
+						</details>
 					)}
 					{d.proximate_cause && (
 						<>
@@ -345,17 +326,12 @@ function SummaryView() {
 					rootCauseVerified={!!d.root_cause_description}
 					falseAlarm={alarm}
 				/>
-				<section className="panel stack">
-					<div className="between">
-						<h2>
-							<GitBranch />
-							Causal chain
-						</h2>
-						<small>
-							{chain.filter((c) => c.verification_status === "verified").length}{" "}
-							verified
-						</small>
-					</div>
+				<details className="panel causal-disclosure">
+					<summary>
+						<span><GitBranch /> Causal evidence chain</span>
+						<small>{chain.filter((c) => c.verification_status === "verified").length} verified claims</small>
+					</summary>
+					<div className="stack">
 					{chain.length ? (
 						chain.map((c) => (
 							<div className="claim causal" key={c.claim_id}>
@@ -383,8 +359,10 @@ function SummaryView() {
 					) : (
 						<p>No causal link was verified for this signal.</p>
 					)}
-				</section>
-				<section className="panel stack">
+					</div>
+				</details>
+				<details className="panel stack signal-disclosure">
+					<summary>Original signal and contributing context</summary>
 					<h2>
 						<ScanSearch />
 						Original signal
@@ -403,7 +381,7 @@ function SummaryView() {
 							.filter((c) => c.role === "downstream_symptom")
 							.map((c) => presentText(c.description)),
 					])}
-				</section>
+				</details>
 			</div>
 			<div className="stack">
 				<section className="panel stack">
@@ -427,31 +405,35 @@ function SummaryView() {
 					<h3>Originating resource</h3>
 					<p>{resourceName(d.originating_resource)}</p>
 				</section>
-				<section className="panel stack">
-					<h2>Missing evidence</h2>
-					{bullets(r.missing_evidence)}
+				{r.missing_evidence.length > 0 && <details className="panel stack">
+					<summary>Missing evidence <span className="muted">{r.missing_evidence.length} items</span></summary>
+					{bullets(r.missing_evidence.map((item) => item.replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})/g, (value) => {
+						const date = new Date(value);
+						return Number.isNaN(date.valueOf()) ? value : new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(date);
+					})))}
+				</details>}
+				<section className="panel stack reasoning-provenance">
+					<div className="between">
+						<h2><Monitor /> Reasoning provenance</h2>
+						<span className="badge blue">{modes[r.execution.reasoning_mode]}</span>
+					</div>
+					<p>Requested mode for this investigation. Recorded events show what contributed to the result.</p>
+					<dl className="provenance-facts">
+						<div><dt>Model requests</dt><dd>{r.execution.usage.model_calls}</dd></div>
+						<div><dt>Accepted responses</dt><dd>{r.execution.reasoning_events.filter((event) => event.status === "succeeded").length}</dd></div>
+						<div><dt>Rejected or failed</dt><dd>{r.execution.reasoning_events.filter((event) => event.status !== "succeeded" && event.status !== "pending").length}</dd></div>
+						<div><dt>Deterministic fallback</dt><dd>{r.execution.reasoning_events.some((event) => event.fallback) ? "Recorded" : "Not recorded"}</dd></div>
+					</dl>
+					<p className="provenance-contribution">
+						{r.execution.reasoning_events.some((event) => event.status === "succeeded")
+							? "A structured model response was accepted. See Investigation activity for its recorded decisions and evidence references."
+							: r.execution.reasoning_events.some((event) => event.fallback)
+								? "No model response was accepted. Deterministic reasoning produced the final diagnosis after a recorded fallback."
+								: "No model response contributed. Deterministic reasoning produced the final diagnosis."}
+					</p>
 				</section>
-				<section className="panel stack">
-					<h2>Evidence coverage</h2>
-					{facts.length ? (
-						<ul>
-							{[...sourceCounts].map(([source, count]) => (
-								<li key={source}>
-									{evidenceSourceName(source)}: {count}{" "}
-									{count === 1 ? "record" : "records"}
-								</li>
-							))}
-						</ul>
-					) : (
-						<p>No evidence records were retrieved.</p>
-					)}
-					<small>
-						Only sources shown here were reviewed. Other source systems were not
-						assessed.
-					</small>
-				</section>
-				<section className="panel stack">
-					<h2>Comparison with earlier healthy state</h2>
+				{healthy && failing && <details className="panel stack">
+					<summary>Comparison with earlier healthy state</summary>
 					{healthy && failing ? (
 						<>
 							<p>
@@ -466,14 +448,14 @@ function SummaryView() {
 					) : (
 						<p>No comparable healthy execution was available.</p>
 					)}
-				</section>
-				<section className="panel stack">
-					<h2>Alternative explanations</h2>
+				</details>}
+				{d.alternative_hypotheses.length > 0 && <details className="panel stack">
+					<summary>Alternative explanations <span className="muted">{d.alternative_hypotheses.length}</span></summary>
 					{bullets(d.alternative_hypotheses.map((h) => h.description))}
 					<Link to={path(r.investigation_id, "hypotheses")}>
 						Review hypotheses <ChevronRight />
 					</Link>
-				</section>
+				</details>}
 			</div>
 		</div>
 	);
@@ -571,7 +553,7 @@ function EvidenceList() {
 										</td>
 										<td>{evidenceSourceName(f.source_type)}</td>
 										<td>{resourceName(f.resource_id)}</td>
-										<td>{stamp(f.event_timestamp).slice(0, 19)}</td>
+						<td>{stamp(f.event_timestamp)}</td>
 										<td className="preview">
 											{observationPreview(f.sanitized_content)}
 										</td>
@@ -882,7 +864,7 @@ function WorkflowReplay() {
 					role="group"
 					aria-label="Recorded investigation phases"
 				>
-					{phases.map((phase) => {
+					{phases.filter((phase) => orderedStages.some((stage) => stage.phase === phase.id)).map((phase) => {
 						const phaseStages = orderedStages.filter(
 							(stage) => stage.phase === phase.id,
 						);
@@ -915,9 +897,7 @@ function WorkflowReplay() {
 										);
 									})}
 									</ol>
-								) : (
-									<p className="workflow-empty">No separate event was recorded in this phase.</p>
-								)}
+								) : null}
 							</section>
 						);
 					})}

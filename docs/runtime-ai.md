@@ -46,9 +46,18 @@ INCIDENT_INTELLIGENCE_MODEL_API_KEY=<secret-from-secret-manager>
 INCIDENT_INTELLIGENCE_MODEL_RESPONSE_MODE=json_schema
 ```
 
+For Google Gemini, use its
+[OpenAI-compatible endpoint](https://ai.google.dev/gemini-api/docs/openai) and a
+compatible model ID such as `gemini-3.5-flash-lite`. Local development can keep
+these settings in the root `.env` file, which the backend loads and Git ignores.
+Keep the real key out of `.env.example` and source control.
+
 `json_schema` requests strict Structured Outputs; set `json_object` only for a
 compatible provider/model that cannot use the schema mode. Both paths validate
 the response locally with Pydantic. JSON mode guarantees JSON syntax only.
+The provider request schema omits array/string bounds and format hints that are
+revalidated locally after decoding, keeping nested schemas within provider
+compilation limits.
 The provider is OpenAI-compatible Chat Completions at the configured HTTPS
 base URL. Loopback HTTP is accepted for local mock servers only. No provider
 key or real model was used during this work.
@@ -124,7 +133,15 @@ selection. The evidence-driven provider in these tests is a context-only
 deterministic test double, not a genuine model. The A37 test uses mock HTTP
 transport through the integrated controller and verifies offline mode stays
 offline. Existing v1 benchmark scores remain separately recorded and were not
-changed. Genuine external model execution and paid calls were not performed.
+changed. Two synthetic no-evidence smoke runs completed through the service and
+HTTP API with Gemini 3.5 Flash-Lite, one model call each. They reported 846 input
+plus 78 output tokens, and 926 input plus 84 output tokens. Both reports stayed
+inconclusive, as expected. This confirms provider connectivity, structured
+parsing, and usage accounting; it does not establish diagnostic accuracy or
+performance on real incidents. A separate schema-case live response proposed an
+out-of-scope hypothesis; the controller rejected it and stopped without
+applying the model proposal. Billing tier and charges depend on the Google
+project.
 
 Generalized causal verification and larger independent/hidden evaluation
 remain future work. See [requirements traceability](requirements-traceability.md)

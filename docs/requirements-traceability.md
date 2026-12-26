@@ -1,5 +1,25 @@
 # Requirements traceability
 
+## Continuation verification addendum — 26 December 2026
+
+This addendum records the remaining engineering task results and supersedes
+older status statements below where they disagree. It does not claim organizer
+or production verification.
+
+| Requirement | Implementation / evidence | Result and limitation |
+| --- | --- | --- |
+| Portable controlled live demo | `scripts/start_controlled_demo.py`; `output/portable-demo-delivery/`; `docs/submission/live-demo-three-minute.md` | **PASS, local synthetic workload.** Launched with `.venv\Scripts\python.exe scripts\start_controlled_demo.py --port 8021 --workdir output\portable-demo-delivery`; health returned `ok`; separate processor ran baseline, schema change and failed query; a scoped read-only investigation generated evidence-backed diagnosis and a pending package. Operational DB SHA-256 remained `851c98f44a51c94751ed1d2d87d7ac59f1bdce18cb35bacf6ef4c5278dc56de3`. No human decision was recorded. The launcher wrote `output/portable-demo-delivery/run-summary.json` from its actual API results. |
+| Professional UI across major screens | `frontend/src/`; `output/playwright/ui-*.png`; browser capture and Level 2 journey | **PASS for implemented screens and checked widths.** Dashboard, new investigation, overview, workflow replay, evidence, timeline, dependencies, hypotheses, activity, remediation and approval package were captured. Overview horizontal overflow check passed at 1920x1080, 1440x900, 1366x768, 1280x720, 768x1024 and 390x844. The controlled workload has no dependency edge, so its graph shows the accurate empty state; a separate built-in schema fixture supplies the topology screenshot. Full accessibility audit remains unverified. |
+| Interactive replay and evidence | `frontend/src/workspace.tsx`; `output/playwright/ui-workflow.png`, `ui-evidence.png`, `ui-timeline.png` | **PASS.** Replay is grouped by recorded phases with play/step controls; evidence is searchable/filterable with stable citation labels and human-readable event times. The displayed workflow is persisted history and does not execute tools again. |
+| Human approval package | `frontend/src/level2.tsx`; `frontend/tests/level2.mjs`; `output/playwright/ui-approval-document.png` | **PASS.** Package generation is explicit; risk, impact, validation, rollback, cited evidence and decision/version history are visible. Browser review, export, revision, stale-version and replay checks passed. The live package remains `pending_review` with no decision. |
+| Reasoning provenance | `frontend/src/workspace.tsx`, `frontend/src/main.tsx`, `frontend/src/pages.tsx`, exports and report execution records | **PASS for local deterministic run.** Report, replay, trace, export, runtime status and setup copy distinguish selected/requested mode or provider configuration from recorded model requests, responses and fallback events. The controlled run used rules-based deterministic reasoning, zero model calls and no provider request. Genuine external AI participation remains **unverified**; no credentials were accessed. |
+| Independent adversarial evaluation | `evaluation/adversarial20/observations.jsonl`, `answers.jsonl`, `results.json` | **PASS, 25 visible synthetic cases.** Detection 25/25; exact domain 25/25; severity 25/25; top hypothesis 22/22; expected root 4/4; verified causal link 5/5; citations 61/61; bounded 25/25; unsupported root diagnoses 0; model calls 0. This set is locally authored and not blind or organizer-held. |
+| Current focused regression and quality checks | `tests/test_diagnosis.py`, `tests/test_controller.py`, `tests/test_runtime_reasoning.py`; Ruff | **PASS.** Focused Python checks 86 passed; `ruff check app tests examples evaluation` and `ruff format --check app tests examples evaluation` passed. TypeScript check, Vite build and Level 2 browser journey passed. The earlier complete suite result was 342 passed; it was not repeated during this UI-only continuation. |
+| Submission source and screenshots | `docs/submission/presentation-source.md`, `docs/submission/screenshots/`, `output/playwright/` | **PASS with limits.** Editable 12-slide source is complete with content, visual directions and speaker notes. Updated screenshots are retained in `output/playwright/`; see submission checklist. No rendered PPTX is included. |
+| Operational / production boundaries | launcher output and gateway safety tests | NEXUS does not write to the investigated operational SQLite database. The demo uses generated local telemetry, not a production connector. Docker execution, production integrations, blind evaluation, full accessibility and external AI participation remain unverified. |
+
+The previous task's verification history and broader requirement mapping follow.
+
 See [Block B and C verification](#block-b-and-c-verification) for the current checkpoint.
 
 | Hackathon requirement | Planned component | Status through Task 04 | Test coverage |

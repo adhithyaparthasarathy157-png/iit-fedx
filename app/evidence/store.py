@@ -339,6 +339,26 @@ class SQLiteStore:
             """).fetchone()
         return {"model_calls": row[0], "reported_tokens": row[1], "estimated_tokens": row[2]}
 
+    def provider_response_recorded(self, provider: str, model_id: str) -> bool:
+        """Check for a persisted response from this configured provider/model pair."""
+        with self._connection() as db:
+            row = db.execute(
+                """SELECT EXISTS(
+                    SELECT 1
+                    FROM reports AS report,
+                         json_each(report.payload, '$.execution.reasoning_events') AS event
+                    WHERE json_extract(event.value, '$.provider') = ?
+                      AND json_extract(event.value, '$.model_id') = ?
+                      AND (
+                        json_extract(event.value, '$.status') = 'succeeded'
+                        OR json_extract(event.value, '$.usage_measurement') = 'provider_reported'
+                      )
+                    LIMIT 1
+                )""",
+                (provider, model_id),
+            ).fetchone()
+        return bool(row[0])
+
     def save_report(self, report) -> None:
         from app.workflow.diagnose import Report
 

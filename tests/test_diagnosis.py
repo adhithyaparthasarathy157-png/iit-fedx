@@ -203,6 +203,61 @@ def test_schema_change_plus_explicit_missing_column_verifies_origin(tmp_path):
     assert Report.model_validate_json(report.model_dump_json()) == report
 
 
+@pytest.mark.parametrize(
+    "message,second_dataset,expected",
+    [
+        ("SQL transformation failed: unknown column zone in archive.shipments", None, False),
+        ('SQL transformation failed: unknown column zone in "landing"."shipments"', None, True),
+        ("SQL transformation failed: unknown column zone in shipments", "archive", False),
+    ],
+)
+def test_schema_cause_requires_unambiguous_dataset_table_identity(
+    tmp_path, message, second_dataset, expected
+):
+    def versions(dataset):
+        return [
+            {
+                "dataset": dataset,
+                "table": "shipments",
+                "version": version,
+                "timestamp": timestamp,
+                "columns": columns,
+            }
+            for version, timestamp, columns in (
+                (
+                    "rev1",
+                    "2026-04-01T10:58:00Z",
+                    [
+                        {"name": "shipment_id", "type": "STRING", "nullable": False},
+                        {"name": "zone", "type": "STRING", "nullable": True},
+                    ],
+                ),
+                (
+                    "rev2",
+                    "2026-04-01T10:59:00Z",
+                    [{"name": "shipment_id", "type": "STRING", "nullable": False}],
+                ),
+            )
+        ]
+
+    schemas = versions("landing")
+    if second_dataset:
+        schemas.extend(versions(second_dataset))
+    report = run(
+        tmp_path,
+        [],
+        schema=schemas,
+        logs=[{"timestamp": "2026-04-01T11:02:00Z", "severity": "ERROR", "message": message}],
+    )
+    roots = [
+        claim for claim in report.diagnosis.causal_claims if claim.role == "originating_root_cause"
+    ]
+    assert bool(roots) is expected
+    assert (report.diagnosis.resolution == "supported") is expected
+    if expected:
+        assert "landing.shipments" in roots[0].description
+
+
 def test_later_correlated_recovery_does_not_erase_verified_schema_origin(tmp_path):
     correlation = {"job": "job-77"}
     exports = {

@@ -41,6 +41,9 @@ try {
 	await page.getByRole("link", { name: "Open review workspace" }).click();
 	await page.getByRole("heading", { name: "Remediation and human review" }).waitFor();
 	await page.getByText("Reintroduce zone in landing.shipments", { exact: true }).waitFor();
+	assert.deepEqual(await json(`/approval-packages?investigation_id=${id}`), []);
+	await page.getByRole("button", { name: "Prepare approval package" }).click();
+	await page.getByText("Approval package prepared from the persisted investigation snapshot.").waitFor();
 	await page.getByText("Validation and rollback", { exact: true }).click();
 	await page.getByText("Human validation plan", { exact: true }).waitFor();
 	await page.getByText("Rollback considerations", { exact: true }).waitFor();

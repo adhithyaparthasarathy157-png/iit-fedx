@@ -175,8 +175,7 @@ class Checkpoint(StrictModel, frozen=True):
         )
         transitions.sort(key=lambda item: item[0])
         if (
-            len({(s.tool, s.resource) for s in self.steps}) != len(self.steps)
-            or len({s.call_id for s in self.steps}) != len(self.steps)
+            len({s.call_id for s in self.steps}) != len(self.steps)
             or len({item.event_id for item in self.hypothesis_events})
             != len(self.hypothesis_events)
             or any(item.plan_id not in plan_ids for item in self.hypothesis_events)
@@ -205,7 +204,9 @@ class Checkpoint(StrictModel, frozen=True):
             or (transitions and transitions[-1][2] != self.plan_id)
             or (not transitions and self.steps and self.steps[-1].to_plan != self.plan_id)
             or (self.outcome == "running") != (self.reason is None)
-            or (self.outcome == "completed") != (self.reason == "false_alarm")
+            # Legacy checkpoints may use "uncertain" for ordinary terminal stops.
+            # New checkpoints use outcome for execution lifecycle and reason for the stop.
+            or (self.reason == "false_alarm" and self.outcome != "completed")
             or (self.pending is not None and self.reason != "outcome_unknown")
             or (self.reason == "model_outcome_unknown") != self.model_pending
         ):

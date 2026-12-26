@@ -1,5 +1,31 @@
 # Local examination and submission checklist
 
+## Continuation results (supersede older figures below)
+
+The final continuation captured current browser screenshots and refreshed the
+evidence set. The older counts and the eight-slide reference in the initial
+record below describe an earlier run.
+
+| Gate | Latest result | Evidence |
+| --- | --- | --- |
+| Portable live demo | **Pass, local synthetic workload** | `scripts/start_controlled_demo.py` launched NEXUS, passed `/health`, ran an independent processor through baseline/schema change/query failure, investigated read-only, prepared a pending-review package, and confirmed the operational SQLite SHA-256 was unchanged. Latest run artifacts and persisted summary: `output/portable-demo-delivery/`. |
+| Focused backend regressions | **86 passed** | `tests/test_diagnosis.py`, `tests/test_controller.py`, `tests/test_runtime_reasoning.py` |
+| Independent unfamiliar-resource evaluation | **25 cases** | Detection 25/25; domain 25/25; severity 25/25; top hypothesis 22/22; root cause 4/4; causal links 5/5; citations 61/61; bounded 25/25; unsupported roots 0. Visible synthetic set, not blind. |
+| Frontend and browser | **Pass** | TypeScript check and Vite build passed; current Level 2 approval/revision/export/replay journey passed; screenshot capture passed at six viewports. Existing dependency `use client` build notices remain. |
+| Reasoning transparency | **Pass for tested deterministic run** | Requested mode and actual events are separately shown. The demo had zero model calls. No credentials or external model requests were used; genuine provider participation remains unverified. |
+| Presentation | **Complete editable source** | [12-slide source](presentation-source.md) includes slide text, visual guidance and speaker notes. No rendered PPTX was generated. |
+
+Current screenshots are in [`screenshots/`](screenshots/) and
+[`output/playwright/`](../../output/playwright/). They cover the dashboard,
+new investigation, overview, evidence and detail, timeline, graph, hypotheses,
+investigation activity, grouped replay, approval document, and phone layout.
+The live controlled investigation has no dependency edge; the graph image uses
+the separate built-in schema fixture to show the supported topology view.
+
+See the [verification record](verification-2026-12-26.md),
+[requirement traceability addendum](../requirements-traceability.md#continuation-verification-addendum--26-december-2026),
+and [three-minute demo procedure](live-demo-three-minute.md) for details.
+
 ## Consolidated product-upgrade verification — 26 December 2026
 
 The Level 1 and Level 2 implementation was checked on a fresh isolated local
@@ -58,7 +84,7 @@ The installed font package lacked the requested subset entry. The build now impo
 - [x] [Windows startup and CLI instructions](../../README.md), [demo guide](demo-guide.md) and [requirements](../requirements-traceability.md).
 - [x] [Editable design](design-document.html) and [four-page PDF](design-document.pdf). Regenerate with `npm run render:design` from `frontend/`.
 - [x] [Usage declaration with six report and trace pairs](../usage-declaration.md). Browser capture used an empty temporary database; report/trace records and cited fact membership were reviewed.
-- [x] [Empty](screenshots/empty-dashboard.png) and [populated](screenshots/dashboard.png) dashboards, [new investigation](screenshots/new-investigation.png), [overview](screenshots/overview.png), [causal chain](screenshots/causal-chain.png), [evidence](screenshots/evidence.png), [drawer](screenshots/evidence-detail.png), [dependencies](screenshots/dependencies.png), [timeline](screenshots/timeline.png), [hypotheses](screenshots/hypotheses.png), [trace](screenshots/trace.png) and [phone](screenshots/mobile.png).
+- [x] [Empty](screenshots/empty-dashboard.png) and [populated](screenshots/dashboard.png) dashboards, [new investigation](screenshots/new-investigation.png), [overview](screenshots/overview.png), [causal chain](screenshots/causal-chain.png), [evidence](screenshots/evidence.png), [drawer](screenshots/evidence-detail.png), [dependencies](screenshots/dependencies.png), [timeline](screenshots/timeline.png), [hypotheses](screenshots/hypotheses.png), [trace](screenshots/trace.png), [workflow replay](screenshots/workflow-replay.png), [approval package](screenshots/approval-package.png) and [phone](screenshots/mobile.png).
 - [x] Locked backend, Ruff lint and format, 294 passing Python tests. TypeScript, Vite production build, Biome lint and Chrome capture passed. Vite reported client directive warnings from dependencies.
 - [x] Default loopback launcher, docs, health and API verified. Test database kept separate.
 - [ ] Docker image execution remains unverified. Local Docker daemon unavailable.

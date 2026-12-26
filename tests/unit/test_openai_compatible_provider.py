@@ -5,7 +5,11 @@ from pydantic import Field, SecretStr
 
 from app.config import Settings
 from app.providers.base import ProviderError, StructuredOutputRequest
-from app.providers.openai_compatible import OpenAICompatibleProvider, configured_provider
+from app.providers.openai_compatible import (
+    OpenAICompatibleProvider,
+    _strict_schema,
+    configured_provider,
+)
 from app.schemas.base import StrictModel
 
 
@@ -66,6 +70,25 @@ def test_provider_rejects_invalid_json_without_leaking_response():
             )
         )
     assert "private" not in str(caught.value)
+
+
+def test_provider_schema_drops_constraints_checked_by_pydantic_after_response():
+    schema = _strict_schema(
+        {
+            "type": "object",
+            "properties": {
+                "ids": {
+                    "type": "array",
+                    "maxItems": 32,
+                    "items": {"type": "string", "format": "uuid"},
+                }
+            },
+            "required": ["ids"],
+        }
+    )
+
+    assert "maxItems" not in schema["properties"]["ids"]
+    assert "format" not in schema["properties"]["ids"]["items"]
 
 
 def test_provider_rejects_non_loopback_http():
